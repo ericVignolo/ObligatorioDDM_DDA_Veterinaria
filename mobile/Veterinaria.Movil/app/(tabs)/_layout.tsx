@@ -40,7 +40,7 @@ export default function LayoutPestanas() {
           paddingTop: 6,
           paddingBottom: 6 + insets.bottom,
         },
-        tabBarActiveTintColor: color('primario'),
+        tabBarActiveTintColor: color('activo'),
         tabBarInactiveTintColor: color('texto-suave'),
         tabBarLabelStyle: { fontFamily: fuentes.semi, fontSize: 12, lineHeight: 16, flexShrink: 0 },
         sceneStyle: { backgroundColor: color('fondo') },
@@ -57,7 +57,7 @@ export default function LayoutPestanas() {
             // (por ejemplo, la Cliente abre Urgencias o Servicios desde su inicio).
             tabBarItemStyle: p.roles.includes(rol) ? undefined : { display: 'none' },
             tabBarIcon: ({ focused }) => (
-              <Icono nombre={focused ? p.icono : `${p.icono}-outline`} color={focused ? 'primario' : 'texto-suave'} tamano={24} />
+              <Icono nombre={focused ? p.icono : `${p.icono}-outline`} color={focused ? 'activo' : 'texto-suave'} tamano={24} />
             ),
           }}
         />

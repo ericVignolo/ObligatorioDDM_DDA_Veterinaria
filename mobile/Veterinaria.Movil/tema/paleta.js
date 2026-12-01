@@ -1,9 +1,10 @@
 // Paleta de VITALIA, copiada de design/vitalia/opcion-*/vars.json.
 // Los nombres son los mismos que en el diseño y en Blazor; el tema oscuro lleva el sufijo -oscuro.
-// Opción A elegida el 2026-11-23 (DT-DIS-01). La B se conserva por si se reabre la decisión: para cambiar, editar OPCION_ACTIVA.
+// Opción A elegida el 2026-11-23 (DT-DIS-01). La B se conserva por si se reabre la decisión.
+// 2026-12-01: Eric activa la Opción C como diseño temporal (DT-DIS-01 reabierta). Para volver a la A: OPCION_ACTIVA = 'a'.
 // Este archivo lo usan tailwind.config.js (clases de NativeWind) y tema/index.ts (colores en código).
 
-const OPCION_ACTIVA = 'a';
+const OPCION_ACTIVA = 'c';
 
 const opciones = {
   a: {
@@ -53,6 +54,8 @@ const opciones = {
     'texto-suave-oscuro': '#9DB3A7',
     'borde-oscuro': '#2C4236',
     'foco-oscuro': '#F5A25D',
+    'activo': '#1B7F53',
+    'activo-oscuro': '#4ADE9A',
   },
   b: {
     'primario': '#0B7A75',
@@ -101,6 +104,61 @@ const opciones = {
     'texto-suave-oscuro': '#9DB5B3',
     'borde-oscuro': '#2B4140',
     'foco-oscuro': '#FF9A85',
+    'activo': '#0B7A75',
+    'activo-oscuro': '#5EC9C2',
+  },
+  c: {
+    // Opción C «bosque y arena» (26/11, aplicada como temporal el 2026-12-01).
+    // Claro: botón principal verde bosque con texto crema. Oscuro: verde salvia claro con texto casi negro (se invierte).
+    // Capas del oscuro: fondo < superficie < superficie-2. Pestaña activa en dorado ('activo').
+    'primario': '#3E5A3F',
+    'primario-hover': '#2F4631',
+    'primario-suave': '#DCE6D6',
+    'sobre-primario': '#F8F4E8',
+    'acento': '#7E5F2A',
+    'acento-hover': '#654B20',
+    'acento-suave': '#F1E6CC',
+    'sobre-acento': '#FFFFFF',
+    'exito': '#187048',
+    'exito-suave': '#E3F4EA',
+    'aviso': '#8A5A00',
+    'aviso-suave': '#FFF1D6',
+    'peligro': '#B42318',
+    'peligro-suave': '#FDE8E6',
+    'info': '#1D5FA8',
+    'info-suave': '#E5EFFB',
+    'fondo': '#E9E3CF',
+    'superficie': '#FDFBF5',
+    'superficie-2': '#DDD5BD',
+    'texto': '#1A241C',
+    'texto-suave': '#4A5A4B',
+    'borde': '#968B6E',
+    'foco': '#7E5F2A',
+    'primario-oscuro': '#A9CBAA',
+    'primario-hover-oscuro': '#C2DCC3',
+    'primario-suave-oscuro': '#223226',
+    'sobre-primario-oscuro': '#0B0F0D',
+    'acento-oscuro': '#C0A068',
+    'acento-hover-oscuro': '#D3B681',
+    'acento-suave-oscuro': '#332A19',
+    'sobre-acento-oscuro': '#0B0F0D',
+    'exito-oscuro': '#8FC9A0',
+    'exito-suave-oscuro': '#153325',
+    'aviso-oscuro': '#F5C467',
+    'aviso-suave-oscuro': '#3A2C0E',
+    'peligro-oscuro': '#FF8A80',
+    'peligro-suave-oscuro': '#3C1815',
+    'info-oscuro': '#7DB6F2',
+    'info-suave-oscuro': '#14283F',
+    'fondo-oscuro': '#0B0F0D',
+    'superficie-oscuro': '#1F2A1F',
+    'superficie-2-oscuro': '#2B3B2C',
+    'texto-oscuro': '#E9E2CE',
+    'texto-suave-oscuro': '#A9B39F',
+    'borde-oscuro': '#527353',
+    'foco-oscuro': '#D9C7A3',
+    'activo': '#7E5F2A',
+    'activo-oscuro': '#C0A068',
   },
 };
 
