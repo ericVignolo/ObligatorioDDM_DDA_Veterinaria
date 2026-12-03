@@ -20,4 +20,5 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[fechas (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[historiaService (Móvil)]]
 - [[internacionService (Móvil)]]

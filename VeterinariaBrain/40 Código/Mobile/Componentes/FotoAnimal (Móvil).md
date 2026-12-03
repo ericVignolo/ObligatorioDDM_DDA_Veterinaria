@@ -21,6 +21,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usado por (si cambia, revisar estos)
 - [[SelectorFoto (Móvil)]]
 - [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]
+- [[[animalId] (Móvil)]]
 - [[animales (Móvil)]]
 - [[avisos (Móvil)]]
 - [[historia (Móvil)]]

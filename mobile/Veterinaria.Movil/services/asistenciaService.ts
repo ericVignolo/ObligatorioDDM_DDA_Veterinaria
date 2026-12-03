@@ -1,6 +1,7 @@
 import { cuentasDemo } from '../data/cuentasDemo';
 import { profesionales } from '../data/profesionales';
 import type { Errores, Resultado } from '../types/Cuenta';
+import type { Usuario } from '../types/Usuario';
 import type {
   DatosEmpeoramiento,
   DatosSolicitud,
@@ -137,6 +138,7 @@ type Nueva = Omit<
   | 'etaMinutos'
   | 'reevaluacionPedida'
   | 'reevaluacionRespondida'
+  | 'resultado'
 >;
 
 function agregar(datos: Nueva, ahora: number, autor: string): SolicitudAsistencia {
@@ -159,6 +161,7 @@ function agregar(datos: Nueva, ahora: number, autor: string): SolicitudAsistenci
     reevaluacionRespondida: false,
     motivoCoordinacion: '',
     motivoCierre: '',
+    resultado: '',
   };
   solicitudes.push(s);
   evento(s, ahora, 'Recibida', `${s.canal === 'App' ? 'Desde la app' : 'Por teléfono'}. Nivel indicado: ${s.nivel}.`, autor);
@@ -462,4 +465,153 @@ export function explicacionEstado(s: SolicitudAsistencia): string {
     default:
       return s.motivoCierre || 'La solicitud se cerró sin atención. Consultá con Recepción.';
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Veterinario (B-015, RF-VET-16 y RF-VET-17), como Asistencias.razor y AsistenciaDetalle.razor de Blazor.
+// En la sección C: GET /api/v1/asistencias (cola y propias) y POST /api/v1/asistencias/{id}/aceptar, /rechazar,
+// /avanzar, /finalizar y /nivel; la API comprueba el rol y que la solicitud siga ofrecida a quien la acepta.
+
+export const LARGO_RECHAZO = 200;
+export const LARGO_RESULTADO = 1000;
+
+const esVeterinario = (u: Usuario | null | undefined): u is Usuario => u?.rol === 'Veterinario';
+
+// Cola por prioridad: rojo → naranja → amarillo → verde y, dentro de cada nivel, por antigüedad.
+export function cola() {
+  revisarPlazos();
+  return solicitudes.filter(estaActiva).sort((a, b) => prioridad(a.nivel) - prioridad(b.nivel) || a.fechaCreacion - b.fechaCreacion || a.id - b.id);
+}
+
+// Lo que ve un veterinario: ofrecidas a él y las que aceptó y siguen activas.
+export const deVeterinario = (personalId: number) =>
+  cola().filter((s) => (s.estado === 'Ofrecida' && s.ofrecidaA.includes(personalId)) || s.veterinarioId === personalId);
+
+// El personal ve cualquier solicitud de la clínica (sin el filtro de responsable del cliente).
+export function obtenerParaPersonal(id: number) {
+  revisarPlazos();
+  return solicitudes.find((s) => s.id === id);
+}
+
+// Historial completo para el personal, del más reciente al más antiguo (incluye ofertas y rechazos).
+export const eventosDe = (id: number) => eventos.filter((e) => e.solicitudId === id).sort((a, b) => b.id - a.id);
+
+// P-RC-05: una asistencia activa del animal también habilita leer su historia sin motivo.
+export const tieneAsistenciaActiva = (animalId: number) => animalId !== 0 && solicitudes.some((s) => s.animalId === animalId && estaActiva(s));
+
+// RF-VET-17: estados del traslado. La orientación no tiene traslado.
+export function siguienteEstado(s: SolicitudAsistencia): EstadoAsistencia | null {
+  if (s.estado === 'Aceptada') return s.modalidad === 'Visita' ? 'En camino' : 'En atención';
+  if (s.estado === 'En camino') return 'En el lugar';
+  if (s.estado === 'En el lugar') return 'En atención';
+  return null;
+}
+
+export function aceptar(id: number, veterinario: Usuario | null): Resultado {
+  const s = obtenerParaPersonal(id);
+  if (!s || !esVeterinario(veterinario)) return { exito: false, mensaje: 'Solo un veterinario acepta asistencias.' };
+  if (s.veterinarioId === veterinario.id && !sinAceptar(s)) return { exito: true, mensaje: 'Ya la habías aceptado.' };
+  if (s.estado !== 'Ofrecida' || !s.ofrecidaA.includes(veterinario.id)) return { exito: false, mensaje: 'Esta solicitud ya no está ofrecida a vos.' };
+
+  const ahora = Date.now();
+  s.estado = 'Aceptada';
+  s.veterinarioId = veterinario.id;
+  s.veterinarioNombre = veterinario.nombre;
+  s.fechaAceptacion = ahora;
+  s.ofrecidaA = [];
+  // RN-53: estimación recién ahora (15 min + 2 min por km, D-ASI-10); con la API la calcula el mapa.
+  s.etaMinutos = s.modalidad === 'Visita' ? 15 + s.distanciaKm * 2 : null;
+  evento(s, ahora, 'Aceptada', s.etaMinutos === null ? 'Orientación: el veterinario contacta al cliente.' : `Llegada estimada en ${s.etaMinutos} minutos.`, veterinario.nombre);
+  return { exito: true, mensaje: 'Aceptaste la asistencia.' };
+}
+
+// El rechazo libera la oferta; si nadie más la tiene, vuelve a Recepción (el rojo, escalado).
+export function rechazar(id: number, motivo: string, veterinario: Usuario | null): Resultado {
+  const s = obtenerParaPersonal(id);
+  if (!s || !esVeterinario(veterinario) || s.estado !== 'Ofrecida' || !s.ofrecidaA.includes(veterinario.id)) {
+    return { exito: false, mensaje: 'Esta solicitud no está ofrecida a vos.' };
+  }
+  if (!motivo.trim() || motivo.trim().length > LARGO_RECHAZO) return { exito: false, mensaje: `Escribí el motivo del rechazo (hasta ${LARGO_RECHAZO} caracteres).` };
+
+  const ahora = Date.now();
+  s.ofrecidaA = s.ofrecidaA.filter((v) => v !== veterinario.id);
+  evento(s, ahora, 'Rechazada', motivo.trim(), veterinario.nombre);
+  if (s.ofrecidaA.length === 0) {
+    if (s.nivel === 'Rojo') {
+      escalar(s, ahora, 'Todos los veterinarios ofrecidos rechazaron el rojo.');
+    } else {
+      s.estado = 'Pendiente de asignación';
+      s.fechaOferta = null;
+    }
+  }
+  return { exito: true, mensaje: 'Rechazo registrado.' };
+}
+
+export function avanzar(id: number, veterinario: Usuario | null): Resultado {
+  const s = obtenerParaPersonal(id);
+  if (!s || !esVeterinario(veterinario) || s.veterinarioId !== veterinario.id) {
+    return { exito: false, mensaje: 'Solo el veterinario que aceptó actualiza el estado.' };
+  }
+  const siguiente = siguienteEstado(s);
+  if (!siguiente) {
+    return { exito: false, mensaje: s.estado === 'En atención' ? 'Para terminar, registrá el resultado y finalizá.' : 'Esta solicitud no se puede avanzar.' };
+  }
+  s.estado = siguiente;
+  evento(s, Date.now(), siguiente, siguiente === 'En camino' ? 'El cliente ve la ubicación del veterinario hasta la llegada (RN-57).' : '', veterinario.nombre);
+  return { exito: true, mensaje: `Estado: ${siguiente}.` };
+}
+
+// Termina la asistencia, deja de compartir ubicación y genera el cargo en Recepción (RN-58).
+export function finalizar(id: number, resultado: string, veterinario: Usuario | null): Resultado {
+  const s = obtenerParaPersonal(id);
+  if (!s || !esVeterinario(veterinario) || s.veterinarioId !== veterinario.id) {
+    return { exito: false, mensaje: 'Solo el veterinario que aceptó finaliza la asistencia.' };
+  }
+  if (s.estado !== 'En atención') return { exito: false, mensaje: 'Se finaliza después de estar «En atención».' };
+  if (!resultado.trim() || resultado.trim().length > LARGO_RESULTADO) {
+    return { exito: false, mensaje: `Escribí el resultado de la atención (hasta ${LARGO_RESULTADO} caracteres).` };
+  }
+  s.estado = 'Finalizada';
+  s.resultado = resultado.trim();
+  evento(s, Date.now(), 'Finalizada', s.resultado, veterinario.nombre);
+  cerrar(s);
+  // En la demostración el cargo no se guarda: lo genera CobroService en el escritorio y la API en la sección C.
+  return { exito: true, mensaje: s.costo > 0 ? `Asistencia finalizada. Cargo de ${pesos(s.costo)} pendiente en Recepción.` : 'Asistencia finalizada.' };
+}
+
+const pesos = (monto: number) => `$ ${monto.toLocaleString('es-UY')}`;
+
+// RN-52: un veterinario confirma o cambia el nivel con motivo; puede bajarlo. Si sube a rojo sin aceptar, se activa la guardia.
+export function cambiarNivel(id: number, nivel: NivelUrgencia | '', motivo: string, veterinario: Usuario | null): Resultado {
+  if (!esVeterinario(veterinario)) return { exito: false, mensaje: 'Solo un veterinario cambia la clasificación (RN-52).' };
+  const s = obtenerParaPersonal(id);
+  if (!s || !estaActiva(s)) return { exito: false, mensaje: 'Esta solicitud ya está cerrada.' };
+  if (!nivel || !motivo.trim() || motivo.trim().length > LARGOS.motivo) return { exito: false, mensaje: 'Elegí el nivel y escribí el motivo.' };
+
+  if (nivel === s.nivel) {
+    evento(s, Date.now(), 'Nivel confirmado', motivo.trim(), veterinario.nombre);
+    return { exito: true, mensaje: `Nivel ${s.nivel} confirmado.` };
+  }
+  aplicarNivel(s, nivel, 'Nivel cambiado por el veterinario', motivo.trim(), veterinario.nombre, Date.now());
+  return { exito: true, mensaje: `Nivel cambiado a ${s.nivel}.` };
+}
+
+// SOLO DEMOSTRACIÓN: hace lo que en la versión final hace Recepción desde el escritorio (ofrecer a un veterinario
+// elegible por especie), para poder aceptar y rechazar desde la app. El rojo de la demostración se escala solo a los 10 minutos.
+export function simularOferta(id: number, veterinario: Usuario | null): Resultado {
+  const s = obtenerParaPersonal(id);
+  if (!s || !esVeterinario(veterinario)) return { exito: false, mensaje: 'Solo un veterinario puede recibir la oferta.' };
+  if (s.estado !== 'Pendiente de asignación' && s.estado !== 'Requiere coordinación de Recepción') {
+    return { exito: false, mensaje: 'Esta solicitud ya está ofrecida o aceptada.' };
+  }
+  const ficha = profesionales.find((p) => p.id === veterinario.profesionalId);
+  if (!ficha?.especies.includes(s.especie)) return { exito: false, mensaje: `No atendés ${s.especie}: Recepción no te la ofrecería (RN-54).` };
+
+  const ahora = Date.now();
+  s.estado = 'Ofrecida';
+  s.ofrecidaA = [veterinario.id];
+  s.fechaOferta = ahora;
+  s.motivoCoordinacion = '';
+  evento(s, ahora, 'Ofrecida', `Ofrecida a ${veterinario.nombre} (demostración).`, 'Recepción (demo)');
+  return { exito: true, mensaje: 'Demostración: Recepción te ofreció la solicitud.' };
 }

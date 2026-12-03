@@ -336,7 +336,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 
 ## Mobile — [[Carpeta mobile]]
 
-### Pantallas (29)
+### Pantallas (30)
 - [[Veterinaria.Movil-app-(tabs)-_layout (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
@@ -344,6 +344,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[Veterinaria.Movil-app-asistencia-index (Móvil)]]
 - [[Veterinaria.Movil-app-profesionales-index (Móvil)]]
 - [[[adjuntoId] (Móvil)]]
+- [[[animalId] (Móvil)]]
 - [[[codigo] (Móvil)]]
 - [[[id] (Móvil)]]
 - [[[turnoId] (Móvil)]]
@@ -367,7 +368,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[urgencias (Móvil)]]
 - [[verificar (Móvil)]]
 
-### Componentes (30)
+### Componentes (31)
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
 - [[CarnetSanitario (Móvil)]]
@@ -377,6 +378,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[EstadoRefuerzo (Móvil)]]
 - [[EstadoTurno (Móvil)]]
 - [[Fila (Móvil)]]
+- [[FilaAcciones (Móvil)]]
 - [[FormularioAnimal (Móvil)]]
 - [[FotoAnimal (Móvil)]]
 - [[Icono (Móvil)]]

@@ -11,7 +11,7 @@ generado: true
 
 Animales de demostración en memoria (sección B): se pierden al cerrar la app. Misma lógica que AnimalService de Blazor.
 
-**Tareas:** A-013
+**Tareas:** A-013, B-015
 
 **Requisitos y decisiones:** CU-CLI-01, RN-18, RN-41
 
@@ -25,10 +25,13 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usado por (si cambia, revisar estos)
 - [[FormularioAnimal (Móvil)]]
 - [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]
+- [[[animalId] (Móvil)]]
 - [[[turnoId] (Móvil)]]
+- [[agenda (Móvil)]]
 - [[agendaService (Móvil)]]
 - [[animales (Móvil)]]
 - [[asistenciaService (Móvil)]]
+- [[asistencias (Móvil)]]
 - [[avisos (Móvil)]]
 - [[editar (Móvil)]]
 - [[historia (Móvil)]]

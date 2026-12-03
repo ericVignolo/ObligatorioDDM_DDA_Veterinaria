@@ -250,3 +250,34 @@ export function resumen(t: Turno, animal: Animal | undefined): string {
 }
 
 export { mismoDia };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Veterinario (B-015, RF-VET-01), como AgendaVeterinario.razor y AgendaService de Blazor.
+// En la sección C: GET /api/v1/agenda/mia?fecha=…; la API devuelve solo los turnos del profesional que ingresó.
+
+// Todos los turnos del profesional ese día, por hora (también los cancelados y ausentes, como en Blazor).
+export function turnosDelDia(dia: Date, profesionalId: number): Turno[] {
+  return turnos.filter((t) => t.profesionalId === profesionalId && mismoDia(t.inicio, dia) && t.clienteId !== 0).sort((a, b) => a.inicio - b.inicio);
+}
+
+// Solo un turno del propio profesional; si es de otro, no se distingue de «no existe».
+export function obtenerParaVeterinario(turnoId: number, profesionalId: number): Turno | undefined {
+  return turnos.find((t) => t.id === turnoId && t.profesionalId === profesionalId);
+}
+
+// P-RC-05: un turno que ocupa la agenda habilita leer la historia sin motivo.
+// Un Confirmado de un día anterior que nunca se cerró no cuenta.
+export function tieneTurnoActivo(animalId: number): boolean {
+  const hoy = inicioDelDia(new Date()).getTime();
+  return turnos.some((t) => t.animalId === animalId && ocupa(t) && (t.estado !== 'Confirmado' || t.inicio >= hoy));
+}
+
+// SOLO DEMOSTRACIÓN: hace lo que en la versión final hace Recepción desde el escritorio (registrar la llegada),
+// para ver el turno «En espera» en la agenda del veterinario.
+export function simularLlegada(turnoId: number, profesionalId: number): Resultado {
+  const turno = obtenerParaVeterinario(turnoId, profesionalId);
+  if (!turno || turno.estado !== 'Confirmado') return { exito: false, mensaje: 'Solo llega un paciente con el turno Confirmado.' };
+  if (!mismoDia(turno.inicio, new Date())) return { exito: false, mensaje: 'La llegada se registra el día del turno.' };
+  turno.estado = 'En espera';
+  return { exito: true, mensaje: 'Demostración: Recepción registró la llegada. El paciente está En espera.' };
+}

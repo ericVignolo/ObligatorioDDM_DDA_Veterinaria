@@ -23,6 +23,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[Veterinaria.Movil-app-asistencia-index (Móvil)]]
+- [[asistencias (Móvil)]]
 
 ## En las otras aplicaciones
 - [[NivelAsistencia]]

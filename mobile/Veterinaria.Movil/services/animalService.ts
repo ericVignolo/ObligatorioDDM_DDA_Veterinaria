@@ -36,6 +36,12 @@ export function obtenerPorId(id: number, cuentaId: number): Animal | undefined {
   return animales.find((a) => a.id === id && a.responsableId === cuentaId);
 }
 
+// Para el personal de la clínica (B-015): cualquier animal, sin el filtro de responsable. Quien lo usa ya comprobó el rol.
+// En la sección C lo autoriza la API (P-RC-05).
+export function obtenerParaPersonal(id: number): Animal | undefined {
+  return animales.find((a) => a.id === id);
+}
+
 // Convierte DD/MM/AAAA en AAAA-MM-DD. Devuelve null si la fecha no existe (por ejemplo, 31/02).
 export function leerFecha(texto: string): string | null {
   const m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(texto.trim());

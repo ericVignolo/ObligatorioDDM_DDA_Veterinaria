@@ -20,6 +20,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Turno (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[agenda (Móvil)]]
 - [[turnos (Móvil)]]
 
 ## En las otras aplicaciones

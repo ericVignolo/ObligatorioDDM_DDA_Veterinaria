@@ -11,18 +11,24 @@ generado: true
 
 Historia clínica del Cliente en modo lectura (B-009, RF-CLI-05, CU-CLI-05). Misma idea que HistoriaDe de Blazor.
 
-**Tareas:** B-009
+**Tareas:** B-009, B-015
 
-**Requisitos y decisiones:** CU-CLI-05, RF-CLI-05, RN-18
+**Requisitos y decisiones:** CU-CLI-05, RF-CLI-05, RN-18, RN-40
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Consulta (Móvil)]]
+- [[Cuenta (Móvil)]]
+- [[Usuario (Móvil)]]
+- [[agendaService (Móvil)]]
 - [[animalService (Móvil)]]
+- [[asistenciaService (Móvil)]]
 - [[consultasDemo (Móvil)]]
+- [[internacionesDemo (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[RegistroClinico (Móvil)]]
 - [[[adjuntoId] (Móvil)]]
+- [[[animalId] (Móvil)]]
 - [[historia (Móvil)]]

@@ -25,6 +25,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[vacunaService (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[[animalId] (Móvil)]]
 - [[historia (Móvil)]]
 
 ## En las otras aplicaciones

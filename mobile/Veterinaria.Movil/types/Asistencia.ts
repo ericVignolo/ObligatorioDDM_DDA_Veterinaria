@@ -53,6 +53,7 @@ export type SolicitudAsistencia = {
   reevaluacionRespondida: boolean;
   motivoCoordinacion: string;
   motivoCierre: string;
+  resultado: string; // lo escribe el veterinario al finalizar (RF-VET-17)
 };
 
 export type EventoAsistencia = {

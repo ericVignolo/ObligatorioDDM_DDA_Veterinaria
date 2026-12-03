@@ -20,6 +20,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usa
 - [[Boton (Móvil)]]
 - [[EstadoRefuerzo (Móvil)]]
+- [[FilaAcciones (Móvil)]]
 - [[Icono (Móvil)]]
 - [[Textos (Móvil)]]
 - [[fechas (Móvil)]]

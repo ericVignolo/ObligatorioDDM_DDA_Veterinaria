@@ -19,7 +19,9 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[EstadoTurno (Móvil)]]
+- [[Veterinaria.Movil-app-_layout (Móvil)]]
 - [[[turnoId] (Móvil)]]
+- [[agenda (Móvil)]]
 - [[agendaService (Móvil)]]
 - [[avisos (Móvil)]]
 - [[consentimientoService (Móvil)]]

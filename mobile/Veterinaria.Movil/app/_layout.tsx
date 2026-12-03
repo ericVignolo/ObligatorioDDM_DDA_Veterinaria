@@ -71,6 +71,9 @@ export default function RootLayout() {
             <Stack.Screen name="animales/[id]/editar" options={{ title: 'Editar animal' }} />
             <Stack.Screen name="animales/[id]/historia" options={{ title: 'Historia clínica' }} />
             <Stack.Screen name="animales/[id]/adjunto/[adjuntoId]" options={{ title: 'Archivo' }} />
+            <Stack.Screen name="agenda/[turnoId]" options={{ title: 'Turno' }} />
+            <Stack.Screen name="paciente/[animalId]" options={{ title: 'Historia clínica' }} />
+            <Stack.Screen name="asistencias/[id]" options={{ title: 'Asistencia' }} />
           </Stack>
         </AvisoProvider>
       </SesionProvider>

@@ -18,6 +18,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Vacio (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
-- [[agenda (Móvil)]]
-- [[asistencias (Móvil)]]
 - [[avisos (Móvil)]]

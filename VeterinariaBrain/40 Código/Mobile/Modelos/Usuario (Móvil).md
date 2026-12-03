@@ -15,5 +15,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[SesionContext (Móvil)]]
+- [[asistenciaService (Móvil)]]
 - [[cuentaService (Móvil)]]
 - [[cuentasDemo (Móvil)]]
+- [[historiaService (Móvil)]]

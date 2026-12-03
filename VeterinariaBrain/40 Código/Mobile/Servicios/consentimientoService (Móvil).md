@@ -29,6 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[[turnoId] (Móvil)]]
+- [[agenda (Móvil)]]
 - [[avisos (Móvil)]]
 - [[preferencias (Móvil)]]
 - [[turnos (Móvil)]]
