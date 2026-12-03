@@ -10,6 +10,8 @@ Rama: `eric/sesion-2026-12-03-movil-diseno-e` (desde `desarrollo`).
 - `Subtitulo` acepta `punto` (primario, aviso, suave, info, acento): punto de color y 36 px sobre la sección.
 - Pasaron a terciario: «No, volver», «Ver detalle», «Quitar foto», «Abrir ajustes», «Pedir otro código», «Enviarme otro código», «Quitar mi ubicación», «Volver» y «Cancelar cambio» de la reserva, «Volver a…» de recuperar y «Cancelar» de InformarEmpeoramiento. «Cancelar» del turno es terciario rojo.
 - Puntos aplicados en «Servicios destacados» (Inicio) y «Apariencia» (Perfil).
+- **Segunda parte:** puntos de sección en Turnos («Próximos turnos» primario, «Pasados y cancelados» suave), Animales («Animales» primario y «Grupos» info, con su cantidad; la tarjeta pasó a un `TarjetaAnimal` local) y Avisos («Asistencia para reevaluar» aviso, «Consentimientos sin firmar» acento, «Vacunas y antiparasitarios» primario, «Cómo te avisamos» suave).
+- Nuevo componente `FilaAcciones`: acciones de la tarjeta en fila, alineadas a la derecha y con ancho propio (terciaria primero, principal al final). Se usa en las tarjetas de Avisos («Ver carné» pasa a terciario junto a «Reservar») y en las alertas del carné («Reservar turno»).
 
 ## Cómo probarlo
 `npx expo start`, Expo Go en el iPhone 15, modo claro y oscuro. Revisar Inicio, Turnos, Animales, Avisos, Perfil y la reserva.
@@ -19,6 +21,4 @@ Rama: `eric/sesion-2026-12-03-movil-diseno-e` (desde `desarrollo`).
 
 ## Falta
 - Probar en Expo Go y ajustar lo que no cierre.
-- Poner puntos de sección en Turnos, Animales y Avisos (hoy esas pantallas no tienen títulos de sección).
-- Acciones en fila dentro de las tarjetas de Avisos y Carné.
 - Si queda definitivo: registrar en `Diseño.md` y aplicar a Blazor (A-032) al terminar el móvil.

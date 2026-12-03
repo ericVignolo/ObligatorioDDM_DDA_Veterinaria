@@ -54,20 +54,39 @@ export default function Animales() {
           <Boton texto="Cargar ejemplos (caballo y oveja)" variante="secundario" onPress={ejemplos} />
         </>
       ) : (
-        animales.map((a) => (
-          <Tarjeta key={a.id} onPress={() => router.push(`/animales/${a.id}`)} etiqueta={`${a.nombre}, ${a.especie}. Ver ficha`}>
-            <View className="flex-row items-center gap-3">
-              <FotoAnimal uri={a.foto} nombre={a.nombre} decorativa />
-              <View className="flex-1 gap-1">
-                <Subtitulo>{a.nombre}</Subtitulo>
-                <Parrafo suave>{[a.especie, a.raza].filter(Boolean).join(' · ')}</Parrafo>
-                {a.esGrupo ? <Insignia texto={`Grupo de ${a.cantidadGrupo}`} tipo="info" /> : null}
-              </View>
-              <Icono nombre="chevron-forward-outline" color="texto-suave" tamano={18} />
+        // Diseño E: una sección por tipo, con su punto (individuales en primario, grupos en info como su insignia).
+        [
+          { titulo: 'Animales', punto: 'primario' as const, lista: animales.filter((a) => !a.esGrupo) },
+          { titulo: 'Grupos', punto: 'info' as const, lista: animales.filter((a) => a.esGrupo) },
+        ]
+          .filter((s) => s.lista.length > 0)
+          .map((s) => (
+            <View key={s.titulo} className="gap-5">
+              <Subtitulo punto={s.punto}>
+                {s.titulo} ({s.lista.length})
+              </Subtitulo>
+              {s.lista.map((a) => (
+                <TarjetaAnimal key={a.id} animal={a} onPress={() => router.push(`/animales/${a.id}`)} />
+              ))}
             </View>
-          </Tarjeta>
-        ))
+          ))
       )}
     </Pantalla>
+  );
+}
+
+function TarjetaAnimal({ animal: a, onPress }: { animal: Animal; onPress: () => void }) {
+  return (
+    <Tarjeta onPress={onPress} etiqueta={`${a.nombre}, ${a.especie}. Ver ficha`}>
+      <View className="flex-row items-center gap-3">
+        <FotoAnimal uri={a.foto} nombre={a.nombre} decorativa />
+        <View className="flex-1 gap-1">
+          <Subtitulo>{a.nombre}</Subtitulo>
+          <Parrafo suave>{[a.especie, a.raza].filter(Boolean).join(' · ')}</Parrafo>
+          {a.esGrupo ? <Insignia texto={`Grupo de ${a.cantidadGrupo}`} tipo="info" /> : null}
+        </View>
+        <Icono nombre="chevron-forward-outline" color="texto-suave" tamano={18} />
+      </View>
+    </Tarjeta>
   );
 }

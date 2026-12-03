@@ -111,7 +111,9 @@ export default function Turnos() {
         proximos.length === 0 ? (
           <Vacio icono="calendar-outline" titulo="No tenés turnos próximos" texto="Reservá uno en cuatro pasos." />
         ) : (
-          proximos.map((t) => (
+          <>
+          <Subtitulo punto="primario">Próximos turnos</Subtitulo>
+          {proximos.map((t) => (
             <Tarjeta key={t.id}>
               <Subtitulo>
                 {diaLargo(t.inicio)}, {hora(t.inicio)}
@@ -154,12 +156,15 @@ export default function Turnos() {
                 </>
               )}
             </Tarjeta>
-          ))
+          ))}
+          </>
         )
       ) : historial.length === 0 ? (
         <Vacio icono="time-outline" titulo="Todavía no hay turnos pasados ni cancelados" />
       ) : (
-        historial.map((t) => (
+        <>
+        <Subtitulo punto="suave">Pasados y cancelados</Subtitulo>
+        {historial.map((t) => (
           <Tarjeta key={t.id}>
             <Parrafo suave>
               {diaCorto(t.inicio)} · {hora(t.inicio)}
@@ -168,7 +173,8 @@ export default function Turnos() {
             <EstadoTurno estado={t.estado} pasado={t.fin < Date.now()} />
             {t.motivoCancelacion ? <Nota>Motivo: {t.motivoCancelacion}</Nota> : null}
           </Tarjeta>
-        ))
+        ))}
+        </>
       )}
     </Pantalla>
   );

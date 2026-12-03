@@ -4,11 +4,12 @@ import { Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { EstadoConsentimiento } from '../../components/EstadoConsentimiento';
 import { EstadoRefuerzo } from '../../components/EstadoRefuerzo';
+import { FilaAcciones } from '../../components/FilaAcciones';
 import { FotoAnimal } from '../../components/FotoAnimal';
 import { Pantalla } from '../../components/Pantalla';
 import { Proximamente } from '../../components/Proximamente';
 import { Tarjeta } from '../../components/Tarjeta';
-import { Nota, Parrafo, Titulo } from '../../components/Textos';
+import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
 import { obtenerPorId as obtenerAnimal } from '../../services/animalService';
@@ -54,14 +55,18 @@ export default function Avisos() {
       <Titulo>Avisos</Titulo>
       <Nota>Consentimientos sin firmar y refuerzos de vacunas y antiparasitarios vencidos o en los próximos {DIAS_AVISO_REFUERZO} días.</Nota>
 
+      {reevaluar.length > 0 ? <Subtitulo punto="aviso">Asistencia para reevaluar</Subtitulo> : null}
       {reevaluar.map((s) => (
         <Tarjeta key={`asistencia-${s.id}`}>
           <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">Solicitud de asistencia n.º {s.id}</Text>
           <Parrafo>Pasaron 24 horas y sigue pendiente. ¿El estado se mantuvo o empeoró?</Parrafo>
-          <Boton texto="Responder" icono="medkit-outline" onPress={() => router.push({ pathname: '/asistencia/[id]', params: { id: String(s.id) } })} />
+          <FilaAcciones>
+            <Boton texto="Responder" icono="medkit-outline" onPress={() => router.push({ pathname: '/asistencia/[id]', params: { id: String(s.id) } })} />
+          </FilaAcciones>
         </Tarjeta>
       ))}
 
+      {pendientes.length > 0 ? <Subtitulo punto="acento">Consentimientos sin firmar</Subtitulo> : null}
       {pendientes.map((t) => (
         <Tarjeta key={`consentimiento-${t.id}`}>
           <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">
@@ -71,40 +76,43 @@ export default function Avisos() {
           <Parrafo>
             Turno del {diaCorto(t.inicio)} a las {hora(t.inicio)}: sin tu consentimiento la cirugía no se puede empezar.
           </Parrafo>
-          <Boton texto="Leer y responder" icono="document-text-outline" onPress={() => router.push({ pathname: '/consentimiento/[turnoId]', params: { turnoId: String(t.id) } })} />
+          <FilaAcciones>
+            <Boton texto="Leer y responder" icono="document-text-outline" onPress={() => router.push({ pathname: '/consentimiento/[turnoId]', params: { turnoId: String(t.id) } })} />
+          </FilaAcciones>
         </Tarjeta>
       ))}
 
       {alertas.length === 0 && pendientes.length > 0 ? null : alertas.length === 0 ? (
         <Vacio icono="shield-checkmark-outline" titulo="Todo al día" texto="Ningún animal tiene refuerzos vencidos ni próximos." />
       ) : (
-        alertas.map(({ animal, item }) => (
-          <Tarjeta key={`${animal.id}-${item.aplicacion.id}`}>
-            <View className="flex-row items-center gap-3">
-              <FotoAnimal uri={animal.foto} nombre={animal.nombre} decorativa />
-              <View className="flex-1 gap-1">
-                <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">
-                  {animal.nombre} · {item.aplicacion.producto}
-                </Text>
-                <EstadoRefuerzo estado={item.estado} />
+        <>
+          <Subtitulo punto="primario">Vacunas y antiparasitarios</Subtitulo>
+          {alertas.map(({ animal, item }) => (
+            <Tarjeta key={`${animal.id}-${item.aplicacion.id}`}>
+              <View className="flex-row items-center gap-3">
+                <FotoAnimal uri={animal.foto} nombre={animal.nombre} decorativa />
+                <View className="flex-1 gap-1">
+                  <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">
+                    {animal.nombre} · {item.aplicacion.producto}
+                  </Text>
+                  <EstadoRefuerzo estado={item.estado} />
+                </View>
               </View>
-            </View>
-            <Parrafo>{textoAlerta(item, diaCorto(item.aplicacion.fechaRefuerzo))}</Parrafo>
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Boton texto="Ver carné" variante="secundario" onPress={() => router.push(`/animales/${animal.id}`)} />
-              </View>
-              <View className="flex-1">
+              <Parrafo>{textoAlerta(item, diaCorto(item.aplicacion.fechaRefuerzo))}</Parrafo>
+              <FilaAcciones>
+                <Boton texto="Ver carné" variante="terciario" onPress={() => router.push(`/animales/${animal.id}`)} />
                 <Boton
                   texto="Reservar"
                   icono="calendar-outline"
                   onPress={() => router.push({ pathname: '/reservar', params: { animal: String(animal.id), servicio: String(servicioPara(item.aplicacion.tipo)) } })}
                 />
-              </View>
-            </View>
-          </Tarjeta>
-        ))
+              </FilaAcciones>
+            </Tarjeta>
+          ))}
+        </>
       )}
+
+      <Subtitulo punto="suave">Cómo te avisamos</Subtitulo>
       <Nota>Con la API los refuerzos también te llegan por correo, según lo que elijas en tus preferencias.</Nota>
       <Boton texto="Preferencias de avisos" icono="options-outline" variante="secundario" onPress={() => router.push('/preferencias')} />
     </Pantalla>

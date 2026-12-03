@@ -5,6 +5,7 @@ import { AVISO_CATALOGO_DEMO, carnetDe, DIAS_AVISO_REFUERZO, historialDe, servic
 import { diaCorto } from '../utils/fechas';
 import { Boton } from './Boton';
 import { EstadoRefuerzo } from './EstadoRefuerzo';
+import { FilaAcciones } from './FilaAcciones';
 import { Icono } from './Icono';
 import { Nota, Parrafo, Subtitulo } from './Textos';
 
@@ -37,12 +38,14 @@ export function CarnetSanitario({ animalId, clienteId, nombre }: Props) {
                 <Text className="font-nunito-negrita">{item.aplicacion.producto}: </Text>
                 {textoAlerta(item, diaCorto(item.aplicacion.fechaRefuerzo))}
               </Text>
-              <Boton
-                texto="Reservar turno"
-                icono="calendar-outline"
-                variante="secundario"
-                onPress={() => router.push({ pathname: '/reservar', params: { animal: String(animalId), servicio: String(servicioPara(item.aplicacion.tipo)) } })}
-              />
+              <FilaAcciones>
+                <Boton
+                  texto="Reservar turno"
+                  icono="calendar-outline"
+                  variante="secundario"
+                  onPress={() => router.push({ pathname: '/reservar', params: { animal: String(animalId), servicio: String(servicioPara(item.aplicacion.tipo)) } })}
+                />
+              </FilaAcciones>
             </View>
           ))}
 
