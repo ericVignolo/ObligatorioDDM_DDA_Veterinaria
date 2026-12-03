@@ -9,13 +9,13 @@ import { Tarjeta } from '../../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
-import { ocupa, turnosDelDia } from '../../services/agendaService';
+import { ocupa, turnosDelDia, ultimoDelMismoServicio } from '../../services/agendaService';
 import { obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
 import { deVeterinario } from '../../services/asistenciaService';
 import { estadoDe as estadoConsentimiento } from '../../services/consentimientoService';
 import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
 import type { Turno } from '../../types/Turno';
-import { diaLargo, hora, inicioDelDia, mismoDia, sumarDias } from '../../utils/fechas';
+import { diaCorto, diaLargo, hora, inicioDelDia, mismoDia, sumarDias } from '../../utils/fechas';
 
 // «Mi agenda» del Veterinario (B-015, RF-VET-01), como AgendaVeterinario.razor: solo sus turnos del día elegido,
 // cuántos pacientes esperan y, arriba, las asistencias que le ofrecieron. La consulta se registra en B-016.
@@ -58,6 +58,7 @@ export default function Agenda() {
   const tarjeta = (t: Turno) => {
     const animal = obtenerAnimal(t.animalId);
     const servicio = obtenerPrestacion(t.prestacionId)?.nombre ?? 'Servicio';
+    const ultimo = ultimoDelMismoServicio(t.animalId, t.prestacionId, t.id);
     return (
       <Tarjeta
         key={t.id}
@@ -79,6 +80,7 @@ export default function Agenda() {
           <EstadoTurno estado={t.estado} />
           <EstadoConsentimiento estado={estadoConsentimiento(t)} />
         </View>
+        {ultimo ? <Nota>Ya tuvo este servicio el {diaCorto(ultimo.inicio)}.</Nota> : null}
       </Tarjeta>
     );
   };

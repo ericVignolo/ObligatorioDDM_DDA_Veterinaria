@@ -82,6 +82,9 @@ function cargarHistorialDemo() {
   const hoy = inicioDelDia(new Date());
   const realizado = enDia(sumarDias(hoy, -12), '10:00');
   agregar({ clienteId: 100, animalId: 1, prestacionId: 2, profesionalId: 1, inicio: realizado, fin: realizado + 15 * UN_MINUTO, estado: 'Finalizado', fechaCreacion: realizado - 5 * 24 * UNA_HORA });
+  // Mishi se vacunó hace 330 días (como Blazor): hoy tiene vacunación y la agenda avisa «ya tuvo este servicio».
+  const vacunaMishi = enDia(sumarDias(hoy, -330), '10:00');
+  agregar({ clienteId: 100, animalId: 2, prestacionId: 2, profesionalId: 1, inicio: vacunaMishi, fin: vacunaMishi + 15 * UN_MINUTO, estado: 'Finalizado', fechaCreacion: vacunaMishi - 7 * 24 * UNA_HORA });
   const cancelado = enDia(sumarDias(hoy, -5), '09:30');
   agregar({ clienteId: 100, animalId: 2, prestacionId: 1, profesionalId: 1, inicio: cancelado, fin: cancelado + 30 * UN_MINUTO, estado: 'Cancelado', fechaCreacion: cancelado - 7 * 24 * UNA_HORA, motivoCancelacion: 'Viaje', fechaCancelacion: cancelado - 2 * 24 * UNA_HORA, canceladoPor: 'Cliente' });
 }
@@ -281,3 +284,14 @@ export function simularLlegada(turnoId: number, profesionalId: number): Resultad
   turno.estado = 'En espera';
   return { exito: true, mensaje: 'Demostración: Recepción registró la llegada. El paciente está En espera.' };
 }
+
+// Servicios ya realizados de un animal (RF-VET-01 y RF-REC-01, precisión del 2026-12-03), como ServiciosAnteriores de
+// AgendaService de Blazor: solo Finalizados, del más reciente al más antiguo. Datos de agenda, no clínicos (sin motivo, P-RC-05).
+// En la sección C: GET /api/v1/veterinario/animales/{id}/servicios-anteriores?prestacionId=…
+export function serviciosAnteriores(animalId: number): Turno[] {
+  return turnos.filter((t) => t.animalId === animalId && t.estado === 'Finalizado').sort((a, b) => b.inicio - a.inicio);
+}
+
+// La última vez que se le hizo ese servicio, sin contar el turno que se está mirando.
+export const ultimoDelMismoServicio = (animalId: number, prestacionId: number, excluirTurnoId = 0) =>
+  serviciosAnteriores(animalId).find((t) => t.prestacionId === prestacionId && t.id !== excluirTurnoId);

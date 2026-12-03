@@ -9,7 +9,7 @@ generado: true
 
 > Fuente: `api/Veterinaria.Api/Controllers/RecepcionController.cs` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-**Ruta:** `api/v1/recepcion`, `clientes`, `disponibilidad`, `turnos`, `turnos`, `turnos/{id:int}/llegada`, `turnos/{id:int}/ausencia`, `turnos/{id:int}/cancelacion`
+**Ruta:** `api/v1/recepcion`, `clientes`, `disponibilidad`, `turnos`, `animales/{animalId:int}/servicios-anteriores`, `turnos`, `turnos/{id:int}/llegada`, `turnos/{id:int}/ausencia`, `turnos/{id:int}/cancelacion`
 
 Mostrador (A-017, RF-REC-01 a 04). La agenda y los turnos del mostrador los usan Recepción y el Administrador (RN-09);
 

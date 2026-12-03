@@ -13,13 +13,14 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { obtenerParaVeterinario, simularLlegada } from '../../services/agendaService';
+import { obtenerParaVeterinario, serviciosAnteriores, simularLlegada, ultimoDelMismoServicio } from '../../services/agendaService';
 import { mostrarFecha, obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
 import { llamar } from '../../services/clinicaService';
 import { estadoDe as estadoConsentimiento, requiere } from '../../services/consentimientoService';
 import { obtenerPorId as obtenerCuenta } from '../../services/cuentaService';
 import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
-import { diaLargo, hora, mismoDia } from '../../utils/fechas';
+import { obtenerPorId as obtenerProfesional } from '../../services/profesionalService';
+import { diaCorto, diaLargo, hora, mismoDia } from '../../utils/fechas';
 
 // Detalle de un turno de la agenda del Veterinario (B-015, RF-VET-01): paciente, responsable, servicio, consentimiento
 // y acceso a la historia (paciente autorizado, P-RC-05). Solo ve sus propios turnos.
@@ -52,7 +53,11 @@ export default function TurnoVeterinario() {
   const consentimiento = estadoConsentimiento(turno);
   // RN-10: una cirugía no empieza sin el consentimiento firmado.
   const faltaConsentimiento = requiere(turno) && consentimiento !== 'Firmado';
-  const dato = (etiqueta: string, valor: string) =>
+  // Servicios ya hechos (precisión de RF-VET-01, 2026-12-03): datos de agenda, sin el turno actual.
+  const anteriores = serviciosAnteriores(turno.animalId).filter((t) => t.id !== turno.id);
+  const ultimo = ultimoDelMismoServicio(turno.animalId, turno.prestacionId, turno.id);
+  const nombreProfesional = (id: number) => obtenerProfesional(id)?.nombre ?? 'otro profesional';
+  const dato =(etiqueta: string, valor: string) =>
     valor.trim() ? (
       <View className="gap-0.5">
         <Text className="font-nunito-semi text-sm text-texto-suave dark:text-texto-suave-oscuro">{etiqueta}</Text>
@@ -81,6 +86,14 @@ export default function TurnoVeterinario() {
           <EstadoConsentimiento estado={consentimiento} />
         </View>
         <Parrafo>{prestacion?.nombre ?? 'Servicio'}{prestacion?.duracionMinutos ? ` · ${prestacion.duracionMinutos} min` : ''}</Parrafo>
+        {ultimo ? (
+          <View accessibilityRole="text" className="rounded-boton bg-info-suave p-3 dark:bg-info-suave-oscuro">
+            <Text className="font-nunito text-base text-texto dark:text-texto-oscuro">
+              <Text className="font-nunito-negrita">Ya tuvo este servicio </Text>
+              el {diaCorto(ultimo.inicio)} con {nombreProfesional(ultimo.profesionalId)}.
+            </Text>
+          </View>
+        ) : null}
         {turno.estado === 'Pendiente de seña' ? <Nota>Espera la seña en Recepción: todavía no está confirmado.</Nota> : null}
         {turno.estado === 'Cancelado' && turno.motivoCancelacion ? <Nota>Motivo de la cancelación: {turno.motivoCancelacion}</Nota> : null}
 
@@ -115,6 +128,18 @@ export default function TurnoVeterinario() {
         {dato('Caravana', animal?.caravana ?? '')}
         {dato('Señas particulares', animal?.senasParticulares ?? '')}
         {dato('Antecedentes que indicó el responsable', animal?.antecedentes ?? '')}
+        <View className="gap-0.5">
+          <Text className="font-nunito-semi text-sm text-texto-suave dark:text-texto-suave-oscuro">Servicios anteriores</Text>
+          {anteriores.length === 0 ? (
+            <Parrafo suave>Sin servicios anteriores en la clínica.</Parrafo>
+          ) : (
+            anteriores.slice(0, 5).map((t) => (
+              <Parrafo key={t.id}>
+                • {diaCorto(t.inicio)} · {obtenerPrestacion(t.prestacionId)?.nombre ?? 'Servicio'} · {nombreProfesional(t.profesionalId)}
+              </Parrafo>
+            ))
+          )}
+        </View>
         <FilaAcciones>
           <Boton
             texto="Ver historia clínica"

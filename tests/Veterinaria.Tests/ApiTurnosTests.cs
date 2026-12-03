@@ -66,6 +66,9 @@ public class ApiTurnosTests
         public Task<int> ContarClientesAsync(string texto) => Task.FromResult(Cuentas.Count(c => c.Nombre.Contains(texto, StringComparison.OrdinalIgnoreCase) || c.Apellido.Contains(texto, StringComparison.OrdinalIgnoreCase)));
         public Task<List<Animal>> ObtenerAnimalesDeClienteAsync(int clienteId)
             => Task.FromResult(Animales.Where(a => a.Activo && a.Responsables.Any(r => r.CuentaId == clienteId && r.Hasta == null)).ToList());
+        public Task<Animal?> ObtenerAnimalAsync(int animalId) => Task.FromResult(Animales.FirstOrDefault(a => a.Id == animalId && a.Activo));
+        public Task<List<Turno>> ObtenerFinalizadosDeAnimalAsync(int animalId)
+            => Task.FromResult(Turnos.Where(t => t.AnimalId == animalId && t.Estado == "Finalizado").OrderByDescending(t => t.Inicio).ToList());
 
         public void Agregar(Turno turno)
         {
@@ -491,6 +494,86 @@ public class ApiTurnosTests
 
         Assert.Equal(new[] { "Luna" }, ferreira.Valor!.Select(t => t.Animal));
         Assert.Equal("SIN_PROFESIONAL", sinProfesional.Codigo);
+    }
+
+    // ---------- Servicios anteriores (RF-VET-01 y RF-REC-01, precisión del 2026-12-03) ----------
+
+    private static void Hecho(Escenario e, int animal, DateTime inicio, int prestacion, string estado = "Finalizado")
+        => e.Repo.Agregar(new Turno { AnimalId = animal, ClienteId = Ana, PrestacionId = prestacion, ProfesionalId = 1, Inicio = inicio, Fin = inicio.AddMinutes(15), Estado = estado });
+
+    [Fact]
+    public async Task Servicios_anteriores_solo_finalizados_del_animal_del_mas_reciente_al_mas_antiguo()
+    {
+        var e = new Escenario();
+        Hecho(e, 100, Lunes.AddDays(-60), prestacion: 2);
+        Hecho(e, 100, Lunes.AddDays(-10), prestacion: 1);
+        Hecho(e, 100, Lunes.AddDays(-5), prestacion: 2, estado: "Cancelado");
+        Hecho(e, 100, Lunes.AddDays(-3), prestacion: 1, estado: "Ausente");
+        Hecho(e, 101, Lunes.AddDays(-2), prestacion: 2); // otro animal
+
+        var r = await e.Servicio.ServiciosAnterioresAsync(100, null);
+
+        Assert.True(r.Exito);
+        Assert.Equal("Luna", r.Valor!.Animal);
+        Assert.Equal(new[] { Lunes.AddDays(-10), Lunes.AddDays(-60) }, r.Valor.Servicios.Select(s => s.Fecha));
+        Assert.Equal(new[] { "Consulta clínica general", "Vacunación" }, r.Valor.Servicios.Select(s => s.Prestacion));
+        Assert.All(r.Valor.Servicios, s => Assert.Equal("Dra. Lucía Ferreira", s.Profesional));
+        Assert.Null(r.Valor.UltimoDelMismoServicio);
+    }
+
+    [Fact]
+    public async Task Servicios_anteriores_marcan_la_ultima_vez_del_mismo_servicio()
+    {
+        var e = new Escenario();
+        Hecho(e, 100, Lunes.AddDays(-400), prestacion: 2);
+        Hecho(e, 100, Lunes.AddDays(-30), prestacion: 2);
+        Hecho(e, 100, Lunes.AddDays(-1), prestacion: 1);
+
+        var vacunacion = await e.Servicio.ServiciosAnterioresAsync(100, 2);
+        var nunca = await e.Servicio.ServiciosAnterioresAsync(100, 4);
+
+        Assert.Equal(Lunes.AddDays(-30), vacunacion.Valor!.UltimoDelMismoServicio!.Fecha);
+        Assert.Null(nunca.Valor!.UltimoDelMismoServicio);
+    }
+
+    [Fact]
+    public async Task Servicios_anteriores_cortan_la_lista_pero_buscan_la_ultima_vez_en_todos()
+    {
+        var e = new Escenario();
+        Hecho(e, 100, Lunes.AddDays(-500), prestacion: 2);
+        for (var i = 1; i <= TurnoService.MaximoServiciosAnteriores + 5; i++)
+        {
+            Hecho(e, 100, Lunes.AddDays(-i), prestacion: 1);
+        }
+
+        var r = await e.Servicio.ServiciosAnterioresAsync(100, 2);
+
+        Assert.Equal(TurnoService.MaximoServiciosAnteriores, r.Valor!.Servicios.Count);
+        Assert.Equal(Lunes.AddDays(-500), r.Valor.UltimoDelMismoServicio!.Fecha);
+    }
+
+    [Fact]
+    public async Task Servicios_anteriores_de_un_animal_inexistente_o_inactivo_dan_404()
+    {
+        var e = new Escenario();
+        e.Repo.Animales.First(a => a.Id == 101).Activo = false;
+
+        var inexistente = await e.Servicio.ServiciosAnterioresAsync(999, null);
+        var inactivo = await e.Servicio.ServiciosAnterioresAsync(101, null);
+
+        Assert.Equal(404, inexistente.Estado);
+        Assert.Equal("ANIMAL_NO_ENCONTRADO", inexistente.Codigo);
+        Assert.Equal("ANIMAL_NO_ENCONTRADO", inactivo.Codigo);
+    }
+
+    [Fact]
+    public void Servicios_anteriores_los_ven_Recepcion_y_el_Veterinario_y_no_el_Cliente()
+    {
+        Assert.NotNull(typeof(RecepcionController).GetMethod("ServiciosAnteriores"));
+        Assert.NotNull(typeof(VeterinarioController).GetMethod("ServiciosAnteriores"));
+        Assert.Null(typeof(TurnosController).GetMethod("ServiciosAnteriores"));
+        // Sin [Authorize] propio: heredan el rol del controlador (Recepcionista,Administrador y Veterinario).
+        Assert.Null(typeof(RecepcionController).GetMethod("ServiciosAnteriores")!.GetCustomAttribute<AuthorizeAttribute>());
     }
 
     // ---------- Permisos ----------

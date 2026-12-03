@@ -30,6 +30,12 @@ public interface ITurnoRepository
 
     Task<List<Turno>> ObtenerDelDiaAsync(DateOnly fecha, int? profesionalId, string? estado);
 
+    // Personal: un animal activo, de cualquier responsable (null si no existe o está inactivo).
+    Task<Animal?> ObtenerAnimalAsync(int animalId);
+
+    // Turnos Finalizados del animal, del más reciente al más antiguo, con servicio y profesional.
+    Task<List<Turno>> ObtenerFinalizadosDeAnimalAsync(int animalId);
+
     // Recepción: clientes por nombre, apellido, correo o documento, con sus animales activos.
     Task<List<Cuenta>> BuscarClientesAsync(string texto, int saltar, int tomar);
     Task<int> ContarClientesAsync(string texto);

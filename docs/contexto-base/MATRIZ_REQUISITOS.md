@@ -55,7 +55,7 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 
 | ID | Requerimiento | Prioridad | Fase |
 |---|---|---|---|
-| RF-VET-01 | Consultar su agenda del día y de la semana, con el detalle de cada paciente antes de atenderlo. | Must | 3 |
+| RF-VET-01 | Consultar su agenda del día y de la semana, con el detalle de cada paciente antes de atenderlo. *(2026-12-03, Eric: el detalle incluye los servicios ya realizados al animal —fecha, servicio y profesional— y avisa si ya tuvo el mismo servicio. Son datos de agenda, no clínicos: no piden el motivo de P-RC-05.)* | Must | 3 |
 | RF-VET-02 | Registrar la consulta completa: motivo, anamnesis, examen físico, signos vitales, peso, diagnóstico y tratamiento. | Must | 3 |
 | RF-VET-03 | Adjuntar radiografías, ecografías, PDF de laboratorio externo y fotos de evolución a la ficha. | Must | 3 |
 | RF-VET-04 | Registrar la aplicación de vacunas y antiparasitarios indicando lote, laboratorio y fecha de refuerzo. | Must | 3 |
@@ -77,7 +77,7 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 
 | ID | Requerimiento | Prioridad | Fase |
 |---|---|---|---|
-| RF-REC-01 | Agendar, reprogramar y cancelar turnos en nombre de un cliente que llama o se presenta. | Must | 3 |
+| RF-REC-01 | Agendar, reprogramar y cancelar turnos en nombre de un cliente que llama o se presenta. *(2026-12-03, Eric: al dar o mirar un turno, Recepción ve los servicios ya realizados al animal —fecha, servicio y profesional, sin datos clínicos— y si ya tuvo el servicio elegido.)* | Must | 3 |
 | RF-REC-02 | Registrar la llegada del paciente y administrar la sala de espera con tiempos estimados. | Should | 3 |
 | RF-REC-03 | Dar de alta rápidamente un cliente y su mascota en el mostrador, con datos mínimos y completado posterior. | Must | 3 |
 | RF-REC-04 | Gestionar la lista de espera y asignar automáticamente los cupos liberados por cancelación. | Should | 4 |

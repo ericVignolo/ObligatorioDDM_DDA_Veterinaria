@@ -15,7 +15,7 @@ Historia clínica completa para veterinarios (A-020, P-RC-05). Recepción y Admi
 
 **Tareas:** A-020, A-021
 
-**Requisitos y decisiones:** RN-12, RN-40
+**Requisitos y decisiones:** RF-VET-01, RN-12, RN-40
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
@@ -32,4 +32,5 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[MotivoFormulario]]
 - [[RegistroClinico]]
 - [[RequierePersonal]]
+- [[ServiciosAnteriores]]
 - [[SesionService]]

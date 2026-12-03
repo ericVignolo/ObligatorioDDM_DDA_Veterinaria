@@ -57,7 +57,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[Urgencias]] · `/urgencias`
 - [[Verificar]] · `/verificar`
 
-### Componentes (23)
+### Componentes (24)
 - [[AnimalCard]]
 - [[AnimalForm]]
 - [[Atajo]]
@@ -80,6 +80,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[RegistroClinico]]
 - [[RequierePersonal]]
 - [[RequiereSesion]]
+- [[ServiciosAnteriores]]
 - [[TurnoMostrador]]
 
 ### Servicios (26)

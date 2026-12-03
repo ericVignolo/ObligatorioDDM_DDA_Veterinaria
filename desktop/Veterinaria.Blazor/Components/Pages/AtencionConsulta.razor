@@ -51,6 +51,9 @@
                 }
                 <p class="small mb-1"><strong>Informados por el responsable:</strong> @Mostrar(animal.Antecedentes)</p>
                 <p class="small"><strong>Señas:</strong> @Mostrar(animal.SenasParticulares)</p>
+                <h3 class="h6">Servicios anteriores</h3>
+                <ServiciosAnteriores AnimalId="animal.Id" PrestacionId="turno.PrestacionId" TurnoId="turno.Id" />
+                <h3 class="h6">Consultas firmadas</h3>
                 @if (historia.Count == 0)
                 {
                     <p class="small text-muted">Sin consultas firmadas anteriores.</p>

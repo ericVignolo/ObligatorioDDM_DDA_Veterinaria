@@ -50,11 +50,13 @@ Capas (estilo del profesor): `Controllers/` → `Services/` (`IXxxService`) → 
 | `GET /api/v1/recepcion/clientes?buscar=` | Recepción, Administrador | Clientes con sus animales y ausencias recientes |
 | `GET /api/v1/recepcion/disponibilidad?clienteId=&animalId=&profesionalId=&prestacionId=&fecha=` | Recepción, Administrador | Igual que la del cliente, sin exigir que el servicio sea reservable en línea |
 | `GET /api/v1/recepcion/turnos?fecha=&profesionalId=&estado=` | Recepción, Administrador | Agenda del día |
+| `GET /api/v1/recepcion/animales/{id}/servicios-anteriores?prestacionId=` | Recepción, Administrador | Turnos Finalizados del animal (fecha, servicio y profesional; hasta 20) y, con `prestacionId`, la última vez que tuvo ese servicio; `404` (`ANIMAL_NO_ENCONTRADO`). Sin datos clínicos (precisión de RF-REC-01, 2026-12-03) |
 | `POST /api/v1/recepcion/turnos` | Recepción, Administrador | Turno por mostrador; con `sobreturno: true` y motivo, fuera de la grilla o sobre un horario tomado del profesional (RN-09, queda auditado) |
 | `POST /api/v1/recepcion/turnos/{id}/llegada` | Recepción | Confirmado → En espera, el mismo día |
 | `POST /api/v1/recepcion/turnos/{id}/ausencia` | Recepción | Confirmado → Ausente, 15 min después del inicio |
 | `POST /api/v1/recepcion/turnos/{id}/cancelacion` | Recepción | En cualquier momento, con motivo; también el retiro de alguien En espera |
 | `GET /api/v1/veterinario/agenda?fecha=` | Veterinario | Turnos del día del profesional de la cuenta |
+| `GET /api/v1/veterinario/animales/{id}/servicios-anteriores?prestacionId=` | Veterinario | Lo mismo para el Veterinario, sin motivo de acceso porque no es la historia clínica (precisión de RF-VET-01, 2026-12-03) |
 | `POST /api/v1/veterinario/turnos/{turnoId}/consulta` | Veterinario | Inicia (En espera → En curso) o retoma la consulta del turno: `201`/`200`; `403` si el turno es de otro; `409` si no está En espera o falta el consentimiento (RN-10) |
 | `GET /api/v1/veterinario/consultas/abiertas` | Veterinario | Borradores propios con el turno En curso (P-RC-04) |
 | `GET /api/v1/veterinario/consultas/{id}` | Veterinario | La consulta, con insumos, vacunas, enmiendas y alergias registradas (solo el autor) |

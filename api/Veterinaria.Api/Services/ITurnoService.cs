@@ -22,6 +22,10 @@ public interface ITurnoService
     Task<Resultado<TurnoReadDto>> RegistrarAusenciaAsync(int turnoId);
     Task<Resultado<TurnoReadDto>> CancelarPorRecepcionAsync(int turnoId, string motivo);
 
+    // ---------- Recepción y Veterinario ----------
+    // Servicios Finalizados del animal y, si se indica el servicio, la última vez que se le hizo (RF-VET-01, RF-REC-01).
+    Task<Resultado<ServiciosAnterioresDto>> ServiciosAnterioresAsync(int animalId, int? prestacionId);
+
     // ---------- Veterinario ----------
     Task<Resultado<List<TurnoReadDto>>> AgendaDelVeterinarioAsync(int cuentaId, DateOnly fecha);
 }

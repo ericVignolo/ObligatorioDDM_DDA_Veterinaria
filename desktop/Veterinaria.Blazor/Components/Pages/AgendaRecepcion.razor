@@ -115,7 +115,10 @@
                                 <strong>@animal?.Nombre</strong> <span class="text-muted">(@animal?.Especie)</span><br />
                                 <span class="small">@cliente?.Nombre @cliente?.Apellido · @cliente?.Telefono</span>
                             </td>
-                            <td>@(PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre)</td>
+                            <td>
+                                @(PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre)
+                                <ServiciosAnteriores AnimalId="turno.AnimalId" PrestacionId="turno.PrestacionId" TurnoId="turno.Id" Compacto="true" />
+                            </td>
                             <td>@(ProfesionalService.ObtenerPorId(turno.ProfesionalId)?.Nombre)</td>
                             <td>
                                 <EstadoTurno Estado="@turno.Estado" />

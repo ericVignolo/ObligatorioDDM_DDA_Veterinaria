@@ -1,0 +1,86 @@
+@using Veterinaria.Blazor.Models
+@using Veterinaria.Blazor.Services
+@inject AgendaService Agenda
+@inject PrestacionService Prestaciones
+@inject ProfesionalService Profesionales
+
+@* Servicios ya realizados del animal, para el Veterinario y Recepción (RF-VET-01 y RF-REC-01, precisión del 2026-12-03).
+   Solo fecha, servicio y profesional: nada clínico, por eso no pide el motivo de P-RC-05.
+   Si se indica el servicio, avisa arriba cuándo se le hizo por última vez. *@
+@if (ultimo is not null && Compacto)
+{
+    <div class="small text-primary-emphasis">Ya tuvo este servicio el @ultimo.Inicio.ToString("dd/MM/yyyy")</div>
+}
+else if (ultimo is not null)
+{
+    <div class="alert alert-info py-2 mb-2" role="status">
+        <strong>Ya tuvo «@NombreServicio(ultimo.PrestacionId)»</strong> el @ultimo.Inicio.ToString("dd/MM/yyyy")
+        (hace @Hace(ultimo.Inicio)) con @NombreProfesional(ultimo.ProfesionalId).
+    </div>
+}
+@if (!Compacto)
+{
+    @if (servicios.Count == 0)
+    {
+        <p class="small text-muted mb-2">Sin servicios anteriores en la clínica.</p>
+    }
+    else
+    {
+        <ul class="small ps-3 mb-2" aria-label="Servicios anteriores">
+            @foreach (var turno in servicios.Take(Maximo))
+            {
+                <li>@turno.Inicio.ToString("dd/MM/yyyy") · @NombreServicio(turno.PrestacionId) · @NombreProfesional(turno.ProfesionalId)</li>
+            }
+        </ul>
+        @if (servicios.Count > Maximo)
+        {
+            <p class="small text-muted mb-2">Y @(servicios.Count - Maximo) más.</p>
+        }
+    }
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public int AnimalId { get; set; }
+
+    // 0 = sin servicio elegido: no muestra el aviso «ya tuvo».
+    [Parameter]
+    public int PrestacionId { get; set; }
+
+    // El turno que se está mirando, para no contarlo como «anterior».
+    [Parameter]
+    public int TurnoId { get; set; }
+
+    [Parameter]
+    public int Maximo { get; set; } = 5;
+
+    // Para una fila de agenda: solo la línea «ya tuvo este servicio», sin la lista.
+    [Parameter]
+    public bool Compacto { get; set; }
+
+    private List<Turno> servicios = new();
+    private Turno? ultimo;
+
+    protected override void OnParametersSet()
+    {
+        servicios = AnimalId == 0 ? new() : Agenda.ServiciosAnteriores(AnimalId).Where(t => t.Id != TurnoId).ToList();
+        ultimo = PrestacionId == 0 ? null : Agenda.UltimoDelMismoServicio(AnimalId, PrestacionId, TurnoId);
+    }
+
+    private string NombreServicio(int prestacionId) => Prestaciones.ObtenerPorId(prestacionId)?.Nombre ?? "Servicio";
+
+    private string NombreProfesional(int profesionalId) => Profesionales.ObtenerPorId(profesionalId)?.Nombre ?? "otro profesional";
+
+    private static string Hace(DateTime fecha)
+    {
+        var dias = (DateTime.Today - fecha.Date).Days;
+        return dias switch
+        {
+            <= 0 => "hoy",
+            1 => "1 día",
+            < 60 => $"{dias} días",
+            < 730 => $"{dias / 30} meses",
+            _ => $"{dias / 365} años"
+        };
+    }
+}

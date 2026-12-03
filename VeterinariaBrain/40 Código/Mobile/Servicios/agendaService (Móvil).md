@@ -13,7 +13,7 @@ Disponibilidad y turnos de demostración en memoria (sección B). Misma lógica 
 
 **Tareas:** B-015
 
-**Requisitos y decisiones:** CU-CLI-02, RF-ADM-04, RF-ADM-10, RF-CLI-04, RF-VET-01, RN-01, RN-02, RN-05, RN-06, RN-07, RN-08, RN-18, RN-35
+**Requisitos y decisiones:** CU-CLI-02, RF-ADM-04, RF-ADM-10, RF-CLI-04, RF-REC-01, RF-VET-01, RN-01, RN-02, RN-05, RN-06, RN-07, RN-08, RN-18, RN-35
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 

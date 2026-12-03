@@ -48,6 +48,12 @@
             @* Carnet sanitario junto a la historia: el veterinario ve qué refuerzos están al día (A-021). *@
             <div class="mb-4"><CarnetSanitario AnimalId="AnimalId" /></div>
 
+            @* Servicios ya hechos en la clínica (precisión de RF-VET-01, 2026-12-03). *@
+            <section class="mb-4" aria-labelledby="titulo-servicios">
+                <h2 class="h5" id="titulo-servicios">Servicios anteriores</h2>
+                <ServiciosAnteriores AnimalId="AnimalId" Maximo="20" />
+            </section>
+
             @if (historia.Count == 0)
             {
                 <p>Todavía no hay consultas firmadas.</p>

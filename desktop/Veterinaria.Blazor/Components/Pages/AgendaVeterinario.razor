@@ -57,6 +57,7 @@
                         <strong>@turno.Inicio.ToString("HH:mm")–@turno.Fin.ToString("HH:mm")</strong>
                         · @animal?.Nombre <span class="text-muted">(@animal?.Especie)</span>
                         · @(PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre)
+                        <ServiciosAnteriores AnimalId="turno.AnimalId" PrestacionId="turno.PrestacionId" TurnoId="turno.Id" Compacto="true" />
                     </div>
                     <div>
                         <EstadoTurno Estado="@turno.Estado" />

@@ -9,7 +9,7 @@ generado: true
 
 > Fuente: `api/Veterinaria.Api/Controllers/VeterinarioController.cs` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-**Ruta:** `api/v1/veterinario`, `agenda`, `turnos/{turnoId:int}/consulta`, `consultas/abiertas`, `consultas/{id:int}`, `consultas/{id:int}`, `consultas/{id:int}/insumos`, `consultas/{id:int}/insumos/{articuloId:int}`, `consultas/{id:int}/vacunas`, `consultas/{id:int}/vacunas/{aplicacionId:int}`, `consultas/{id:int}/firma`, `consultas/{id:int}/cancelacion`, `consultas/{id:int}/enmiendas`, `animales/{animalId:int}/historia`
+**Ruta:** `api/v1/veterinario`, `agenda`, `animales/{animalId:int}/servicios-anteriores`, `turnos/{turnoId:int}/consulta`, `consultas/abiertas`, `consultas/{id:int}`, `consultas/{id:int}`, `consultas/{id:int}/insumos`, `consultas/{id:int}/insumos/{articuloId:int}`, `consultas/{id:int}/vacunas`, `consultas/{id:int}/vacunas/{aplicacionId:int}`, `consultas/{id:int}/firma`, `consultas/{id:int}/cancelacion`, `consultas/{id:int}/enmiendas`, `animales/{animalId:int}/historia`
 
 Agenda, consulta clínica e historia del veterinario (RF-VET-01 a 06, RF-VET-13, CU-VET-01).
 
