@@ -24,7 +24,7 @@
     font-size: 1.25rem;
     font-weight: 800;
     letter-spacing: 0.04em;
-    color: var(--v-sobre-primario);
+    color: var(--v-sobre-barra);
 }
 
 .bi {
@@ -63,7 +63,7 @@
     }
 
     .nav-item ::deep .nav-link {
-        color: var(--v-sobre-primario);
+        color: var(--v-sobre-barra);
         background: none;
         border: none;
         border-radius: var(--v-radio-boton);

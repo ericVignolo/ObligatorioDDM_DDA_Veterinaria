@@ -23,6 +23,25 @@ Rama: `eric/sesion-2026-12-03-a032`, desde `eric/sesion-2026-12-03-b002-capturas
 F5 en `desktop/Veterinaria.Blazor`. Recorrer Inicio, Ingresar y el panel de Recepción y de Veterinario. Ver botones, tarjetas, tablas, avisos y la barra lateral.
 
 ## Falta
-- **Tema oscuro en Blazor:** el móvil lo tiene; el escritorio queda solo en claro. Se puede agregar con `prefers-color-scheme` usando los valores oscuros de `paleta.js`.
+- ~~Tema oscuro en Blazor~~: hecho en la misma sesión (ver abajo).
 - Ajustes finos por pantalla: por ejemplo, el título dentro de la caja «Dar un turno» conserva un margen arriba. Revisarlos con F5 recorrido por recorrido.
 - Los íconos de la barra lateral son los de la plantilla de Blazor.
+
+## Segunda parte: Figma descartado y tema oscuro en Blazor
+
+### Figma descartado (DT-DIS-03, decisión de Eric)
+- El diseño se prepara en OpenPencil (`design/vitalia/`), con capturas de la app como referencia. Figma nunca se usó.
+- Se actualizaron:
+  - `AGENTS.md`: la regla de diseño y el punto de continuación;
+  - `CONTEXTO_BASE.md`: DT-DIS-03; RT-06 queda tachado;
+  - `PLAN_TAREAS_PROYECTO.md`: B-002 cerrada con las capturas;
+  - `REVISION_SECCION_B.md`, `Diseño.md` (nota al principio), `MATRIZ_REQUISITOS.md`, `README.md` y `design/vitalia/capturas/README.md`.
+- Las bitácoras y el historial se dejaron como están, porque son registro de lo que pasó.
+
+### Tema oscuro en Blazor
+- `app.css` agrega un bloque `@media (prefers-color-scheme: dark)` con los valores oscuros de la Opción C de `paleta.js`. Sigue al sistema operativo, como «Sistema» en el móvil.
+- Los colores que estaban fijos pasaron a variables, para que el tema oscuro los cambie: hover del botón secundario, filas alternas, texto de los avisos y banda de demostración. La barra lateral usa `--v-barra` y `--v-sobre-barra`: en oscuro es casi negra con texto crema, porque ahí el verde principal es claro.
+- En oscuro, el texto de las insignias y de los botones de éxito y peligro es casi negro; las flechas de los desplegables y el botón de cerrar se ven claros.
+- **Corrección encontrada en las capturas:** `text-primary-emphasis`, que usa «Ya tuvo este servicio» en las agendas, salía azul oscuro y en oscuro no se leía. Se mapearon todos los `--bs-*-text-emphasis`, `--bs-*-bg-subtle` y `--bs-*-border-subtle` de Bootstrap a la paleta, en los dos temas.
+- Verificación: capturas en oscuro del Inicio, de la Agenda del día y de su tabla, ingresando como Recepción. `dotnet test`: todas las pruebas pasan.
+- Para probarlo con F5: poner Windows en modo oscuro (Configuración → Personalización → Colores) y recargar.

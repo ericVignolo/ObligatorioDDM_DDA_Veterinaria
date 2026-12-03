@@ -10,7 +10,7 @@ main {
 
 /* Diseño E (A-032): barra lateral verde bosque, barra superior clara. */
 .sidebar {
-    background-color: var(--v-primario-hover);
+    background-color: var(--v-barra);
 }
 
 .top-row {
