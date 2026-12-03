@@ -2,7 +2,8 @@
 // Los nombres son los mismos que en el diseño y en Blazor; el tema oscuro lleva el sufijo -oscuro.
 // Opción A elegida el 2026-11-23 (DT-DIS-01). La B se conserva por si se reabre la decisión.
 // 2026-12-03: modo oscuro de la C afinado por Eric (verde más suave, tono 135).
-// 2026-12-01: Eric activa la Opción C como diseño temporal (DT-DIS-01 reabierta). Para volver a la A: OPCION_ACTIVA = 'a'.
+// 2026-12-01: Eric activa la Opción C como diseño temporal (DT-DIS-01 reabierta).
+// 2026-12-03: la Opción C con los componentes del «diseño E» queda como diseño definitivo (DT-DIS-02). La A se conserva: OPCION_ACTIVA = 'a'.
 // Este archivo lo usan tailwind.config.js (clases de NativeWind) y tema/index.ts (colores en código).
 
 const OPCION_ACTIVA = 'c';

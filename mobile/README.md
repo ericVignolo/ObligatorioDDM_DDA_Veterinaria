@@ -59,7 +59,7 @@ El mapa completo está en [`docs/analisis/MAPA_MOVIL.md`](../docs/analisis/MAPA_
 | Cliente | Inicio · Animales · Turnos · Avisos · Perfil |
 | Veterinario | Agenda · Asistencias · Avisos · Perfil |
 
-Recepción y Administrador trabajan en escritorio. Mientras no esté el formulario de ingreso (B-006), la pestaña **Ingresar** tiene botones de demostración: Ana Rodríguez (Cliente), Dra. Lucía Ferreira (Veterinario) y Laura Benítez (Recepción, que muestra el aviso de escritorio). La sesión vive en memoria: al recargar la app se pierde. Con B-006 el ingreso es un formulario real contra cuentas de demostración (contraseña de las cuentas de prueba: la misma de Blazor); los botones de prueba solo completan el formulario.
+Recepción y Administrador trabajan en escritorio. La pestaña **Ingresar** tiene botones de demostración que completan el formulario: Ana Rodríguez (Cliente), Dra. Lucía Ferreira (Veterinario) y Laura Benítez (Recepción, que muestra el aviso de escritorio). La sesión vive en memoria: al recargar la app se pierde. Con B-006 el ingreso es un formulario real contra cuentas de demostración (contraseña de las cuentas de prueba: la misma de Blazor); los botones de prueba solo completan el formulario.
 
 ## Animales del Cliente (B-007)
 
@@ -93,20 +93,40 @@ En la ficha del animal, arriba del carné (`components/SeguimientoInternacion.ts
 
 En `app/asistencia/[id].tsx`: estado, veterinario y llegada estimada después de aceptar, mapa de demostración durante «En camino» (`components/MapaDemo.tsx`), reevaluación de 24 horas (también en **Avisos**), **Informar empeoramiento** (`components/InformarEmpeoramiento.tsx`, solo puede subir el nivel) e historial. La ubicación del celular se comparte con consentimiento al pedir una visita (`components/UbicacionGps.tsx`, con `expo-location`); si no, dirección escrita. «Simular el siguiente paso» es solo para la demostración, hasta que el Veterinario tenga su agenda (B-015).
 
+## Veterinario: agenda, consulta, avisos y perfil (B-015 a B-017)
+
+- **Agenda** (`app/(tabs)/agenda.tsx`, `app/agenda/[turnoId].tsx`): turnos del día, llegada, servicios anteriores del animal y la historia del paciente autorizado (P-RC-05).
+- **Asistencias**: ofrecidas, aceptar o rechazar, estados, traslado, cambio de nivel con motivo y finalizar.
+- **Consulta** (`app/consulta/[turnoId].tsx`, `services/consultaService.ts`): borrador, signos con rangos, vacunas con dosis adelantada (RN-16), firma con contraseña y alergias (RN-17), cancelación sin atención y enmiendas.
+- **Avisos** (`components/AvisosVeterinario.tsx`): asistencia ofrecida (no se silencia), paciente en espera, consentimiento firmado y consulta abierta.
+- **Perfil** (`components/PerfilVeterinario.tsx`): matrícula y vigencia (RN-13), especialidad, especies, jornada y permisos del teléfono.
+
+## Accesibilidad y privacidad (B-018)
+
+Reglas AM-01 a AM-09 y PM-01 a PM-05 en `docs/analisis/ESPECIFICACION_ACCESIBILIDAD.md`. La sesión del Veterinario se cierra a los 15 minutos en segundo plano (`services/sesionService.ts`). Las notificaciones en la pantalla bloqueada son genéricas (`services/notificacionService.ts`). `npm run revisar` falla si hay un botón sin rol ni nombre, una imagen sin descripción o un `console.log`.
+
+## Recorridos de demostración (B-019) y revisión (B-020)
+
+- Los recorridos del Cliente y del Veterinario están en `docs/analisis/RECORRIDOS_MOVILES_DEMO.md`, con cada respuesta simulada y su endpoint.
+- «Reiniciar la demostración», en Ingresar, vuelve los datos al inicio (`services/demoService.ts`).
+- Si una pantalla falla, aparece `ErrorPantalla` con «Reintentar».
+- La revisión de la sección B y los contratos para conectar con la API están en `docs/analisis/REVISION_SECCION_B.md`.
+
 ## Componentes compartidos
 
 | Componente | Para qué |
 |---|---|
-| `Boton` | Variantes primario, secundario, acento y peligro; con icono, deshabilitado y cargando (alto mínimo 48) |
+| `Boton` | Variantes primario, secundario, terciario, terciarioPeligro, acento y peligro; con icono, deshabilitado y cargando (alto mínimo 48) |
 | `Campo` | Campo de formulario con etiqueta, ayuda, error y «(opcional)» |
 | `Insignia` | Estado con texto: éxito, aviso, peligro, info, acento y neutro |
 | `Tarjeta`, `Fila` | Superficie con borde; fila tocable con icono y flecha |
 | `Titulo`, `Subtitulo`, `Parrafo`, `Nota` | Escala tipográfica con Nunito |
-| `Esqueleto`, `Vacio`, `Proximamente` | Carga, sin datos y pantallas de tareas posteriores |
+| `Esqueleto`, `Vacio`, `ErrorPantalla` | Carga (quieta con «reducir movimiento»), sin datos y falla de una pantalla |
+| `FilaAcciones`, `Casilla`, `Selector` | Acciones en fila de una tarjeta; casilla que se marca también tocando el texto; selector |
 | `useAviso()` | Aviso flotante de 4 segundos: `avisar('Guardado', 'exito')` |
 
 ## Colores y tema
 
-- La paleta sale de `design/vitalia/opcion-*/vars.json` y está en `tema/paleta.js`, con los mismos nombres que en el diseño. **Hoy está activa la opción A**; cuando Diego elija, se cambia `OPCION_ACTIVA` y nada más.
+- La paleta sale de `design/vitalia/opcion-*/vars.json` y está en `tema/paleta.js`, con los mismos nombres que en el diseño. **Hoy está activa la Opción C** («bosque y arena», con el modo oscuro afinado) y los componentes del «diseño E» (`docs/sesiones/2026-12-03_movil-diseno-e.md`). Para volver a la A: `OPCION_ACTIVA = 'a'`.
 - En las pantallas: `bg-fondo dark:bg-fondo-oscuro`, `text-texto dark:text-texto-oscuro`, `bg-primario active:bg-primario-hover`, `rounded-tarjeta`, `rounded-boton`, `font-nunito`, `font-nunito-semi`, `font-nunito-negrita`.
 - Donde no llega una clase (encabezados, iconos, StatusBar): `const color = useColor(); color('primario')` devuelve el claro o el oscuro según el tema.

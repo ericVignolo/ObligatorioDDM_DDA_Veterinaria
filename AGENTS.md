@@ -60,7 +60,9 @@ Antes de planificar, diseñar o implementar, leer:
 
 ## Punto de continuación
 
-Actualizado: 2026-11-10.
+Actualizado: 2026-12-03.
+
+- **Reparto de la sección C (Eric, 2026-12-03):** Diego conecta la API y la base de datos con Blazor y el móvil; Eric, con Claude, completa lo que falta de móvil y escritorio. Sección B terminada (B-020). Las decisiones pendientes de Diego están en `docs/analisis/PENDIENTES_DIEGO_INTEGRACION.md`.
 
 - **Entrega: domingo 13 de diciembre de 2026** (DT-ORG-07; antes jueves 4 de diciembre).
 - **Diego (2026-11-10):** proveedor decidido — `MySql.EntityFrameworkCore` 10.0.7 (Oracle) con EF Core 10 (DT-BD-02). API en un solo proyecto `api/Veterinaria.Api` (DT-API-01), empezada en paralelo (DT-ORG-08); primera versión de la base con `AppDbContext` y semilla, ver `api/README.md`. Plan B: R1 y R2 no se aplican todavía.
