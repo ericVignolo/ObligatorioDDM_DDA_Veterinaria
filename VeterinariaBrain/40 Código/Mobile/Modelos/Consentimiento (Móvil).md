@@ -24,6 +24,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[avisoVeterinarioService (Móvil)]]
 - [[consentimientoDemo (Móvil)]]
 - [[consentimientoService (Móvil)]]
+- [[notificacionService (Móvil)]]
 
 ## En las otras aplicaciones
 - [[Consentimiento]]

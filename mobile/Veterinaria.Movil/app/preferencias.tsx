@@ -6,6 +6,7 @@ import { Opcion } from '../components/Opcion';
 import { Pantalla } from '../components/Pantalla';
 import { Tarjeta } from '../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../components/Textos';
+import { textoPantallaBloqueada } from '../services/notificacionService';
 import { Vacio } from '../components/Vacio';
 import { useAviso } from '../context/AvisoContext';
 import { useSesion } from '../context/SesionContext';
@@ -84,6 +85,8 @@ export default function Preferencias() {
       <Subtitulo>Mensajes del servicio</Subtitulo>
       <Parrafo suave>Son parte de la atención: elegís por dónde te llegan.</Parrafo>
       {tipos.filter((t) => t.esencial).map(grupo)}
+      {/* PM-03: lo que se ve en la pantalla bloqueada. */}
+      <Nota>En la pantalla bloqueada las notificaciones solo dicen el tipo, por ejemplo «{textoPantallaBloqueada('Resumen clínico').cuerpo}», sin el nombre de tu animal ni datos de la consulta.</Nota>
 
       <Tarjeta>
         <Subtitulo>Aceptaciones obligatorias</Subtitulo>

@@ -29,6 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[consultaService (Móvil)]]
 - [[consultasDemo (Móvil)]]
 - [[historiaService (Móvil)]]
+- [[notificacionService (Móvil)]]
 - [[prestaciones (Móvil)]]
 
 ## En las otras aplicaciones

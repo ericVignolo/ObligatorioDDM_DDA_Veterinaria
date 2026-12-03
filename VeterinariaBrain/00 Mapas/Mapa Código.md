@@ -369,12 +369,13 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[urgencias (Móvil)]]
 - [[verificar (Móvil)]]
 
-### Componentes (33)
+### Componentes (34)
 - [[AvisosVeterinario (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
 - [[CarnetSanitario (Móvil)]]
 - [[Casilla (Móvil)]]
+- [[CierrePorInactividad (Móvil)]]
 - [[Esqueleto (Móvil)]]
 - [[EstadoConsentimiento (Móvil)]]
 - [[EstadoRefuerzo (Móvil)]]
@@ -404,7 +405,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[UbicacionGps (Móvil)]]
 - [[Vacio (Móvil)]]
 
-### Servicios (16)
+### Servicios (18)
 - [[agendaService (Móvil)]]
 - [[animalService (Móvil)]]
 - [[asistenciaService (Móvil)]]
@@ -418,8 +419,10 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[intencionService (Móvil)]]
 - [[internacionService (Móvil)]]
 - [[legalService (Móvil)]]
+- [[notificacionService (Móvil)]]
 - [[prestacionService (Móvil)]]
 - [[profesionalService (Móvil)]]
+- [[sesionService (Móvil)]]
 - [[vacunaService (Móvil)]]
 
 ### Modelos (14)
@@ -438,7 +441,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[Usuario (Móvil)]]
 - [[Vacuna (Móvil)]]
 
-### Otros (17)
+### Otros (18)
 - [[AvisoContext (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[Veterinaria.Movil-tema-index (Móvil)]]
@@ -454,5 +457,6 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[prestaciones (Móvil)]]
 - [[productosSanitarios (Móvil)]]
 - [[profesionales (Móvil)]]
+- [[revisarAccesibilidad (Móvil)]]
 - [[sha256 (Móvil)]]
 - [[validacion (Móvil)]]

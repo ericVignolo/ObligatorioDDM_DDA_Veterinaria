@@ -10,7 +10,9 @@ type Props = TextInputProps & {
 };
 
 // Campo de formulario (S3): etiqueta siempre visible, foco, error debajo y aviso de opcional.
+// AM-08: las contraseñas no llevan mayúscula automática ni autocorrector (se pueden pisar con props).
 export function Campo({ etiqueta, error, ayuda, opcional, editable = true, ...props }: Props) {
+  const clave = props.secureTextEntry ? ({ autoCapitalize: 'none', autoCorrect: false, spellCheck: false } as const) : {};
   const color = useColor();
   const [foco, setFoco] = useState(false);
   const borde = error
@@ -26,6 +28,7 @@ export function Campo({ etiqueta, error, ayuda, opcional, editable = true, ...pr
         {opcional ? <Text className="font-nunito text-texto-suave dark:text-texto-suave-oscuro"> (opcional)</Text> : null}
       </Text>
       <TextInput
+        {...clave}
         {...props}
         editable={editable}
         accessibilityLabel={etiqueta}
@@ -42,7 +45,10 @@ export function Campo({ etiqueta, error, ayuda, opcional, editable = true, ...pr
         className={`min-h-12 rounded-boton border bg-superficie px-3 font-nunito text-base text-texto dark:bg-superficie-oscuro dark:text-texto-oscuro ${borde} ${editable ? '' : 'opacity-50'}`}
       />
       {error ? (
-        <Text className="font-nunito-semi text-sm text-peligro dark:text-peligro-oscuro">{error}</Text>
+        // AM-04: el error se anuncia al aparecer.
+        <Text accessibilityLiveRegion="polite" className="font-nunito-semi text-sm text-peligro dark:text-peligro-oscuro">
+          {error}
+        </Text>
       ) : ayuda ? (
         <Text className="font-nunito text-sm text-texto-suave dark:text-texto-suave-oscuro">{ayuda}</Text>
       ) : null}

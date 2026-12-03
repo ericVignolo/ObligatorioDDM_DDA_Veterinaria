@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import { useEffect, useState } from 'react';
 import { Linking, Platform, Text, View } from 'react-native';
+import { textoPantallaBloqueada } from '../services/notificacionService';
 import { describirJornada, diasDeMatricula, fichaPrivada, obtenerPorId } from '../services/profesionalService';
 import type { Usuario } from '../types/Usuario';
 import { diaCorto } from '../utils/fechas';
@@ -113,6 +114,8 @@ export function PerfilVeterinario({ usuario }: { usuario: Usuario }) {
             Las notificaciones del teléfono llegan cuando la app se conecta a la API de la clínica. Mientras tanto, y también si las negás, todos los avisos
             están en la pestaña Avisos.
           </Nota>
+          {/* PM-03: en la pantalla bloqueada solo se ve el tipo. */}
+          <Nota>En la pantalla bloqueada solo se ve el tipo, por ejemplo «{textoPantallaBloqueada('Paciente en espera').cuerpo}», sin nombres ni datos clínicos.</Nota>
         </View>
       </Tarjeta>
     </>

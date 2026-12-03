@@ -26,7 +26,10 @@ export function Casilla({ marcada, onCambio, children, error, etiqueta }: Props)
         >
           <Icono nombre={marcada ? 'checkbox' : 'square-outline'} color={marcada ? 'primario' : 'texto-suave'} tamano={26} />
         </Pressable>
-        <View className="flex-1">{children}</View>
+        {/* AM-06: el texto también marca la casilla. Para el lector de pantalla el control es el cuadrito, que ya tiene la etiqueta. */}
+        <Pressable onPress={() => onCambio(!marcada)} accessible={false} className="flex-1">
+          {children}
+        </Pressable>
       </View>
       {error ? <Text className="font-nunito-semi text-sm text-peligro dark:text-peligro-oscuro">{error}</Text> : null}
     </View>

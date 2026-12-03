@@ -33,3 +33,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AvisosVeterinario (Móvil)]]
+- [[notificacionService (Móvil)]]

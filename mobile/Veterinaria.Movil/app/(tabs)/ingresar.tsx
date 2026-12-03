@@ -26,7 +26,7 @@ const PRUEBAS = [
 export default function Ingresar() {
   const router = useRouter();
   const avisar = useAviso();
-  const { ingresar } = useSesion();
+  const { ingresar, motivoCierre } = useSesion();
   const { servicio, asistencia } = useLocalSearchParams<{ servicio?: string; asistencia?: string }>();
   const [correo, setCorreo] = useState('');
   const [contrasena, setContrasena] = useState('');
@@ -85,6 +85,12 @@ export default function Ingresar() {
       <Titulo>Ingresá o creá tu cuenta</Titulo>
       {elegido ? <Parrafo>Para reservar «{elegido.nombre}» necesitás ingresar.</Parrafo> : null}
       {asistenciaPendiente() ? <Parrafo>Para pedir asistencia necesitás ingresar. Si es grave, llamá a la guardia.</Parrafo> : null}
+      {/* PM-02: queda a la vista hasta que vuelva a ingresar. */}
+      {motivoCierre ? (
+        <View accessibilityRole="alert" className="rounded-boton bg-info-suave p-3 dark:bg-info-suave-oscuro">
+          <Text className="font-nunito text-base text-texto dark:text-texto-oscuro">{motivoCierre}</Text>
+        </View>
+      ) : null}
 
       <Tarjeta>
         <Campo

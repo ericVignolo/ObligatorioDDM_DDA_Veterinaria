@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { CierrePorInactividad } from '../components/CierrePorInactividad';
 import { AvisoProvider } from '../context/AvisoContext';
 import { SesionProvider } from '../context/SesionContext';
 import { fuentes, useColor } from '../tema';
@@ -39,6 +40,7 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <SesionProvider>
         <AvisoProvider>
+          <CierrePorInactividad />
           <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
           <Stack
             screenOptions={{

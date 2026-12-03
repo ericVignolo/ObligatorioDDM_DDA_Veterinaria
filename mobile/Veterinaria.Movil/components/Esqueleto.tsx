@@ -1,11 +1,25 @@
-import { useEffect, useRef } from 'react';
-import { Animated, Platform, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Animated, Platform, View } from 'react-native';
 
 // Esqueleto de carga (S6): se usa cuando la espera pasa de unos 300 ms. Pulsa suave, sin girar.
+// AM-07: con «reducir movimiento» activado en el teléfono queda quieto.
 export function Esqueleto({ lineas = 3 }: { lineas?: number }) {
-  const opacidad = useRef(new Animated.Value(0.4)).current;
+  const opacidad = useRef(new Animated.Value(0.7)).current;
+  const [reducir, setReducir] = useState(false);
 
   useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then(setReducir)
+      .catch(() => setReducir(false));
+    const suscripcion = AccessibilityInfo.addEventListener('reduceMotionChanged', setReducir);
+    return () => suscripcion.remove();
+  }, []);
+
+  useEffect(() => {
+    if (reducir) {
+      opacidad.setValue(0.7);
+      return;
+    }
     const animacion = Animated.loop(
       Animated.sequence([
         Animated.timing(opacidad, { toValue: 1, duration: 700, useNativeDriver: Platform.OS !== 'web' }),
@@ -14,7 +28,7 @@ export function Esqueleto({ lineas = 3 }: { lineas?: number }) {
     );
     animacion.start();
     return () => animacion.stop();
-  }, [opacidad]);
+  }, [opacidad, reducir]);
 
   return (
     <Animated.View style={{ opacity: opacidad }} accessibilityLabel="Cargando" accessibilityRole="progressbar">

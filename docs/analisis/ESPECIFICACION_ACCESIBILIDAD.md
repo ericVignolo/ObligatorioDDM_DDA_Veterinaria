@@ -33,4 +33,37 @@ Las advertencias comunes (autoridad de la API, límites de los prototipos) está
 - `NavMenu` usa un `div` con `onclick` para cerrar el menú en pantallas angostas; funciona con mouse y toque, no es un control con teclado propio.
 - Los avisos informativos estáticos no llevan `role`; solo los mensajes que aparecen tras una acción.
 - Los colores, íconos y estados de carga se definen en la etapa de diseño (OpenPencil), que puede ajustar contrastes.
-- Las pantallas móviles (React Native) tienen su propia verificación en la sección B.
+- Las pantallas móviles (React Native) tienen sus reglas en la sección siguiente.
+
+## Aplicación móvil (B-018)
+
+Requisitos: RNF-USA-04 y RNF-USA-06 (accesibilidad), RNF-SEG-03 y RNF-SEG-14 (sesión y pantalla bloqueada), RNF-LEG-06 y RNF-LEG-09 (datos y ubicación). Las dos decisiones de sesión y notificaciones son de Eric, del 2026-12-03.
+
+### Accesibilidad
+
+| Id | Regla | Criterio WCAG | Dónde |
+|---|---|---|---|
+| AM-01 | Todo `Pressable` tiene `accessibilityRole` y un nombre accesible (texto propio o `accessibilityLabel`). | 4.1.2 | componentes y pantallas |
+| AM-02 | Área táctil de al menos 48 × 48 (`min-h-12`, o `hitSlop` si el control es más chico). | 2.5.5 | `Boton`, `Campo`, `Casilla`, `Selector`, `Tarjeta` |
+| AM-03 | Los íconos son decorativos y quedan fuera del árbol de accesibilidad. Las fotos tienen descripción, salvo las decorativas. | 1.1.1 | `Icono`, `FotoAnimal`, adjuntos |
+| AM-04 | Todo campo tiene etiqueta visible y `accessibilityLabel`; el error se anuncia al aparecer (`accessibilityLiveRegion`). | 1.3.1, 3.3.1, 4.1.3 | `Campo` |
+| AM-05 | Los avisos tras una acción se anuncian (aviso flotante con `accessibilityLiveRegion`, errores con `role="alert"`). | 4.1.3 | `AvisoContext`, formularios |
+| AM-06 | En una casilla, también el texto la marca y desmarca, no solo el cuadrito. | 2.5.5 | `Casilla` |
+| AM-07 | La animación de carga respeta «reducir movimiento» del teléfono. | 2.3.3 | `Esqueleto` |
+| AM-08 | Los campos de contraseña no ponen mayúscula automática ni autocorrigen, y declaran `autoComplete`. | 1.3.5 | `Campo` |
+| AM-09 | Los estados y niveles siempre tienen texto, no solo color (RNF-USA-07). | 1.4.1 | `Insignia`, `NivelAsistencia` |
+
+### Privacidad en el teléfono
+
+| Id | Regla | Dónde |
+|---|---|---|
+| PM-01 | La sesión y los datos viven solo en memoria. No se guarda nada en el teléfono hasta la sección C, donde los tokens van en `expo-secure-store`. | `SesionContext` |
+| PM-02 | La sesión del **Veterinario** se cierra si la app queda 15 minutos o más en segundo plano. Al volver pide ingresar de nuevo y explica por qué. El Cliente no tiene límite. *(Decisión de Eric, 2026-12-03; apoya RNF-SEG-03.)* | `SesionContext`, `sesionService` |
+| PM-03 | El texto de una notificación en la pantalla bloqueada es **genérico**: solo el tipo, sin nombre del animal, diagnóstico, dirección ni coordenadas. El detalle se ve al abrir la app. *(Decisión de Eric, 2026-12-03; RNF-SEG-14.)* | `notificacionService` |
+| PM-04 | La app no escribe en la consola datos personales, clínicos ni de ubicación (RNF-SEG-11). | todo el código |
+| PM-05 | La ubicación se pide recién cuando se usa, explicando para qué, y la app sigue funcionando si se niega (RNF-LEG-09, RNF-DIS-05). | `UbicacionGps`, `PerfilVeterinario` |
+
+### Verificación móvil
+
+- Automática: `tsc --noEmit`, y la revisión estática de AM-01, AM-03 y PM-04 descrita en la bitácora de B-018.
+- Manual: TalkBack o VoiceOver en el celular, letra grande del sistema, «reducir movimiento» activado y la app 15 minutos en segundo plano con la cuenta de un veterinario.

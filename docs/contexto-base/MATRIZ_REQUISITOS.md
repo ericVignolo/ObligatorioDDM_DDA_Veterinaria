@@ -210,7 +210,7 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 |---|---|
 | RNF-SEG-01 | Almacenar contraseñas con una función de derivación lenta y salt individual; nunca texto plano ni hash simple. |
 | RNF-SEG-02 | Cifrar toda comunicación con HTTPS y certificado válido, rechazando tráfico no cifrado. |
-| RNF-SEG-03 | Autenticación por token de expiración corta y token de refresco revocable por sesión. |
+| RNF-SEG-03 | Autenticación por token de expiración corta y token de refresco revocable por sesión. *(2026-12-03, Eric, B-018: en el móvil, la sesión del Veterinario se cierra si la app queda 15 minutos en segundo plano; ver PM-02 en `ESPECIFICACION_ACCESIBILIDAD.md`.)* |
 | RNF-SEG-04 | Segundo factor obligatorio para Administrador y opcional para los demás roles. |
 | RNF-SEG-05 | Verificar autorización en el servidor para cada petición. Ocultar botones no constituye control de acceso. |
 | RNF-SEG-06 | Evitar inyección SQL mediante ORM o consultas parametrizadas; nunca concatenar consultas. |
@@ -221,7 +221,7 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 | RNF-SEG-11 | No registrar datos sensibles en logs: contraseñas, tokens ni contenido clínico. |
 | RNF-SEG-12 | Leer credenciales y cadenas de conexión desde variables de entorno o un gestor de secretos. |
 | RNF-SEG-13 | Inventariar y revisar antes de su activación todo script, SDK o servicio externo, documentando proveedor, finalidad, datos transmitidos, permisos, mecanismo de desactivación e impacto en privacidad; nunca enviarle contenido clínico, credenciales ni tokens. |
-| RNF-SEG-14 | Restringir y auditar el acceso a ubicaciones precisas de clientes y profesionales; no incluir coordenadas en logs, analítica ni notificaciones visibles desde una pantalla bloqueada. |
+| RNF-SEG-14 | Restringir y auditar el acceso a ubicaciones precisas de clientes y profesionales; no incluir coordenadas en logs, analítica ni notificaciones visibles desde una pantalla bloqueada. *(2026-12-03, Eric, B-018: las notificaciones en la pantalla bloqueada muestran solo el tipo, sin nombre del animal, datos clínicos ni dirección; ver PM-03.)* |
 
 ## Requerimientos no funcionales de concurrencia
 

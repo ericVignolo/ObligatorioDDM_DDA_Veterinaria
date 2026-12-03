@@ -29,6 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[avisos (Móvil)]]
 - [[clinica (Móvil)]]
 - [[legales (Móvil)]]
+- [[notificacionService (Móvil)]]
 - [[nueva (Móvil)]]
 - [[urgencias (Móvil)]]
 

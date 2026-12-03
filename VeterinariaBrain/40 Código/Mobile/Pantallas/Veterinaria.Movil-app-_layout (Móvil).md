@@ -16,6 +16,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usa
 - [[Asistencia (Móvil)]]
 - [[AvisoContext (Móvil)]]
+- [[CierrePorInactividad (Móvil)]]
 - [[Consentimiento (Móvil)]]
 - [[Consulta (Móvil)]]
 - [[Profesional (Móvil)]]

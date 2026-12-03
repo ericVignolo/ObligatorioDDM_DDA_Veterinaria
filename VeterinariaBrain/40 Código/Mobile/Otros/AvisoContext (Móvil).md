@@ -18,6 +18,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AvisosVeterinario (Móvil)]]
+- [[CierrePorInactividad (Móvil)]]
 - [[InformarEmpeoramiento (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
 - [[[animalId] (Móvil)]]

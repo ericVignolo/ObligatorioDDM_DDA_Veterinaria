@@ -9,7 +9,7 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/context/SesionContext.tsx` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Sesión simulada de la sección B: vive en memoria y se pierde al cerrar la app.
+Sesión simulada de la sección B: vive en memoria y se pierde al cerrar la app (PM-01).
 
 **Tareas:** C-033
 
@@ -17,9 +17,11 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Usuario (Móvil)]]
+- [[sesionService (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AvisosVeterinario (Móvil)]]
+- [[CierrePorInactividad (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-_layout (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]

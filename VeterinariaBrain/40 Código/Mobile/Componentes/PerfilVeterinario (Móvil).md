@@ -25,6 +25,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Textos (Móvil)]]
 - [[Usuario (Móvil)]]
 - [[fechas (Móvil)]]
+- [[notificacionService (Móvil)]]
 - [[profesionalService (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
