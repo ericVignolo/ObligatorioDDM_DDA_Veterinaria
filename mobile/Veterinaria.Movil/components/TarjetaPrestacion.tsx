@@ -34,7 +34,7 @@ export function TarjetaPrestacion({ prestacion, onVerDetalle, onReservar }: Prop
           // D-CAT-02: si no se reserva en línea, se ofrece consultar o llamar.
           <Boton texto="Consultar o llamar" icono="call-outline" variante="acento" onPress={() => llamar(clinica.telefono)} />
         )}
-        <Boton texto="Ver detalle" variante="secundario" onPress={() => onVerDetalle(prestacion.id)} />
+        <Boton texto="Ver detalle" variante="terciario" onPress={() => onVerDetalle(prestacion.id)} />
       </View>
     </Tarjeta>
   );

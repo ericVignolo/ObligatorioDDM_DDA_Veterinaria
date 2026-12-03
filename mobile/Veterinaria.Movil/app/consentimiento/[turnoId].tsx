@@ -112,7 +112,7 @@ export default function Consentimiento() {
             <View className="gap-2 rounded-boton bg-superficie-2 p-3 dark:bg-superficie-2-oscuro">
               <Parrafo>¿Retirar el consentimiento? La cirugía no se podrá hacer. La firma anterior queda en el historial.</Parrafo>
               <Boton texto="Sí, retirar" variante="peligro" onPress={() => terminar(rechazar(turno.id, clienteId))} />
-              <Boton texto="No, volver" variante="secundario" onPress={() => setConfirmando(false)} />
+              <Boton texto="No, volver" variante="terciario" onPress={() => setConfirmando(false)} />
             </View>
           ) : (
             <Boton texto="Retirar consentimiento" variante="secundario" onPress={() => setConfirmando(true)} />

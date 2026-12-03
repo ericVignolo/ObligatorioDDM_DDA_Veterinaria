@@ -46,7 +46,7 @@ export function UbicacionGps({ latitud, longitud, onCambio }: Props) {
       {compartida ? (
         <View className="gap-2">
           <Insignia texto="Ubicación del celular agregada" tipo="exito" />
-          <Boton texto="Quitar mi ubicación" icono="close-circle-outline" variante="secundario" onPress={() => onCambio({ latitud: null, longitud: null })} />
+          <Boton texto="Quitar mi ubicación" icono="close-circle-outline" variante="terciario" onPress={() => onCambio({ latitud: null, longitud: null })} />
         </View>
       ) : (
         <Boton texto="Compartir mi ubicación actual" icono="locate-outline" variante="secundario" onPress={compartir} cargando={buscando} deshabilitado={buscando} />

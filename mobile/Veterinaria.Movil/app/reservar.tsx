@@ -251,7 +251,7 @@ export default function Reservar() {
             )
           ) : null}
           <View className="flex-row gap-2">
-            <View className="flex-1"><Boton texto="Volver" variante="secundario" onPress={() => irAPaso(1)} /></View>
+            <View className="flex-1"><Boton texto="Volver" variante="terciario" onPress={() => irAPaso(1)} /></View>
             <View className="flex-1"><Boton texto="Siguiente" onPress={() => irAPaso(3)} deshabilitado={!prestacionId || !profesional} /></View>
           </View>
         </>
@@ -331,7 +331,7 @@ export default function Reservar() {
           )}
           <View className="flex-row gap-2">
             <View className="flex-1">
-              <Boton texto={reprogramando ? 'Cancelar cambio' : 'Volver'} variante="secundario" onPress={() => (reprogramando ? router.back() : irAPaso(2))} />
+              <Boton texto={reprogramando ? 'Cancelar cambio' : 'Volver'} variante="terciario" onPress={() => (reprogramando ? router.back() : irAPaso(2))} />
             </View>
             <View className="flex-1"><Boton texto="Siguiente" onPress={() => irAPaso(4)} deshabilitado={!inicio} /></View>
           </View>
@@ -359,7 +359,7 @@ export default function Reservar() {
             </View>
           ) : null}
           <View className="flex-row gap-2">
-            <View className="flex-1"><Boton texto="Volver" variante="secundario" onPress={() => irAPaso(3)} /></View>
+            <View className="flex-1"><Boton texto="Volver" variante="terciario" onPress={() => irAPaso(3)} /></View>
             <View className="flex-1"><Boton texto={reprogramando ? 'Confirmar cambio' : 'Confirmar turno'} onPress={confirmar} /></View>
           </View>
           {/* SOLO DEMOSTRACIÓN: permite probar qué pasa si otro cliente toma el horario mientras confirmás. */}

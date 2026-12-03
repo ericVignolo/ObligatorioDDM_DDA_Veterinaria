@@ -62,7 +62,7 @@ export default function Inicio() {
         <Parrafo>{clinica.presentacion}</Parrafo>
       )}
 
-      <Subtitulo>Servicios destacados</Subtitulo>
+      <Subtitulo punto="primario">Servicios destacados</Subtitulo>
       {destacados.map((p) => (
         <TarjetaPrestacion
           key={p.id}

@@ -135,7 +135,7 @@ export default function Turnos() {
                   <Parrafo>¿Cancelar este turno? El horario queda libre para otros.</Parrafo>
                   <Campo etiqueta="Motivo" opcional value={motivo} onChangeText={(v) => { setMotivo(v); setErrorMotivo(''); }} error={errorMotivo} maxLength={200} />
                   <Boton texto="Sí, cancelar" variante="peligro" onPress={() => confirmarCancelacion(t.id)} />
-                  <Boton texto="No, volver" variante="secundario" onPress={() => setCancelandoId(0)} />
+                  <Boton texto="No, volver" variante="terciario" onPress={() => setCancelandoId(0)} />
                 </View>
               ) : puedeGestionar(t) ? (
                 <View className="flex-row gap-2">
@@ -143,7 +143,7 @@ export default function Turnos() {
                     <Boton texto="Reprogramar" icono="swap-horizontal-outline" variante="secundario" onPress={() => router.push({ pathname: '/reservar', params: { reprogramar: String(t.id) } })} />
                   </View>
                   <View className="flex-1">
-                    <Boton texto="Cancelar" icono="close-circle-outline" variante="secundario" onPress={() => { setCancelandoId(t.id); setMotivo(''); setErrorMotivo(''); }} />
+                    <Boton texto="Cancelar" icono="close-circle-outline" variante="terciarioPeligro" onPress={() => { setCancelandoId(t.id); setMotivo(''); setErrorMotivo(''); }} />
                   </View>
                 </View>
               ) : (

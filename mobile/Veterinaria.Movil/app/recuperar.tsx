@@ -86,7 +86,7 @@ export default function Recuperar() {
           onSubmitEditing={pedir}
         />
         <Boton texto="Enviarme un código" icono="mail-outline" onPress={pedir} />
-        <Boton texto={correoCuenta ? 'Volver a Mi cuenta' : 'Volver a ingresar'} variante="secundario" onPress={() => router.back()} />
+        <Boton texto={correoCuenta ? 'Volver a Mi cuenta' : 'Volver a ingresar'} variante="terciario" onPress={() => router.back()} />
       </Pantalla>
     );
   }
@@ -114,7 +114,7 @@ export default function Recuperar() {
       <Campo etiqueta="Contraseña nueva" value={nueva} onChangeText={setNueva} error={errores.nueva} secureTextEntry autoCapitalize="none" autoComplete="new-password" ayuda="Entre 8 y 64 caracteres." />
       <Campo etiqueta="Repetir contraseña" value={repetir} onChangeText={setRepetir} error={errores.repetir} secureTextEntry autoCapitalize="none" autoComplete="new-password" />
       <Boton texto="Cambiar contraseña" icono="key-outline" onPress={cambiar} />
-      <Boton texto="Pedir otro código" variante="secundario" onPress={() => setPaso('pedir')} />
+      <Boton texto="Pedir otro código" variante="terciario" onPress={() => setPaso('pedir')} />
       <Nota>El código vence a los 15 minutos. Tenés 5 intentos por código y podés pedir hasta 3 por hora.</Nota>
     </Pantalla>
   );

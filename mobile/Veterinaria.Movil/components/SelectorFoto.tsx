@@ -67,12 +67,12 @@ export function SelectorFoto({ foto, nombre, onCambio }: Props) {
       <View className="gap-2">
         <Boton texto="Tomar foto" icono="camera-outline" variante="secundario" onPress={tomar} />
         <Boton texto={foto ? 'Cambiar por otra de la galería' : 'Elegir de la galería'} icono="images-outline" variante="secundario" onPress={elegir} />
-        {foto ? <Boton texto="Quitar foto" icono="trash-outline" variante="secundario" onPress={() => onCambio('')} /> : null}
+        {foto ? <Boton texto="Quitar foto" icono="trash-outline" variante="terciario" onPress={() => onCambio('')} /> : null}
       </View>
       {error ? (
         <View accessibilityLiveRegion="polite" className="gap-2 rounded-boton bg-peligro-suave p-3 dark:bg-peligro-suave-oscuro">
           <Text className="font-nunito-semi text-base text-peligro dark:text-peligro-oscuro">{error}</Text>
-          {sinPermiso && Platform.OS !== 'web' ? <Boton texto="Abrir ajustes" icono="settings-outline" variante="secundario" onPress={() => Linking.openSettings()} /> : null}
+          {sinPermiso && Platform.OS !== 'web' ? <Boton texto="Abrir ajustes" icono="settings-outline" variante="terciario" onPress={() => Linking.openSettings()} /> : null}
         </View>
       ) : null}
     </View>

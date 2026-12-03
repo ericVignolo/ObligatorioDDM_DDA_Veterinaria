@@ -117,7 +117,7 @@ export default function Verificar() {
         onSubmitEditing={confirmar}
       />
       <Boton texto="Verificar" icono="checkmark-circle-outline" onPress={confirmar} />
-      <Boton texto="Enviarme otro código" variante="secundario" onPress={reenviar} />
+      <Boton texto="Enviarme otro código" variante="terciario" onPress={reenviar} />
       <Nota>Tenés 5 intentos por código y podés pedir hasta 3 códigos por hora.</Nota>
     </Pantalla>
   );

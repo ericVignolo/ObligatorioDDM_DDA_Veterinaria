@@ -62,7 +62,7 @@ export function InformarEmpeoramiento({ solicitudId, clienteId, nivelActual, onL
       <Nota>Si es grave, además llamá a la guardia.</Nota>
       {mensaje ? <Text accessibilityRole="alert" className="font-nunito-semi text-base text-peligro dark:text-peligro-oscuro">{mensaje}</Text> : null}
       <Boton texto="Enviar aviso" icono="alert-circle-outline" variante="peligro" onPress={enviar} />
-      <Boton texto="Cancelar" variante="secundario" onPress={onCancelar} />
+      <Boton texto="Cancelar" variante="terciario" onPress={onCancelar} />
     </View>
   );
 }

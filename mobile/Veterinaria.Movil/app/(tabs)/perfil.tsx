@@ -44,7 +44,7 @@ export default function Perfil() {
       ) : null}
 
       <Tarjeta>
-        <Subtitulo>Apariencia</Subtitulo>
+        <Subtitulo punto="acento">Apariencia</Subtitulo>
         <View className="flex-row gap-2" accessibilityRole="radiogroup">
           {TEMAS.map((t) => {
             const activo = elegido === t.valor;

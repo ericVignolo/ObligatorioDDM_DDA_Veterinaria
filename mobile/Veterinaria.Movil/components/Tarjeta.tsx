@@ -6,7 +6,7 @@ type Props = { children: ReactNode; onPress?: () => void; etiqueta?: string };
 // Tarjeta de superficie (S4). Si recibe onPress, toda la tarjeta es tocable.
 export function Tarjeta({ children, onPress, etiqueta }: Props) {
   const clases =
-    'gap-2 rounded-tarjeta border border-borde bg-superficie p-4 dark:border-borde-oscuro dark:bg-superficie-oscuro';
+    'gap-3.5 rounded-tarjeta border border-borde bg-superficie p-5 dark:border-borde-oscuro dark:bg-superficie-oscuro';
   if (!onPress) return <View className={clases}>{children}</View>;
   return (
     <Pressable
