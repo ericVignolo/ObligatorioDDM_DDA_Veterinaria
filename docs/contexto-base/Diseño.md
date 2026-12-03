@@ -1,5 +1,7 @@
 # Plan de implementación de diseño en Figma
 
+> **2026-12-03 (DT-DIS-03):** Figma se descartó. El diseño se prepara en OpenPencil (`design/vitalia/`). El diseño definitivo es el «diseño E» con la paleta de la Opción C (DT-DIS-02), y las capturas de referencia están en `design/vitalia/capturas/`. Este documento conserva la dirección visual, la arquitectura de información y la navegación; las secciones sobre la organización del archivo de Figma quedan sin efecto.
+
 Versión: 1.1
 
 Fecha: 2026-09-26

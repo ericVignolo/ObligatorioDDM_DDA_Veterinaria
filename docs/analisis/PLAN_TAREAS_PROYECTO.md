@@ -16,7 +16,7 @@ Los mockups, navegaciones y respuestas simuladas de A/B permiten validar experie
 |---|---|---|
 | `main` (existe) | Base estable del repositorio y documentación aprobada. | Cambios integrados y revisados; no se considera una rama de trabajo de producto. |
 | `desktop` (existe) | Aplicación de escritorio Blazor/C# de la sección A, inicialmente con datos de demostración. | Recorridos de escritorio aprobados en presentación y estados; sin afirmar persistencia o seguridad de servidor. |
-| `desktop-mobile` (se crea desde `desktop`) | Sección A más aplicación React Native y diseño móvil Figma de la sección B. | Recorridos de ambos clientes demostrables con adaptadores temporales y contratos acordados. |
+| `desktop-mobile` (se crea desde `desktop`) | Sección A más aplicación React Native y diseño móvil de la sección B (OpenPencil, DT-DIS-03). | Recorridos de ambos clientes demostrables con adaptadores temporales y contratos acordados. |
 | `desktop-mobile-api` (se crea desde `desktop-mobile`) | Secciones A y B conectadas a la API ASP.NET Core y MySQL de la sección C. | API única, autorización y reglas aplicadas en servidor; pruebas, seguridad y evidencia de entrega completas. |
 
 Flujo acordado (G-011, Diego 2026-10-29): cada rama de sección sale de la anterior cuando esta se aprueba, y al aprobarse se mezcla a `main` por PR. El trabajo diario va en ramas cortas `<nombre>/<tarea>` con PR contra la rama de la sección activa; cada PR lo revisa el otro integrante. `feature/escritorio-api` queda congelada: ya está contenida en `desktop`. Las ramas representan estados del producto, no arquitecturas distintas (ver DT-ORG-02 en `CONTEXTO_BASE.md`).
@@ -100,10 +100,10 @@ Desde DT-ORG-03, la puerta H0 se aplica **por recorrido**: un recorrido se progr
 
 ## 6. Sección B — Aplicación móvil
 
-**Rama de destino:** `desktop-mobile`, acumulada desde la entrega aprobada de A. React Native con TypeScript y Expo según compatibilidad confirmada. Figma precede la implementación visual definitiva. Sin API, usar adaptadores y datos sintéticos; no incorporar modo offline si no se aprueba como alcance.
+**Rama de destino:** `desktop-mobile`, acumulada desde la entrega aprobada de A. React Native con TypeScript y Expo según compatibilidad confirmada. El diseño (OpenPencil desde DT-DIS-03; antes Figma) precede la implementación visual definitiva. Sin API, usar adaptadores y datos sintéticos; no incorporar modo offline si no se aprueba como alcance.
 
 - [x] **B-001 — Cerrar mapa móvil por rol.** Definir navegación Cliente y Veterinario, acceso público y reanudación de acciones; determinar qué flujos de Recepción siguen en escritorio.
-- [ ] **B-002 — Completar flujos y wireframes en Figma.** Cubrir estados normales, protegidos, errores, alertas, carga/vacío y consentimiento antes de alta fidelidad. *(2026-12-03, Eric: se cierra con capturas de la app y pantallas en Figma de los recorridos principales con el diseño E, DT-DIS-02.)*
+- [x] **B-002 — Completar flujos y wireframes en Figma.** Cubrir estados normales, protegidos, errores, alertas, carga/vacío y consentimiento antes de alta fidelidad. *(2026-12-03, Eric: se cierra con capturas de la app y pantallas en Figma de los recorridos principales con el diseño E, DT-DIS-02.)* *(2026-12-03, Eric: Figma descartado, DT-DIS-03. Cerrada con 20 pantallas en claro y oscuro en `design/vitalia/capturas/movil/`; los estados de error, carga, vacío y consentimiento están en la app y en `ESPECIFICACION_ACCESIBILIDAD.md`.)*
 - [x] **B-003 — Construir sistema visual móvil.** Aplicar dirección acordada, tipografía, componentes, accesibilidad, estados y responsive táctil; revisar en Figma con el equipo. *(2026-12-03, Eric: diseño E definitivo para móvil y escritorio, DT-DIS-02.)*
 - [x] **B-004 — Preparar base React Native/Expo.** Navegación, ambientes, componentes compartidos, manejo de errores y configuración de adaptadores demostrativos.
 - [x] **B-005 — Implementar área pública y servicios móviles.** Inicio, catálogo, información de clínica/profesionales, políticas y contacto.

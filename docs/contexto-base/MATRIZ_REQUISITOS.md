@@ -4,7 +4,7 @@ Fuente canónica: `docs/fuentes/Analisis_Clinica_Veterinaria.docx`, versión 1.0
 
 Complementos incorporados: `Implementacion_Politicas.txt` y decisiones funcionales sobre alertas y asistencia confirmadas el 2026-09-26. El detalle conductual del nuevo módulo se mantiene en `../analisis/ESPECIFICACION_ALERTAS_ASISTENCIA.md`.
 
-Esta matriz conserva los requerimientos recuperados del documento original. Las decisiones técnicas posteriores sobre Blazor, ASP.NET Core, React Native y Figma prevalecen cuando el documento recomienda un stack diferente.
+Esta matriz conserva los requerimientos recuperados del documento original. Las decisiones técnicas posteriores sobre Blazor, ASP.NET Core, React Native y la herramienta de diseño (OpenPencil desde DT-DIS-03; antes Figma) prevalecen cuando el documento recomienda un stack diferente.
 
 ## Requerimientos funcionales del visitante
 

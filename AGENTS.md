@@ -12,7 +12,7 @@ Antes de planificar, diseñar o implementar, leer:
 - Mantener una única API ASP.NET Core en C# como autoridad de datos, autenticación, autorización y reglas de negocio.
 - Blazor y React Native consumen esa API; ningún cliente accede directamente a la base de datos.
 - La interfaz principal para computadora se desarrolla con Blazor/C#.
-- La aplicación móvil se desarrolla con React Native y su diseño se prepara en Figma.
+- La aplicación móvil se desarrolla con React Native y su diseño se prepara en **OpenPencil** (`design/vitalia/`), con capturas de la app como referencia (DT-DIS-03, 2026-12-03: reemplaza a Figma, que no se usó).
 - Las reglas críticas pertenecen al backend/dominio y, cuando corresponda, se refuerzan con transacciones o restricciones de base de datos.
 - Clasificar cada requisito nuevo como: decisión técnica, requerimiento funcional, regla de negocio, requerimiento no funcional, diseño/UX, pseudocódigo o consentimiento/alerta.
 - Aplicar la redacción y clasificación de RF, RN-01 a RN-59 y RNF documentada en `MATRIZ_REQUISITOS.md`. No sustituirla por resúmenes informales.
@@ -74,5 +74,5 @@ Actualizado: 2026-12-03.
 - Ramas (DT-ORG-09, 2026-11-11): una sola rama de trabajo, `desarrollo` (antes `desktop`), con escritorio, API y móvil en sus carpetas; una rama corta por sesión con PR contra `desarrollo`; `main` para versiones estables; etiquetas por aplicación (`desktop-vX.Y`, `api-vX.Y`, `mobile-vX.Y`).
 - Plan B de alcance sin recortes aplicados (Diego, 2026-11-10: R1 y R2 todavía no): `docs/analisis/PLAN_B_ALCANCE.md`.
 - Estado de la sección A y próximos pasos: ver la última bitácora en `docs/sesiones/`.
-- **Diseño (Eric, 2026-11-17; elegida el 2026-11-23, DT-DIS-01):** sistema de diseño en `design/vitalia/`, **Opción A**; se aplica a Blazor (A-032) y a React Native (ya activa en la app). OpenPencil se maneja con el CLI `op` desde Claude Code en la PC (ver `design/vitalia/README.md`).
+- **Diseño (Eric, 2026-12-03, DT-DIS-02 y DT-DIS-03):** diseño E con la paleta de la Opción C, definitivo para móvil y escritorio (Blazor lo aplica desde A-032). Se prepara en OpenPencil (`design/vitalia/`, CLI `op`); Figma descartado. Capturas de referencia en `design/vitalia/capturas/`.
 - Cobro, internación, avisos de refuerzo, parámetros de asistencia y proveedores: decididos el 2026-10-31 (`docs/analisis/DECISIONES_ERIC_2026-10-31.md`). Cada módulo los incorpora a su especificación al abordarse.

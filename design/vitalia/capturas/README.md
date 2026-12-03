@@ -1,7 +1,7 @@
 # Capturas de diseño de la app móvil (B-002)
 
 Diseño definitivo: diseño E con la paleta de la Opción C (DT-DIS-02, `docs/contexto-base/CONTEXTO_BASE.md`).
-Son capturas de la app real, de 390 × 844 a escala 2 (780 × 1688), en tema claro y oscuro. Se usan como referencia de diseño y como base de las pantallas de Figma.
+Son capturas de la app real, de 390 × 844 a escala 2 (780 × 1688), en tema claro y oscuro. Son la referencia de diseño junto con OpenPencil (DT-DIS-03).
 
 ## Cómo regenerarlas
 1. `npx expo start --web --port 8099` en `mobile/Veterinaria.Movil`.
@@ -19,4 +19,4 @@ Antes de cada recorrido el guion recarga la app, así que los datos son siempre 
 
 ## Límites
 - Cada captura muestra la parte visible de la pantalla, no la pantalla completa con desplazamiento.
-- Los estados de error, carga y vacío no tienen captura propia. Están en las pantallas de Figma y en `ESPECIFICACION_ACCESIBILIDAD.md`.
+- Los estados de error, carga y vacío no tienen captura propia: están en la app y en `ESPECIFICACION_ACCESIBILIDAD.md`. Figma se descartó (DT-DIS-03).

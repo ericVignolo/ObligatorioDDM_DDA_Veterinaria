@@ -7,7 +7,7 @@ Las advertencias comunes están en `CONTEXTO_BASE.md`, sección 3.1. La app móv
 
 - **Hechas:** B-001 y de B-004 a B-019.
 - **Abiertas:**
-  - **B-002**: flujos y wireframes en Figma;
+  - **B-002**: flujos y wireframes en Figma *(cerrada el 2026-12-03 con capturas de la app; Figma descartado, DT-DIS-03)*;
   - **B-003**: sistema visual móvil.
 
   El sistema visual ya está aplicado en la app (DT-DIS-01, `design/vitalia/`, diseño E), pero no hay wireframes de Figma por recorrido. **Decidir:** cerrarlas con lo hecho en OpenPencil, documentándolo, o completar Figma, que AGENTS.md menciona para el diseño móvil.
