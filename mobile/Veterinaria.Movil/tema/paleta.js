@@ -1,6 +1,7 @@
 // Paleta de VITALIA, copiada de design/vitalia/opcion-*/vars.json.
 // Los nombres son los mismos que en el diseño y en Blazor; el tema oscuro lleva el sufijo -oscuro.
 // Opción A elegida el 2026-11-23 (DT-DIS-01). La B se conserva por si se reabre la decisión.
+// 2026-12-03: modo oscuro de la C afinado por Eric (verde más suave, tono 135).
 // 2026-12-01: Eric activa la Opción C como diseño temporal (DT-DIS-01 reabierta). Para volver a la A: OPCION_ACTIVA = 'a'.
 // Este archivo lo usan tailwind.config.js (clases de NativeWind) y tema/index.ts (colores en código).
 
@@ -136,7 +137,7 @@ const opciones = {
     'foco': '#7E5F2A',
     'primario-oscuro': '#A9CBAA',
     'primario-hover-oscuro': '#C2DCC3',
-    'primario-suave-oscuro': '#223226',
+    'primario-suave-oscuro': '#2F4434',
     'sobre-primario-oscuro': '#0B0F0D',
     'acento-oscuro': '#C0A068',
     'acento-hover-oscuro': '#D3B681',
@@ -150,13 +151,15 @@ const opciones = {
     'peligro-suave-oscuro': '#3C1815',
     'info-oscuro': '#7DB6F2',
     'info-suave-oscuro': '#14283F',
-    'fondo-oscuro': '#0B0F0D',
-    'superficie-oscuro': '#1F2A1F',
-    'superficie-2-oscuro': '#2B3B2C',
-    'texto-oscuro': '#E9E2CE',
-    'texto-suave-oscuro': '#A9B39F',
-    'borde-oscuro': '#527353',
+    'fondo-oscuro': '#0F1511',
+    'superficie-oscuro': '#1E2720',
+    'superficie-2-oscuro': '#2C3A30',
+    'texto-oscuro': '#ECE6D3',
+    'texto-suave-oscuro': '#A2B9A8',
+    'borde-oscuro': '#4A5E4F',
     'foco-oscuro': '#D9C7A3',
+    'boton-secundario': '#DDD5BD',
+    'boton-secundario-oscuro': '#304034',
     'activo': '#7E5F2A',
     'activo-oscuro': '#C0A068',
   },
