@@ -3,19 +3,25 @@ import { Nunito_400Regular } from '@expo-google-fonts/nunito/400Regular';
 import { Nunito_600SemiBold } from '@expo-google-fonts/nunito/600SemiBold';
 import { Nunito_800ExtraBold } from '@expo-google-fonts/nunito/800ExtraBold';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, type ErrorBoundaryProps } from 'expo-router';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { CierrePorInactividad } from '../components/CierrePorInactividad';
+import { ErrorPantalla } from '../components/ErrorPantalla';
 import { AvisoProvider } from '../context/AvisoContext';
 import { SesionProvider } from '../context/SesionContext';
 import { fuentes, useColor } from '../tema';
 
 // Si se abre un detalle directamente (enlace), las pestañas quedan debajo para poder volver.
 export const unstable_settings = { initialRouteName: '(tabs)' };
+
+// B-019: alternativa visual si una pantalla falla (expo-router la usa en lugar de la pantalla roja o en blanco).
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return <ErrorPantalla reintentar={retry} />;
+}
 
 export default function RootLayout() {
   const [fuentesListas] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });

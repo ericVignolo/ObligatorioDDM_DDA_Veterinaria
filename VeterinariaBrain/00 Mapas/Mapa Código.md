@@ -369,13 +369,14 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[urgencias (Móvil)]]
 - [[verificar (Móvil)]]
 
-### Componentes (34)
+### Componentes (35)
 - [[AvisosVeterinario (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
 - [[CarnetSanitario (Móvil)]]
 - [[Casilla (Móvil)]]
 - [[CierrePorInactividad (Móvil)]]
+- [[ErrorPantalla (Móvil)]]
 - [[Esqueleto (Móvil)]]
 - [[EstadoConsentimiento (Móvil)]]
 - [[EstadoRefuerzo (Móvil)]]
@@ -405,7 +406,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[UbicacionGps (Móvil)]]
 - [[Vacio (Móvil)]]
 
-### Servicios (18)
+### Servicios (19)
 - [[agendaService (Móvil)]]
 - [[animalService (Móvil)]]
 - [[asistenciaService (Móvil)]]
@@ -415,6 +416,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[consentimientoService (Móvil)]]
 - [[consultaService (Móvil)]]
 - [[cuentaService (Móvil)]]
+- [[demoService (Móvil)]]
 - [[historiaService (Móvil)]]
 - [[intencionService (Móvil)]]
 - [[internacionService (Móvil)]]

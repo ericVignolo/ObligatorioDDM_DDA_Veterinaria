@@ -11,7 +11,7 @@ generado: true
 
 Cuentas de prueba para la demostración: completan el formulario, no lo saltean.
 
-**Tareas:** A-008, A-011, B-006
+**Tareas:** A-008, A-011, B-006, B-019
 
 **Requisitos y decisiones:** D-REG-05
 
@@ -21,6 +21,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[AvisoContext (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
+- [[FilaAcciones (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[Pantalla (Móvil)]]
 - [[SesionContext (Móvil)]]
@@ -28,6 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Textos (Móvil)]]
 - [[cuentaService (Móvil)]]
 - [[cuentasDemo (Móvil)]]
+- [[demoService (Móvil)]]
 - [[intencionService (Móvil)]]
 - [[prestacionService (Móvil)]]
 - [[validacion (Móvil)]]

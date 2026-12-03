@@ -1,6 +1,8 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
+import { FilaAcciones } from '../../components/FilaAcciones';
+import { puedeReiniciar, reiniciarDemostracion } from '../../services/demoService';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import { Insignia } from '../../components/Insignia';
@@ -145,6 +147,15 @@ export default function Ingresar() {
             />
           ))}
         </View>
+        {/* B-019: cada recorrido de demostración arranca con los mismos datos (docs/analisis/RECORRIDOS_MOVILES_DEMO.md). */}
+        {puedeReiniciar() ? (
+          <>
+            <Nota>¿Querés repetir un recorrido desde el principio? Reiniciá la demostración: vuelven los datos iniciales y se cierra la sesión.</Nota>
+            <FilaAcciones>
+              <Boton texto="Reiniciar la demostración" icono="reload-outline" variante="terciario" onPress={reiniciarDemostracion} />
+            </FilaAcciones>
+          </>
+        ) : null}
       </Tarjeta>
     </Pantalla>
   );

@@ -16,6 +16,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usado por (si cambia, revisar estos)
 - [[AvisosVeterinario (Móvil)]]
 - [[CarnetSanitario (Móvil)]]
+- [[ErrorPantalla (Móvil)]]
 - [[FormularioAnimal (Móvil)]]
 - [[InformarEmpeoramiento (Móvil)]]
 - [[LlamarGuardia (Móvil)]]
