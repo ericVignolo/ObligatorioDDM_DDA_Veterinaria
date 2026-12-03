@@ -29,6 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[agenda (Móvil)]]
+- [[avisoVeterinarioService (Móvil)]]
 - [[avisos (Móvil)]]
 - [[consultaService (Móvil)]]
 - [[preferencias (Móvil)]]

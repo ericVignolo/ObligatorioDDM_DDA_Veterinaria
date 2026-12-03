@@ -14,10 +14,12 @@ Insignia de estado (S4): turnos, vacunas, niveles de asistencia. Siempre con tex
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[EstadoConsentimiento (Móvil)]]
 - [[EstadoRefuerzo (Móvil)]]
 - [[EstadoTurno (Móvil)]]
 - [[NivelAsistencia (Móvil)]]
+- [[PerfilVeterinario (Móvil)]]
 - [[RegistroClinico (Móvil)]]
 - [[SeguimientoInternacion (Móvil)]]
 - [[TarjetaPrestacion (Móvil)]]

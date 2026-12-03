@@ -14,7 +14,9 @@ Tarjeta de superficie (S4). Si recibe onPress, toda la tarjeta es tocable.
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[FormularioAnimal (Móvil)]]
+- [[PerfilVeterinario (Móvil)]]
 - [[TarjetaPrestacion (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
 - [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]

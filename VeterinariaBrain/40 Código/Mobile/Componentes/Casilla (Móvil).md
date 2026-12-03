@@ -19,6 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Icono (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[FormularioAnimal (Móvil)]]
 - [[[turnoId] (Móvil)]]
 - [[nueva (Móvil)]]

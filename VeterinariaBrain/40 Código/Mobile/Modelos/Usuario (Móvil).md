@@ -14,8 +14,10 @@ Quién ingresó. Recepción y Administrador usan el escritorio (MAPA_MOVIL.md).
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[PerfilVeterinario (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[asistenciaService (Móvil)]]
+- [[avisoVeterinarioService (Móvil)]]
 - [[consultaService (Móvil)]]
 - [[cuentaService (Móvil)]]
 - [[cuentasDemo (Móvil)]]

@@ -19,6 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Textos (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[Proximamente (Móvil)]]
 - [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]
 - [[Veterinaria.Movil-app-asistencia-index (Móvil)]]

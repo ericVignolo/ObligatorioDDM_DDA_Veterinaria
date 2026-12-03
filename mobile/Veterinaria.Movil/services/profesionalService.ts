@@ -21,12 +21,25 @@ export function describirJornada(p: Profesional): string[] {
     });
 }
 
-// RN-13: matrícula vigente para firmar. En la demostración todas vencen dentro de un año, como ProfesionalService de Blazor;
-// en la sección C lo valida la API con la ficha del profesional.
-const MATRICULA_VIGENTE_HASTA: Record<number, number> = (() => {
-  const enUnAnio = new Date();
-  enUnAnio.setFullYear(enUnAnio.getFullYear() + 1);
-  return { 1: enUnAnio.getTime(), 2: enUnAnio.getTime(), 3: enUnAnio.getTime() };
+// Ficha privada del profesional (B-017): matrícula y vigencia, las mismas de ProfesionalService de Blazor.
+// No es pública: solo la ve el propio Veterinario. La cambia el Administrador desde el escritorio.
+// En la sección C: GET /api/v1/veterinario/mi-ficha; la API valida la vigencia al firmar.
+const enUnAnio = (() => {
+  const d = new Date();
+  d.setFullYear(d.getFullYear() + 1);
+  return d.getTime();
 })();
 
-export const matriculaVigente = (profesionalId: number) => (MATRICULA_VIGENTE_HASTA[profesionalId] ?? 0) >= Date.now();
+const FICHAS: Record<number, { matricula: string; vigenteHasta: number }> = {
+  1: { matricula: 'VET-4521', vigenteHasta: enUnAnio },
+  2: { matricula: 'VET-3378', vigenteHasta: enUnAnio },
+  3: { matricula: 'VET-5102', vigenteHasta: enUnAnio },
+};
+
+export const fichaPrivada = (profesionalId: number) => FICHAS[profesionalId];
+
+// RN-13: matrícula vigente para firmar.
+export const matriculaVigente = (profesionalId: number) => (FICHAS[profesionalId]?.vigenteHasta ?? 0) >= Date.now();
+
+// Días que faltan para que venza (negativo si ya venció); para avisar con tiempo en el perfil.
+export const diasDeMatricula = (profesionalId: number) => Math.floor(((FICHAS[profesionalId]?.vigenteHasta ?? 0) - Date.now()) / (24 * 60 * 60 * 1000));

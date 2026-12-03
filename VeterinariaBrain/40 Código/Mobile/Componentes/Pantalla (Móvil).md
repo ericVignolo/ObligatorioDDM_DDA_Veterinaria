@@ -14,6 +14,7 @@ Contenedor de cada pantalla: fondo del tema, margen y desplazamiento.
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[Proximamente (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
 - [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]

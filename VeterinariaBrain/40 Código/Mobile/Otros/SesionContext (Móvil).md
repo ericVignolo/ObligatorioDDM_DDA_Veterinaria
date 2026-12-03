@@ -19,6 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Usuario (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-_layout (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]

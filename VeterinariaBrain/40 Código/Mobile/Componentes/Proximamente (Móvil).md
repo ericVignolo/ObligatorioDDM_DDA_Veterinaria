@@ -16,6 +16,3 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usa
 - [[Pantalla (Móvil)]]
 - [[Vacio (Móvil)]]
-
-## Usado por (si cambia, revisar estos)
-- [[avisos (Móvil)]]

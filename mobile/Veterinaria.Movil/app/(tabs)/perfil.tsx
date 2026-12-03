@@ -6,6 +6,7 @@ import { Boton } from '../../components/Boton';
 import { Fila } from '../../components/Fila';
 import { Insignia } from '../../components/Insignia';
 import { Pantalla } from '../../components/Pantalla';
+import { PerfilVeterinario } from '../../components/PerfilVeterinario';
 import { Tarjeta } from '../../components/Tarjeta';
 import { Nota, Subtitulo, Titulo } from '../../components/Textos';
 import { useAviso } from '../../context/AvisoContext';
@@ -17,7 +18,7 @@ const TEMAS = [
   { valor: 'dark', texto: 'Oscuro' },
 ] as const;
 
-// Perfil (B-004, B-006): quién ingresó, Mi cuenta (Cliente), tema y cerrar sesión. El perfil del Veterinario llega en B-017.
+// Perfil (B-004, B-006): quién ingresó, Mi cuenta (Cliente), tema y cerrar sesión. Veterinario: ficha en lectura y permisos del teléfono (B-017).
 export default function Perfil() {
   const router = useRouter();
   const avisar = useAviso();
@@ -42,6 +43,8 @@ export default function Perfil() {
           <Fila icono="options-outline" texto="Preferencias y privacidad" detalle="Avisos, aceptaciones y consentimientos" onPress={() => router.push('/preferencias')} />
         </Tarjeta>
       ) : null}
+
+      {usuario.rol === 'Veterinario' ? <PerfilVeterinario usuario={usuario} /> : null}
 
       <Tarjeta>
         <Subtitulo punto="acento">Apariencia</Subtitulo>

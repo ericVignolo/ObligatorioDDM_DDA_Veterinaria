@@ -18,12 +18,14 @@ Solicitud de orientación o asistencia (B-013 y B-014, RF-CLI-21 a 25). Mismos c
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[InformarEmpeoramiento (Móvil)]]
 - [[NivelAsistencia (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
 - [[Veterinaria.Movil-app-asistencia-index (Móvil)]]
 - [[asistenciaService (Móvil)]]
 - [[asistencias (Móvil)]]
+- [[avisoVeterinarioService (Móvil)]]
 - [[avisos (Móvil)]]
 - [[clinica (Móvil)]]
 - [[legales (Móvil)]]

@@ -322,3 +322,9 @@ export function cancelarSinAtencion(turnoId: number, motivo: string): boolean {
   turno.canceladoPor = 'Veterinario';
   return true;
 }
+
+// Turnos del profesional desde hoy que todavía ocupan la agenda (B-017: avisos de consentimiento firmado).
+export function proximosDelProfesional(profesionalId: number): Turno[] {
+  const hoy = inicioDelDia(new Date()).getTime();
+  return turnos.filter((t) => t.profesionalId === profesionalId && t.clienteId !== 0 && t.inicio >= hoy && ocupa(t)).sort((a, b) => a.inicio - b.inicio);
+}

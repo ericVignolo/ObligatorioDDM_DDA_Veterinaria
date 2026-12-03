@@ -17,6 +17,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Icono (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[InformarEmpeoramiento (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
 - [[[animalId] (Móvil)]]

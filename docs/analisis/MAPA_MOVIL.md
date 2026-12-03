@@ -16,7 +16,7 @@ Pestañas abajo; cambian según quién ingresó. Las pantallas de detalle se abr
 |---|---|---|
 | Visitante | Inicio · Servicios · Urgencias · Ingresar | Detalle de servicio, Profesionales, Detalle de profesional, La clínica, Documento legal |
 | Cliente | Inicio · Mis animales · Turnos · Avisos · Perfil | Las del Visitante, más ficha y alta de animal, reserva en 4 pasos, detalle de turno, historia, carnet, internación, asistencia, consentimiento |
-| Veterinario | Agenda · Asistencias · Avisos · Perfil | Detalle de turno, paciente autorizado, consulta (borrador y firma), asistencia ofrecida/aceptada |
+| Veterinario | Agenda · Asistencias · Avisos · Perfil | Detalle de turno, paciente autorizado, consulta (borrador y firma), asistencia ofrecida/aceptada, avisos operativos y perfil en lectura con permisos del teléfono (B-017, precisión de RF-VET-16 del 2026-12-03) |
 
 Reglas:
 - **Urgencias siempre a mano**: pestaña para el Visitante y tarjeta destacada en el inicio del Cliente. Sin formularios ni sesión (HU-VIS-06).

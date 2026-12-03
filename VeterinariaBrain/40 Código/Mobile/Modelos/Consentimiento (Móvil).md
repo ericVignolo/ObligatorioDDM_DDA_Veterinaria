@@ -18,8 +18,10 @@ Consentimiento informado (B-012, RF-CLI-11, CU-CLI-10). Mismos campos que Models
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[EstadoConsentimiento (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
+- [[avisoVeterinarioService (Móvil)]]
 - [[consentimientoDemo (Móvil)]]
 - [[consentimientoService (Móvil)]]
 

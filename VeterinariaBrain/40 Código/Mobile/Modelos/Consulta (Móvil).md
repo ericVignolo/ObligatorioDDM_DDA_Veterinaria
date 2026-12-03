@@ -18,12 +18,14 @@ Consulta firmada de la historia clínica (B-009, RF-CLI-05). Mismos campos que M
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[RegistroClinico (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
 - [[[turnoId] (Móvil)]]
 - [[agenda (Móvil)]]
 - [[agendaService (Móvil)]]
 - [[asistenciaService (Móvil)]]
+- [[avisoVeterinarioService (Móvil)]]
 - [[consultaService (Móvil)]]
 - [[consultasDemo (Móvil)]]
 - [[historiaService (Móvil)]]

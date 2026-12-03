@@ -2,12 +2,12 @@ import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
+import { AvisosVeterinario } from '../../components/AvisosVeterinario';
 import { EstadoConsentimiento } from '../../components/EstadoConsentimiento';
 import { EstadoRefuerzo } from '../../components/EstadoRefuerzo';
 import { FilaAcciones } from '../../components/FilaAcciones';
 import { FotoAnimal } from '../../components/FotoAnimal';
 import { Pantalla } from '../../components/Pantalla';
-import { Proximamente } from '../../components/Proximamente';
 import { Tarjeta } from '../../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
@@ -23,7 +23,7 @@ import { diaCorto, hora } from '../../utils/fechas';
 
 // Avisos del Cliente: reevaluaciones de asistencia de 24 horas (B-014, RN-50), consentimientos sin firmar (B-012, CU-CLI-10, paso 1) y alertas sanitarias de refuerzos
 // próximos o vencidos de sus animales (B-010, RF-CLI-07).
-// Las notificaciones push y del Veterinario se completan en B-017; el correo lo manda la API (A-028).
+// Los avisos del Veterinario están en AvisosVeterinario (B-017). El correo y las notificaciones push los manda la API (A-028).
 export default function Avisos() {
   const router = useRouter();
   const { usuario } = useSesion();
@@ -41,7 +41,7 @@ export default function Avisos() {
     }, [clienteId]),
   );
 
-  if (usuario?.rol === 'Veterinario') return <Proximamente icono="notifications-outline" titulo="Avisos" tarea="B-017" />;
+  if (usuario?.rol === 'Veterinario') return <AvisosVeterinario />;
   if (clienteId === null) {
     return (
       <Pantalla>

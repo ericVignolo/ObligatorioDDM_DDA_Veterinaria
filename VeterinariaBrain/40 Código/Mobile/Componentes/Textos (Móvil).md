@@ -14,12 +14,14 @@ Escala tipográfica (S2) con Nunito. Siempre con sus colores de modo claro y osc
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AvisosVeterinario (Móvil)]]
 - [[CarnetSanitario (Móvil)]]
 - [[FormularioAnimal (Móvil)]]
 - [[InformarEmpeoramiento (Móvil)]]
 - [[LlamarGuardia (Móvil)]]
 - [[MapaDemo (Móvil)]]
 - [[NivelAsistencia (Móvil)]]
+- [[PerfilVeterinario (Móvil)]]
 - [[RegistroClinico (Móvil)]]
 - [[SeguimientoInternacion (Móvil)]]
 - [[SelectorFoto (Móvil)]]
