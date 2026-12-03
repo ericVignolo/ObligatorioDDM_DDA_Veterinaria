@@ -13,6 +13,7 @@ export const consultasDemo: Consulta[] = [
   {
     id: 1,
     animalId: 1,
+    autorId: 2,
     autorNombre: 'Dra. Lucía Ferreira',
     fechaFirma: haceDias(60),
     motivo: 'Control anual y vacunación',
@@ -45,6 +46,7 @@ export const consultasDemo: Consulta[] = [
   {
     id: 2,
     animalId: 4,
+    autorId: 4,
     autorNombre: 'Dra. Valentina Acosta',
     fechaFirma: haceDias(30),
     motivo: 'Claudicación del miembro anterior izquierdo',

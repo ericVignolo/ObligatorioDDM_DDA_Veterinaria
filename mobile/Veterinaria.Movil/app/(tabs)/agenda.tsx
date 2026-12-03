@@ -13,12 +13,13 @@ import { ocupa, turnosDelDia, ultimoDelMismoServicio } from '../../services/agen
 import { obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
 import { deVeterinario } from '../../services/asistenciaService';
 import { estadoDe as estadoConsentimiento } from '../../services/consentimientoService';
+import { abiertasDe } from '../../services/consultaService';
 import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
 import type { Turno } from '../../types/Turno';
 import { diaCorto, diaLargo, hora, inicioDelDia, mismoDia, sumarDias } from '../../utils/fechas';
 
 // «Mi agenda» del Veterinario (B-015, RF-VET-01), como AgendaVeterinario.razor: solo sus turnos del día elegido,
-// cuántos pacientes esperan y, arriba, las asistencias que le ofrecieron. La consulta se registra en B-016.
+// cuántos pacientes esperan, las consultas sin cerrar y, arriba, las asistencias que le ofrecieron. La consulta se abre desde el turno (B-016).
 export default function Agenda() {
   const router = useRouter();
   const { usuario } = useSesion();
@@ -50,6 +51,7 @@ export default function Agenda() {
   };
 
   const hoy = inicioDelDia(new Date());
+  const abiertas = abiertasDe(usuario);
   const enEspera = turnos.filter((t) => t.estado === 'En espera').length;
   const porAtender = turnos.filter(ocupa);
   const terminados = turnos.filter((t) => !ocupa(t));
@@ -123,6 +125,22 @@ export default function Agenda() {
           <Text className="font-nunito-semi text-base text-primario dark:text-primario-oscuro">Volver a hoy</Text>
         </Pressable>
       ) : null}
+
+      {/* P-RC-04: consultas sin cerrar para resolver antes de terminar el día. */}
+      {abiertas.map((c) => (
+        <Pressable
+          key={c.id}
+          onPress={() => router.push({ pathname: '/consulta/[turnoId]', params: { turnoId: String(c.turnoId) } })}
+          accessibilityRole="button"
+          className="min-h-12 flex-row items-center gap-3 rounded-tarjeta bg-aviso-suave p-4 active:opacity-80 dark:bg-aviso-suave-oscuro"
+        >
+          <Icono nombre="document-text-outline" color="aviso" />
+          <Text className="flex-1 font-nunito-semi text-base text-texto dark:text-texto-oscuro">
+            Consulta abierta de {obtenerAnimal(c.animalId)?.nombre ?? 'un paciente'} ({hora(c.fechaInicio)}): firmala o cancelala.
+          </Text>
+          <Icono nombre="chevron-forward-outline" color="texto-suave" tamano={18} />
+        </Pressable>
+      ))}
 
       {enEspera > 0 ? (
         <View accessibilityRole="alert" className="rounded-tarjeta bg-info-suave p-4 dark:bg-info-suave-oscuro">

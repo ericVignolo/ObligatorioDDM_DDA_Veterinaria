@@ -28,8 +28,8 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[sha256 (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
-- [[[turnoId] (Móvil)]]
 - [[agenda (Móvil)]]
 - [[avisos (Móvil)]]
+- [[consultaService (Móvil)]]
 - [[preferencias (Móvil)]]
 - [[turnos (Móvil)]]

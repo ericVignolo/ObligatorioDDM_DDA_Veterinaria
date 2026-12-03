@@ -20,7 +20,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usado por (si cambia, revisar estos)
 - [[EstadoConsentimiento (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
-- [[[turnoId] (Móvil)]]
 - [[consentimientoDemo (Móvil)]]
 - [[consentimientoService (Móvil)]]
 

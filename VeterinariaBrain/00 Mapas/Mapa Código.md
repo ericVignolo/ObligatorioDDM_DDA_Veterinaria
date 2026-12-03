@@ -402,13 +402,14 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[UbicacionGps (Móvil)]]
 - [[Vacio (Móvil)]]
 
-### Servicios (14)
+### Servicios (15)
 - [[agendaService (Móvil)]]
 - [[animalService (Móvil)]]
 - [[asistenciaService (Móvil)]]
 - [[clinicaService (Móvil)]]
 - [[comunicacionesService (Móvil)]]
 - [[consentimientoService (Móvil)]]
+- [[consultaService (Móvil)]]
 - [[cuentaService (Móvil)]]
 - [[historiaService (Móvil)]]
 - [[intencionService (Móvil)]]

@@ -47,6 +47,45 @@ Pedido de Eric: al mirar un turno activo, saber si el animal ya tuvo ese servici
 4. Historia clínica de Toby: «Servicios anteriores» debajo del carné.
 5. Móvil, como Ferreira: Agenda → turno de Mishi.
 
+## Parte 2: B-016, consulta del Veterinario en el móvil
+
+**Alcance (decisión de Eric):** consulta más vacunas. Los insumos de inventario se siguen registrando en escritorio. El mapa móvil no incluye la internación para el Veterinario.
+
+### Qué se hizo
+Las reglas son las mismas que `ConsultaService` y `VacunaService` de Blazor.
+- `services/consultaService.ts` (nuevo):
+  - `iniciar`: el turno tiene que ser propio y estar En espera; RN-10 exige el consentimiento firmado. Si la consulta ya existe, la retoma.
+  - `guardar`: el borrador se guarda incompleto. Valida largos y rangos de signos vitales y usa una versión para no pisar cambios (RNF-CON-03).
+  - `firmar`: pide la contraseña y la matrícula vigente (RN-13), el motivo y el diagnóstico, y la confirmación de alergia (RN-17). Valida todo antes de cambiar nada. Después finaliza el turno y pasa la consulta a la historia, donde la ven el Veterinario y el Cliente.
+  - `cancelarSinAtencion` (P-RC-04): pide un motivo y se rechaza si hay vacunas registradas.
+  - `enmendar` (RN-12): solo el autor, con contraseña.
+  - `registrarVacuna` y `quitarVacuna`: rechaza un producto que no corresponde a la especie o que ya se registró. RN-16 pide una justificación de al menos 10 caracteres si la dosis se adelanta.
+- `app/consulta/[turnoId].tsx` (nuevo):
+  - secciones: Motivo y examen, Signos vitales, Diagnóstico y tratamiento, Vacunas y antiparasitarios, Guardar y firmar, Cancelar sin atención;
+  - firmada, muestra el registro y el formulario de enmienda.
+- Detalle de turno: «Iniciar atención», «Continuar consulta» y «Ver consulta» abren la consulta. Ya no aparece el aviso «llega en B-016».
+- Agenda: aviso de consultas abiertas (P-RC-04), como en escritorio.
+- Datos:
+  - el catálogo sanitario suma `intervaloMinimoDias` (los mismos valores que Blazor);
+  - las consultas de demostración tienen `autorId`;
+  - el carné cuenta solo aplicaciones anteriores al sistema o de consultas firmadas, igual que Blazor.
+
+### Pruebas
+- `tsc --noEmit` sin errores y `expo export --platform web` correcto.
+- El móvil no tiene ejecutor de pruebas (agregarlo es instalar dependencias). Las mismas reglas ya están cubiertas en xUnit del lado de Blazor.
+
+### Cómo probarlo (Expo)
+1. Ingresar como `ferreira@vitalia.uy` / `Vitalia2026!`. En la Agenda, tocar un turno Confirmado de hoy, «Marcar la llegada» y después «Iniciar atención».
+2. Escribir una temperatura de 50 y ver el error; «Guardar borrador» lo rechaza.
+3. Con Mishi: elegir la vacuna triple felina, que se aplicó hace 200 días. Pide justificación (RN-16); registrarla con una justificación.
+4. Escribir «penicilina» en Alergias y en Tratamiento. Firmar pide la confirmación.
+5. Firmar con una contraseña incorrecta y después con la correcta. El turno queda Finalizado y la consulta aparece en la historia; también la ve Ana desde su cuenta. La vacuna aparece en el carné.
+6. «Ver consulta» → enmendar con la contraseña. La enmienda aparece debajo y el original no cambia.
+7. Iniciar otro turno, registrar una vacuna e intentar «Cancelar sin atención»: se rechaza hasta quitarla.
+
 ## Falta
-- Escritorio y móvil todavía no consumen la API (sección C): el endpoint queda listo para el `XxxApiService`.
-- B-016: consulta móvil (borrador, firma, enmiendas).
+- Escritorio y móvil todavía no consumen la API (sección C). El endpoint de servicios anteriores queda listo para el `XxxApiService`.
+- Consulta móvil sin adjuntos ni insumos (escritorio).
+- El cargo y el resumen al cliente al firmar en el móvil los genera la API en la sección C; en la demostración del móvil no se crean.
+- Diego: confirmar el criterio de P-RC-05 (escritorio mira solo el turno; el móvil también la internación y la asistencia) y los endpoints nuevos.
+- B-017: avisos del Veterinario.

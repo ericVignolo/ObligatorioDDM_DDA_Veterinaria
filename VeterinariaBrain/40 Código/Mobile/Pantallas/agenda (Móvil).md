@@ -18,6 +18,7 @@ generado: true
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
+- [[Consulta (Móvil)]]
 - [[EstadoConsentimiento (Móvil)]]
 - [[EstadoTurno (Móvil)]]
 - [[Icono (Móvil)]]
@@ -31,5 +32,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[animalService (Móvil)]]
 - [[asistenciaService (Móvil)]]
 - [[consentimientoService (Móvil)]]
+- [[consultaService (Móvil)]]
 - [[fechas (Móvil)]]
 - [[prestacionService (Móvil)]]

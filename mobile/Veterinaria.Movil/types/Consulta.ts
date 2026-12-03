@@ -22,6 +22,8 @@ export type Adjunto = {
 export type Consulta = {
   id: number;
   animalId: number;
+  // Quién la firmó: solo esa persona la enmienda (RN-12). El Cliente no lo recibe; en la demostración sirve al Veterinario.
+  autorId?: number;
   autorNombre: string;
   fechaFirma: number;
   motivo: string;
@@ -38,4 +40,37 @@ export type Consulta = {
   indicaciones: string;
   enmiendas: Enmienda[];
   adjuntos: Adjunto[];
+};
+
+// ---------------------------------------------------------------------------------------------------------------
+// Veterinario (B-016, CU-VET-01): lo que completa en la consulta, como ConsultaFormulario.cs de Blazor.
+// El borrador se guarda incompleto; motivo y diagnóstico se exigen al firmar (P-RC-06, RN-20).
+export type ConsultaFormulario = {
+  motivo: string;
+  anamnesis: string;
+  examenFisico: string;
+  temperaturaC: string; // texto del campo; se valida y convierte al guardar
+  frecuenciaCardiaca: string;
+  frecuenciaRespiratoria: string;
+  pesoKg: string;
+  alergias: string;
+  diagnostico: string;
+  tipoDiagnostico: 'Presuntivo' | 'Definitivo';
+  tratamiento: string;
+  indicaciones: string;
+  // RN-17: confirmación explícita para indicar algo registrado como alergia del animal.
+  confirmaAlergia: boolean;
+};
+
+// La consulta mientras la atiende el veterinario. Al firmarse pasa a la historia (Consulta) y no cambia más (RN-12).
+export type ConsultaEnCurso = Omit<Consulta, 'fechaFirma' | 'autorId'> & {
+  turnoId: number;
+  profesionalId: number;
+  autorId: number;
+  estado: 'Borrador' | 'Firmada';
+  fechaInicio: number;
+  fechaFirma: number | null;
+  // Concurrencia optimista (RNF-CON-03): guardar con una versión vieja se rechaza.
+  version: number;
+  alergiaConfirmada: string;
 };

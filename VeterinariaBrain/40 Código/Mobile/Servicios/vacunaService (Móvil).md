@@ -11,16 +11,18 @@ generado: true
 
 Carné sanitario y alertas de refuerzo del Cliente (B-010, RF-CLI-07), misma lógica que VacunaService de Blazor.
 
-**Tareas:** A-028, B-010
+**Tareas:** A-028, B-010, B-016
 
-**Requisitos y decisiones:** RF-CLI-07, RN-18, RN-19
+**Requisitos y decisiones:** RF-CLI-07, RF-VET-04, RN-16, RN-18, RN-19
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Animal (Móvil)]]
+- [[Cuenta (Móvil)]]
 - [[Vacuna (Móvil)]]
 - [[animalService (Móvil)]]
+- [[consultasDemo (Móvil)]]
 - [[fechas (Móvil)]]
 - [[productosSanitarios (Móvil)]]
 
@@ -28,5 +30,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[CarnetSanitario (Móvil)]]
 - [[RegistroClinico (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
+- [[[turnoId] (Móvil)]]
 - [[animales (Móvil)]]
 - [[avisos (Móvil)]]
+- [[consultaService (Móvil)]]

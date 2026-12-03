@@ -18,6 +18,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[InformarEmpeoramiento (Móvil)]]
+- [[[turnoId] (Móvil)]]
 - [[nueva (Móvil)]]
 - [[preferencias (Móvil)]]
 - [[reservar (Móvil)]]

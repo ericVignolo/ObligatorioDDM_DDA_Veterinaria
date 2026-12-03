@@ -295,3 +295,30 @@ export function serviciosAnteriores(animalId: number): Turno[] {
 // La última vez que se le hizo ese servicio, sin contar el turno que se está mirando.
 export const ultimoDelMismoServicio = (animalId: number, prestacionId: number, excluirTurnoId = 0) =>
   serviciosAnteriores(animalId).find((t) => t.prestacionId === prestacionId && t.id !== excluirTurnoId);
+
+// ---------------------------------------------------------------------------------------------------------------
+// Cambios de estado de la consulta (B-016), como IniciarAtencion, Finalizar y CancelarSinAtencion de AgendaService de Blazor.
+// Los llama solo consultaService, que valida antes quién atiende. En la sección C los hace la API en la misma transacción.
+
+export function iniciarAtencion(turnoId: number): boolean {
+  const turno = turnos.find((t) => t.id === turnoId);
+  if (!turno || turno.estado !== 'En espera') return false;
+  turno.estado = 'En curso';
+  return true;
+}
+
+export function finalizarTurno(turnoId: number) {
+  const turno = turnos.find((t) => t.id === turnoId);
+  if (turno?.estado === 'En curso') turno.estado = 'Finalizado';
+}
+
+// P-RC-04: se cancela sin atención con motivo; queda como cancelado por el Veterinario.
+export function cancelarSinAtencion(turnoId: number, motivo: string): boolean {
+  const turno = turnos.find((t) => t.id === turnoId);
+  if (!turno || turno.estado !== 'En curso') return false;
+  turno.estado = 'Cancelado';
+  turno.motivoCancelacion = motivo.trim();
+  turno.fechaCancelacion = Date.now();
+  turno.canceladoPor = 'Veterinario';
+  return true;
+}

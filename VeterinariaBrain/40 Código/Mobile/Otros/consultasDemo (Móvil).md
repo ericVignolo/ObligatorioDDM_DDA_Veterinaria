@@ -20,4 +20,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Vacuna (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
+- [[consultaService (Móvil)]]
 - [[historiaService (Móvil)]]
+- [[vacunaService (Móvil)]]

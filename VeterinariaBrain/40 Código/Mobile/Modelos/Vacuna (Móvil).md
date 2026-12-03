@@ -11,14 +11,15 @@ generado: true
 
 Vacunas y antiparasitarios (B-010, RF-CLI-07). Mismos campos que Models/ProductoSanitario.cs,
 
-**Tareas:** B-010
+**Tareas:** B-010, B-016
 
-**Requisitos y decisiones:** RF-CLI-07, RN-19
+**Requisitos y decisiones:** RF-CLI-07, RN-16, RN-19
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[EstadoRefuerzo (Móvil)]]
+- [[consultaService (Móvil)]]
 - [[consultasDemo (Móvil)]]
 - [[productosSanitarios (Móvil)]]
 - [[vacunaService (Móvil)]]

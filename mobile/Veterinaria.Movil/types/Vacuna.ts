@@ -8,6 +8,8 @@ export type ProductoSanitario = {
   especies: string[];
   // Días entre una aplicación y su refuerzo: la fecha de refuerzo se calcula, nadie la escribe (RN-19).
   intervaloRefuerzoDias: number;
+  // RN-16: aplicar antes de este intervalo es adelantar la dosis y exige una justificación escrita.
+  intervaloMinimoDias: number;
 };
 
 export type AplicacionSanitaria = {
@@ -22,6 +24,8 @@ export type AplicacionSanitaria = {
   fechaAplicacion: number; // 00:00 del día
   fechaRefuerzo: number;
   aplicadaPor: string;
+  // RN-16: solo si se adelantó la dosis (B-016).
+  justificacionAdelanto?: string;
 };
 
 export type EstadoRefuerzo = 'Vigente' | 'Refuerzo próximo' | 'Vencida';

@@ -15,4 +15,5 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[CarnetSanitario (Móvil)]]
+- [[[turnoId] (Móvil)]]
 - [[avisos (Móvil)]]

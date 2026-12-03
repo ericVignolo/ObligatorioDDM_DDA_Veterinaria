@@ -11,6 +11,8 @@ generado: true
 
 Igual que DescribirJornada de Blazor: «Lunes: 09:00 a 14:00 (descanso 11:30 a 12:00)», de lunes a domingo.
 
+**Requisitos y decisiones:** RN-13
+
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
@@ -21,3 +23,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Veterinaria.Movil-app-profesionales-index (Móvil)]]
 - [[[id] (Móvil)]]
 - [[agendaService (Móvil)]]
+- [[consultaService (Móvil)]]

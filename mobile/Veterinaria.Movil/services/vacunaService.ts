@@ -1,3 +1,4 @@
+import { consultasDemo } from '../data/consultasDemo';
 import { AVISO_CATALOGO_DEMO, productosSanitarios } from '../data/productosSanitarios';
 import type { Animal } from '../types/Animal';
 import type { AplicacionSanitaria, EstadoRefuerzo, ItemCarnet } from '../types/Vacuna';
@@ -61,7 +62,7 @@ export function estadoDe(a: AplicacionSanitaria): EstadoRefuerzo {
 // Todas las aplicaciones de un animal del cliente, de la más reciente a la más antigua (RN-18).
 export function historialDe(animalId: number, clienteId: number): AplicacionSanitaria[] {
   if (!obtenerAnimal(animalId, clienteId)) return [];
-  return aplicaciones.filter((a) => a.animalId === animalId).sort((x, y) => y.fechaAplicacion - x.fechaAplicacion || y.id - x.id);
+  return aplicaciones.filter((a) => a.animalId === animalId && cuenta(a)).sort((x, y) => y.fechaAplicacion - x.fechaAplicacion || y.id - x.id);
 }
 
 // Carné: la última aplicación de cada producto con el estado de su refuerzo; primero lo más urgente.
@@ -103,4 +104,42 @@ export function cargarCarnetEjemplo(clienteId: number) {
     if (animal.nombre === 'Lucero' && animal.especie === 'Caballo') agregarDemo(animal.id, 0, 4, 361, 'Dra. Valentina Acosta');
     else if (animal.nombre === 'Majada del potrero norte' && animal.especie === 'Oveja') agregarDemo(animal.id, 0, 5, 200, 'Dra. Valentina Acosta');
   }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Veterinario (B-016, RF-VET-04), como Registrar y Quitar de VacunaService de Blazor. Las reglas de quién puede
+// registrar están en consultaService; acá solo se guarda. Sin inventario en la app: el lote es el vigente de la
+// demostración y los insumos se siguen registrando en el escritorio.
+
+// Cuenta para el carné si es anterior al sistema o si su consulta ya se firmó: un borrador, o una consulta
+// cancelada sin atención, no se muestra como vacuna aplicada.
+function cuenta(a: AplicacionSanitaria): boolean {
+  return a.consultaId === 0 || consultasDemo.some((c) => c.id === a.consultaId);
+}
+
+export const productos = () => productosSanitarios;
+export const aplica = (productoId: number, especie: string) => productosSanitarios.find((p) => p.id === productoId)?.especies.includes(especie) === true;
+
+// Lo que ya cuenta en el carné de un animal, para el personal (sin el control de dueño del Cliente).
+export const historialPersonal = (animalId: number) =>
+  aplicaciones.filter((a) => a.animalId === animalId && cuenta(a)).sort((x, y) => y.fechaAplicacion - x.fechaAplicacion || y.id - x.id);
+
+// RN-16: la última aplicación del mismo producto, si la nueva dosis llega antes del intervalo mínimo.
+export function dosisAdelantada(animalId: number, productoId: number): AplicacionSanitaria | undefined {
+  const producto = productosSanitarios.find((p) => p.id === productoId);
+  const anterior = historialPersonal(animalId).find((a) => a.productoId === productoId);
+  if (!producto || !anterior || producto.intervaloMinimoDias <= 0) return undefined;
+  return diasEntre(anterior.fechaAplicacion, Date.now()) < producto.intervaloMinimoDias ? anterior : undefined;
+}
+
+export function agregarAplicacion(animalId: number, consultaId: number, productoId: number, autor: string, justificacion: string): AplicacionSanitaria | undefined {
+  agregarDemo(animalId, consultaId, productoId, 0, autor);
+  const nueva = aplicaciones[aplicaciones.length - 1];
+  if (nueva && justificacion) nueva.justificacionAdelanto = justificacion;
+  return nueva;
+}
+
+export function quitarAplicacion(id: number): AplicacionSanitaria | undefined {
+  const i = aplicaciones.findIndex((a) => a.id === id);
+  return i < 0 ? undefined : aplicaciones.splice(i, 1)[0];
 }

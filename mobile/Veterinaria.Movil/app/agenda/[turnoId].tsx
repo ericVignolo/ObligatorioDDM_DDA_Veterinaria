@@ -17,6 +17,7 @@ import { obtenerParaVeterinario, serviciosAnteriores, simularLlegada, ultimoDelM
 import { mostrarFecha, obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
 import { llamar } from '../../services/clinicaService';
 import { estadoDe as estadoConsentimiento, requiere } from '../../services/consentimientoService';
+import { iniciar } from '../../services/consultaService';
 import { obtenerPorId as obtenerCuenta } from '../../services/cuentaService';
 import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
 import { obtenerPorId as obtenerProfesional } from '../../services/profesionalService';
@@ -24,7 +25,7 @@ import { diaCorto, diaLargo, hora, mismoDia } from '../../utils/fechas';
 
 // Detalle de un turno de la agenda del Veterinario (B-015, RF-VET-01): paciente, responsable, servicio, consentimiento
 // y acceso a la historia (paciente autorizado, P-RC-05). Solo ve sus propios turnos.
-// La consulta (borrador y firma) se registra en B-016; hasta entonces, en el escritorio.
+// «Iniciar atención» abre la consulta (B-016).
 export default function TurnoVeterinario() {
   const router = useRouter();
   const avisar = useAviso();
@@ -65,7 +66,18 @@ export default function TurnoVeterinario() {
       </View>
     ) : null;
 
-  const consultaEnB016 = () => avisar('La consulta (borrador y firma) llega a la app en B-016. Por ahora registrala en el escritorio.', 'info');
+  // B-016: crea la consulta (o retoma la que ya existe) y la abre.
+  const abrirConsulta = () => {
+    if (turno.estado === 'En espera') {
+      const r = iniciar(turno.id, usuario);
+      if (!r.exito) {
+        avisar(r.mensaje, 'error');
+        refrescar();
+        return;
+      }
+    }
+    router.push({ pathname: '/consulta/[turnoId]', params: { turnoId: String(turno.id) } });
+  };
 
   const llegadaDemo = () => {
     const r = simularLlegada(turno.id, profesionalId);
@@ -106,10 +118,10 @@ export default function TurnoVeterinario() {
                 </Text>
               </View>
             ) : null}
-            <Boton texto="Iniciar atención" icono="play-outline" deshabilitado={faltaConsentimiento} onPress={consultaEnB016} />
+            <Boton texto="Iniciar atención" icono="play-outline" deshabilitado={faltaConsentimiento} onPress={abrirConsulta} />
           </>
         ) : turno.estado === 'En curso' || turno.estado === 'Finalizado' ? (
-          <Boton texto={turno.estado === 'En curso' ? 'Continuar consulta' : 'Ver consulta'} icono="document-text-outline" variante="secundario" onPress={consultaEnB016} />
+          <Boton texto={turno.estado === 'En curso' ? 'Continuar consulta' : 'Ver consulta'} icono="document-text-outline" variante="secundario" onPress={abrirConsulta} />
         ) : null}
       </Tarjeta>
 

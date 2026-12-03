@@ -26,6 +26,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[[animalId] (Móvil)]]
+- [[[turnoId] (Móvil)]]
 - [[historia (Móvil)]]
 
 ## En las otras aplicaciones
