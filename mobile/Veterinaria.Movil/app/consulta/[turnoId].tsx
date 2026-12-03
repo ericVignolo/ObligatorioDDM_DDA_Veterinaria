@@ -329,7 +329,7 @@ export default function ConsultaVeterinario() {
             marcada={datos.confirmaAlergia}
             onCambio={(m) => setDatos({ ...datos, confirmaAlergia: m })}
           >
-            El tratamiento o las indicaciones incluyen {choques.join(', ')}, registrado como alergia. Lo indico igual (RN-17).
+            <Parrafo>El tratamiento o las indicaciones incluyen {choques.join(', ')}, registrado como alergia. Lo indico igual (RN-17).</Parrafo>
           </Casilla>
         ) : null}
         <Campo
