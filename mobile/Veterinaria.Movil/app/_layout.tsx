@@ -51,6 +51,8 @@ export default function RootLayout() {
           <Stack
             screenOptions={{
               headerStyle: { backgroundColor: color('superficie') },
+              // Sin la línea por defecto de React Navigation (en oscuro se veía blanca), como en las pestañas (diseño E).
+              headerShadowVisible: false,
               headerTintColor: color('primario'),
               headerTitleStyle: { fontFamily: fuentes.negrita, color: color('texto') },
               headerBackTitle: 'Volver',
