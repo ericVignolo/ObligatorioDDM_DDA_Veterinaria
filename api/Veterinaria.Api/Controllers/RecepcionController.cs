@@ -54,6 +54,15 @@ public class RecepcionController : ControllerBase
         return Ok(await _service.AgendaDelDiaAsync(dia, profesionalId, estado));
     }
 
+    // GET /api/v1/recepcion/animales/3/servicios-anteriores?prestacionId=2 → fecha, servicio y profesional de lo ya hecho
+    [HttpGet("animales/{animalId:int}/servicios-anteriores")]
+    [ProducesResponseType(typeof(ServiciosAnterioresDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ServiciosAnteriores(int animalId, [FromQuery] int? prestacionId)
+    {
+        return Problemas.Desde(await _service.ServiciosAnterioresAsync(animalId, prestacionId));
+    }
+
     // POST /api/v1/recepcion/turnos → turno o sobreturno en nombre del cliente
     [HttpPost("turnos")]
     [ProducesResponseType(typeof(TurnoReadDto), StatusCodes.Status201Created)]

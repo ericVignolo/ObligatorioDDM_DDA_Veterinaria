@@ -4,7 +4,7 @@ Fuente canónica: `docs/fuentes/Analisis_Clinica_Veterinaria.docx`, versión 1.0
 
 Complementos incorporados: `Implementacion_Politicas.txt` y decisiones funcionales sobre alertas y asistencia confirmadas el 2026-09-26. El detalle conductual del nuevo módulo se mantiene en `../analisis/ESPECIFICACION_ALERTAS_ASISTENCIA.md`.
 
-Esta matriz conserva los requerimientos recuperados del documento original. Las decisiones técnicas posteriores sobre Blazor, ASP.NET Core, React Native y Figma prevalecen cuando el documento recomienda un stack diferente.
+Esta matriz conserva los requerimientos recuperados del documento original. Las decisiones técnicas posteriores sobre Blazor, ASP.NET Core, React Native y la herramienta de diseño (OpenPencil desde DT-DIS-03; antes Figma) prevalecen cuando el documento recomienda un stack diferente.
 
 ## Requerimientos funcionales del visitante
 
@@ -55,7 +55,7 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 
 | ID | Requerimiento | Prioridad | Fase |
 |---|---|---|---|
-| RF-VET-01 | Consultar su agenda del día y de la semana, con el detalle de cada paciente antes de atenderlo. | Must | 3 |
+| RF-VET-01 | Consultar su agenda del día y de la semana, con el detalle de cada paciente antes de atenderlo. *(2026-12-03, Eric: el detalle incluye los servicios ya realizados al animal —fecha, servicio y profesional— y avisa si ya tuvo el mismo servicio. Son datos de agenda, no clínicos: no piden el motivo de P-RC-05.)* | Must | 3 |
 | RF-VET-02 | Registrar la consulta completa: motivo, anamnesis, examen físico, signos vitales, peso, diagnóstico y tratamiento. | Must | 3 |
 | RF-VET-03 | Adjuntar radiografías, ecografías, PDF de laboratorio externo y fotos de evolución a la ficha. | Must | 3 |
 | RF-VET-04 | Registrar la aplicación de vacunas y antiparasitarios indicando lote, laboratorio y fecha de refuerzo. | Must | 3 |
@@ -70,14 +70,14 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 | RF-VET-13 | Agregar una enmienda a un registro firmado. El texto original nunca se modifica ni se borra. | Must | 4 |
 | RF-VET-14 | Operar la aplicación móvil sin conexión durante visitas a domicilio y sincronizar al recuperar la red. | Could | 4 |
 | RF-VET-15 | Consultar sus propios indicadores: consultas realizadas, patologías frecuentes y tasa de ausencias. | Could | 4 |
-| RF-VET-16 | Recibir solicitudes de asistencia compatibles con las especies, cantidad de animales, competencias, equipamiento, disponibilidad o guardia y zona del profesional; aceptar o rechazar la asignación. | Must | 3 |
+| RF-VET-16 | Recibir solicitudes de asistencia compatibles con las especies, cantidad de animales, competencias, equipamiento, disponibilidad o guardia y zona del profesional; aceptar o rechazar la asignación. *(2026-12-03, Eric, B-017: en el móvil, la pestaña Avisos del Veterinario reúne cuatro avisos operativos: asistencia ofrecida —esencial, no se silencia—, paciente En espera en su agenda, consentimiento firmado para un turno suyo y consultas abiertas sin cerrar (P-RC-04). Los tres últimos se pueden silenciar como notificación del teléfono, pero siguen en la lista. Su perfil muestra la ficha en lectura —nombre, matrícula y vigencia (RN-13), especialidad, especies y jornada, que cambia el Administrador— y el estado de los permisos de notificaciones y ubicación, con la alternativa si se niegan (RN-57, RNF-DIS-05).)* | Must | 3 |
 | RF-VET-17 | Confirmar o modificar con motivo registrado la clasificación de gravedad, actualizar los estados del traslado y compartir su ubicación únicamente durante la asistencia asignada. | Must | 3 |
 
 ## Requerimientos funcionales del recepcionista
 
 | ID | Requerimiento | Prioridad | Fase |
 |---|---|---|---|
-| RF-REC-01 | Agendar, reprogramar y cancelar turnos en nombre de un cliente que llama o se presenta. | Must | 3 |
+| RF-REC-01 | Agendar, reprogramar y cancelar turnos en nombre de un cliente que llama o se presenta. *(2026-12-03, Eric: al dar o mirar un turno, Recepción ve los servicios ya realizados al animal —fecha, servicio y profesional, sin datos clínicos— y si ya tuvo el servicio elegido.)* | Must | 3 |
 | RF-REC-02 | Registrar la llegada del paciente y administrar la sala de espera con tiempos estimados. | Should | 3 |
 | RF-REC-03 | Dar de alta rápidamente un cliente y su mascota en el mostrador, con datos mínimos y completado posterior. | Must | 3 |
 | RF-REC-04 | Gestionar la lista de espera y asignar automáticamente los cupos liberados por cancelación. | Should | 4 |
@@ -210,7 +210,7 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 |---|---|
 | RNF-SEG-01 | Almacenar contraseñas con una función de derivación lenta y salt individual; nunca texto plano ni hash simple. |
 | RNF-SEG-02 | Cifrar toda comunicación con HTTPS y certificado válido, rechazando tráfico no cifrado. |
-| RNF-SEG-03 | Autenticación por token de expiración corta y token de refresco revocable por sesión. |
+| RNF-SEG-03 | Autenticación por token de expiración corta y token de refresco revocable por sesión. *(2026-12-03, Eric, B-018: en el móvil, la sesión del Veterinario se cierra si la app queda 15 minutos en segundo plano; ver PM-02 en `ESPECIFICACION_ACCESIBILIDAD.md`.)* |
 | RNF-SEG-04 | Segundo factor obligatorio para Administrador y opcional para los demás roles. |
 | RNF-SEG-05 | Verificar autorización en el servidor para cada petición. Ocultar botones no constituye control de acceso. |
 | RNF-SEG-06 | Evitar inyección SQL mediante ORM o consultas parametrizadas; nunca concatenar consultas. |
@@ -221,7 +221,7 @@ Esta matriz conserva los requerimientos recuperados del documento original. Las 
 | RNF-SEG-11 | No registrar datos sensibles en logs: contraseñas, tokens ni contenido clínico. |
 | RNF-SEG-12 | Leer credenciales y cadenas de conexión desde variables de entorno o un gestor de secretos. |
 | RNF-SEG-13 | Inventariar y revisar antes de su activación todo script, SDK o servicio externo, documentando proveedor, finalidad, datos transmitidos, permisos, mecanismo de desactivación e impacto en privacidad; nunca enviarle contenido clínico, credenciales ni tokens. |
-| RNF-SEG-14 | Restringir y auditar el acceso a ubicaciones precisas de clientes y profesionales; no incluir coordenadas en logs, analítica ni notificaciones visibles desde una pantalla bloqueada. |
+| RNF-SEG-14 | Restringir y auditar el acceso a ubicaciones precisas de clientes y profesionales; no incluir coordenadas en logs, analítica ni notificaciones visibles desde una pantalla bloqueada. *(2026-12-03, Eric, B-018: las notificaciones en la pantalla bloqueada muestran solo el tipo, sin nombre del animal, datos clínicos ni dirección; ver PM-03.)* |
 
 ## Requerimientos no funcionales de concurrencia
 

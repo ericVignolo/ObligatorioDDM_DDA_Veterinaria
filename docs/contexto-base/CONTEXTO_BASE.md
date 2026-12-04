@@ -11,7 +11,7 @@ Construir un sistema de gestión veterinaria con dos clientes que comparten una 
 - Una interfaz principal para computadora desarrollada con Blazor/C#.
 - Una aplicación móvil desarrollada con React Native.
 - Una API ASP.NET Core en C# como autoridad del sistema.
-- Diseño previo de la experiencia móvil en Figma.
+- Diseño previo de la experiencia móvil en OpenPencil (antes Figma; DT-DIS-03).
 
 El flujo general mencionado en los planes es:
 
@@ -43,13 +43,24 @@ El flujo general mencionado en los planes es:
 - **DT-ORG-09 — Rama `desarrollo` integrada (Eric, 2026-11-11):** reemplaza las ramas encadenadas de DT-ORG-02. `desktop` se renombra `desarrollo` y es la única rama de trabajo: ahí conviven escritorio (`desktop/`), API (`api/`) y móvil (`mobile/`), cada uno en su carpeta y ejecutable por separado. No se crean `desktop-mobile` ni `desktop-mobile-api`. Se mantiene: una rama corta por sesión con un PR contra `desarrollo` (DT-ORG-06), `main` solo para versiones estables y la regla de quién prueba y mezcla (DT-ORG-05). Para versionar cada aplicación por separado se usan etiquetas (`desktop-vX.Y`, `api-vX.Y`, `mobile-vX.Y`). Las secciones A, B y C siguen siendo el orden de trabajo y de aprobación, pero ya no son ramas. Motivo: las tres aplicaciones comparten documentación, cerebro y contrato de la API; con ramas separadas cada cambio del contrato había que copiarlo a mano entre ramas.
 - **DT-ALC-01 — Sin venta de productos ni comercio electrónico (Eric, 2026-11-11, decisión de alcance):** el sistema no vende productos al público ni tiene tienda, carrito o envíos. El inventario es **solo de material de trabajo** de la clínica (vacunas, antiparasitarios, jeringas, gasas, guantes y demás insumos): se compra, se controla y se consume en la atención. El comercio electrónico se podría agregar en una versión con más tiempo, pero se consideró innecesario para un sistema de gestión veterinaria y se prioriza terminar lo que usan profesionales y clientes. Consecuencias: RN-29 y RN-30 dejan de mencionar la venta (`MATRIZ_REQUISITOS.md`), A-023 cobra solo prestaciones y no hay movimiento de stock «Venta». No había RNF propios de la venta que eliminar. El cobro de prestaciones (y la decisión pendiente sobre pago en línea con Mercado Pago, RF-CLI-12) no cambia con esta decisión.
 - **DT-ALC-02 — Cobro solo presencial, sin pasarela de pago (Eric, 2026-11-16, decisión de alcance):** con el tiempo que queda hasta la entrega (DT-ORG-07) no se integra Mercado Pago ni ninguna pasarela. El cliente paga **en Recepción** (efectivo, débito, crédito o transferencia) y Recepción registra el cobro y emite el comprobante interno (RF-REC-05). Reemplaza el «pagar en línea o en Recepción» y el acuerdo pendiente con el profesor de `DECISIONES_ERIC_2026-10-31.md`. RF-CLI-12 queda reducido a **consultar** cargos, saldo y comprobantes; no incluye abonar en línea. Un cobro puede ser parcial; solo el Administrador anula un comprobante, con nota de crédito y motivo (RN-34). Detalle en `../analisis/ESPECIFICACION_COBRO.md`.
+- **DT-DIS-01 — Sistema de diseño: Opción A (Eric, 2026-11-23; decisión que estaba delegada en Diego):** VITALIA usa la **Opción A** de `design/vitalia/` en escritorio y móvil. La Opción B queda descartada. Impacto: la app móvil ya la tiene activa (`OPCION_ACTIVA = 'a'` en `mobile/Veterinaria.Movil/tema/paleta.js`); A-032 aplica los tokens, componentes y fuentes de la Opción A a Blazor. Mientras tanto, Blazor sigue con Bootstrap.
+- **DT-DIS-02 — Diseño definitivo: «diseño E» (Eric, 2026-12-03; reemplaza a DT-DIS-01):** VITALIA usa en escritorio y móvil la **paleta de la Opción C** («bosque y arena», con el modo oscuro afinado el 2026-12-03) y los **componentes de la mezcla E**: botones de A (secundario neutro arena, terciario solo texto), espacio y tarjetas de C (margen 24 px, separación 20 px, relleno 20 px), títulos de sección con punto de color y acciones de tarjeta en fila. La fuente es el código de la app móvil (`tema/paleta.js`, `components/`) y la bitácora `docs/sesiones/2026-12-03_movil-diseno-e.md`. Impacto: se cierra B-003; A-032 aplica el diseño E a Blazor en lugar de la Opción A; B-002 se cierra con capturas de la app y pantallas en Figma de los recorridos principales. La Opción A queda guardada (`OPCION_ACTIVA = 'a'`).
+- **DT-DIS-03 — Herramienta de diseño: OpenPencil, no Figma (Eric, 2026-12-03; reemplaza a RT-06):** el diseño de VITALIA se prepara en OpenPencil (`design/vitalia/`, CLI `op`) y se documenta con capturas de la app real (`design/vitalia/capturas/`, generadas con `mobile/Veterinaria.Movil/scripts/capturarPantallas.mjs`). Figma nunca se usó en el proyecto. Impacto: se cierra B-002 con las capturas; `Diseño.md` conserva la dirección visual, pero sus secciones sobre el archivo de Figma quedan sin efecto. Si el docente exige Figma, se reabre.
+- **D-CAT-05 — Profesionales de los servicios solo por coordinación (Eric, 2026-11-23; decisión que estaba delegada en Diego):** «Revisión de ovinos y bovinos» la atiende el Dr. Martín Silveira (grandes animales) y «Rehabilitación equina» la Dra. Valentina Acosta (equinos). Impacto: aplicado en los datos de demostración de Blazor (`ProfesionalService`) y de la app móvil (`data/profesionales.ts`). **Falta en la API:** la semilla `ProfesionalPrestacion` de `AppDbContext` necesita las filas (Silveira–4 y Acosta–5) con una migración nueva, que corresponde a la rama de la API.
 - **DT-BD-01 — Decisión técnica (Eric, 2026-10-09):** **MySQL** es el motor de la base de datos. Solo la API se conecta a ella.
 - **DT-BD-02 — Versión, proveedor y concurrencia (Diego, 2026-10-29; cierra P-RC-08):**
     - MySQL 8.4 LTS con **EF Core 10** y el proveedor de Oracle **`MySql.EntityFrameworkCore` 10.0.7** (`UseMySQL`), el mismo que usa el profesor (**Diego, 2026-11-10**). Reemplaza a Pomelo 9 + EF Core 9, que quedó sin soporte el 2026-11-10. Se descartaron `Microting.EntityFrameworkCore.MySql` (lo mantiene un grupo chico) y seguir con Pomelo (sin soporte).
     - La base se crea con migraciones (`Add-Migration` / `Update-Database`) y semilla `HasData`, como en el curso. Las fechas sin hora se guardan con columna `DATE` y las horas como `TIME` (`TimeSpan`), para no depender de cómo trate el proveedor a `DateOnly`/`TimeOnly`.
     - **Esquema completo (Diego, 2026-11-19):** 51 tablas en dos migraciones, `Inicial` (identidad, animales, catálogo y agenda) y `ModulosClinicos` (consulta, vacunas, inventario, cobro, internación, asistencia y comunicaciones). El personal es una `Cuenta` con rol, no una tabla aparte. Restricciones en la base: `CHECK` de stock no negativo (RN-26) y de pago positivo, índices únicos de cargo por consulta (RN-32) y de comprobantes y notas de crédito (RN-34). Detalle en `api/README.md`.
     - **Migración `Sesiones` (Diego, 2026-11-19):** tabla `SesionesRefresco` (52 en total) y bloqueo por intentos en `Cuentas`.
-- **DT-SEG-01 — Autenticación de la API (Diego, 2026-11-19):** token de acceso JWT de 15 minutos y token de refresco de 7 días, rotativo y revocable por sesión (RNF-SEG-03), con el paquete `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.0 (instalación autorizada por Diego). El mismo ingreso sirve para clientes y personal, y los roles viajan en el token. Bloqueo progresivo por cuenta y límite de pedidos por origen (RNF-SEG-09). Mientras no haya servidor de correo, los códigos no se envían y en Development vuelven en la respuesta; el código nunca se guarda en claro (D-REG-02). El segundo factor del Administrador (RNF-SEG-04) queda pendiente por decisión de Diego, para cerrar primero el ingreso.
+- **DT-SEG-01 — Autenticación de la API (Diego, 2026-11-19):** token de acceso JWT de 15 minutos y token de refresco de 7 días, rotativo y revocable por sesión (RNF-SEG-03), con el paquete `Microsoft.AspNetCore.Authentication.JwtBearer` 10.0.0 (instalación autorizada por Diego). El mismo ingreso sirve para clientes y personal, y los roles viajan en el token. Bloqueo progresivo por cuenta y límite de pedidos por origen (RNF-SEG-09). Mientras no haya servidor de correo, los códigos no se envían y en Development vuelven en la respuesta; el código nunca se guarda en claro (D-REG-02). El segundo factor del Administrador (RNF-SEG-04) se resolvió en DT-SEG-02.
+- **DT-SEG-02 — Verificación en dos pasos (Diego, 2026-11-22):**
+    - **Mecanismo:** app autenticadora (TOTP, RFC 6238), hecho con lo que trae .NET y sin paquetes. El secreto se guarda cifrado con la protección de datos de ASP.NET Core y un código ya usado no vale otra vez.
+    - **Quién:** es opcional para todos los roles y obligatoria para el Administrador. Sin los dos pasos activos, el Administrador solo usa su cuenta y la activación (`Seguridad:ExigirSegundoFactorAdministrador`).
+    - **Otras decisiones de la misma sesión:**
+        - correo real por SMTP con `System.Net.Mail`, activo solo si se configura la sección `Correo`;
+        - tareas automáticas con un `BackgroundService`;
+        - avisos en tiempo real con SignalR (`/hubs/avisos`), con solo ids y estados.
     - MySQL no tiene restricciones de exclusión de intervalos. RN-01, RN-02 y RN-07 se garantizan así: en una transacción breve, la API bloquea con `SELECT … FOR UPDATE` la fila del profesional, la del animal y la de cada recurso del turno, siempre en ese orden y por identificador ascendente para evitar interbloqueos; después verifica que no haya turnos activos con `inicio < finNuevo AND fin > inicioNuevo` e inserta. Índices compuestos `(profesional_id, inicio, fin)`, `(animal_id, inicio, fin)` y `(recurso_id, inicio, fin)` en la tabla de asignaciones. Se descartan los turnos en bloques fijos con índice único porque las duraciones son variables (RN-03).
     - Aislamiento READ COMMITTED. Bloquear la fila «padre» (profesional, animal, recurso) en vez de un rango de turnos evita depender de los gap locks, que READ COMMITTED no usa.
     - Ante interbloqueo (error 1213) o espera de bloqueo agotada (1205), hasta 3 reintentos con espera de 50, 100 y 200 ms; después, error comprensible y horarios actualizados (RNF-CON-02, RNF-CON-06).
@@ -64,7 +75,7 @@ El flujo general mencionado en los planes es:
 | RT-03 | Blazor no accederá directamente a la base de datos; consumirá la API. |
 | RT-04 | La aplicación móvil será desarrollada con React Native. |
 | RT-05 | React Native consumirá la misma API utilizada por Blazor. |
-| RT-06 | El diseño de la aplicación móvil se realizará previamente en Figma. |
+| RT-06 | ~~El diseño de la aplicación móvil se realizará previamente en Figma.~~ Reemplazado por DT-DIS-03 (2026-12-03): el diseño se prepara en OpenPencil. |
 | RT-07 | Las interfaces deberán ser responsivas y contemplar, como mínimo, móvil y computadora según corresponda. |
 | RT-08 | Las reglas críticas se implementarán en backend/API y, cuando corresponda, con restricciones o transacciones de base de datos; nunca dependerán únicamente de Blazor o React Native. |
 | RT-09 | El contrato de la API deberá estar documentado y versionado para que ambos clientes evolucionen sin duplicar lógica. |
@@ -83,7 +94,7 @@ Principios derivados:
 
 - Ocultar una función en la interfaz no constituye seguridad; la autorización se verifica en el servidor.
 - Ambos clientes pueden avanzar en paralelo cuando los endpoints y DTO de un módulo estén estables.
-- Figma es una herramienta de diseño, no una pieza de ejecución del sistema.
+- OpenPencil (antes Figma) es una herramienta de diseño, no una pieza de ejecución del sistema.
 - Las tecnologías acordadas no deben mezclarse con las reglas de negocio: cada decisión debe clasificarse correctamente.
 
 ## 4. Arquitectura objetivo
@@ -93,7 +104,7 @@ Blazor/C# ───────┐
                  ├── REST/HTTPS ── API ASP.NET Core ── Dominio/Servicios ── Datos ── BD
 React Native ────┘
       ▲
-      └── diseño en Figma
+      └── diseño en OpenPencil (DT-DIS-03)
 ```
 
 Estructura .NET (DT-API-01, 2026-11-10):
@@ -310,7 +321,7 @@ Esta lista es solo un resumen. La redacción verificable completa está en `MATR
 La secuencia de ramas del 2026-10-20 sustituye el orden de implementación de los planes A/B anteriores, sin cambiar la arquitectura final:
 
 1. **Sección A — escritorio:** primero Blazor con inicio, catálogo de servicios, información pública y, después, identidad/perfiles y los recorridos de Cliente, Recepción, Veterinario y Administración. Los adaptadores usan datos sintéticos; no prueban persistencia ni reglas de servidor.
-2. **Sección B — móvil:** diseñar en Figma y construir React Native con experiencias Cliente/Veterinario sobre las decisiones y contratos funcionales documentados. Hasta C, cualquier respuesta de datos permanece demostrativa.
+2. **Sección B — móvil:** diseñar en OpenPencil (DT-DIS-03) y construir React Native con experiencias Cliente/Veterinario sobre las decisiones y contratos funcionales documentados. Hasta C, cualquier respuesta de datos permanece demostrativa.
 3. **Sección C — API e integración:** implementar la API ASP.NET Core, capas de dominio/aplicación/infraestructura/contratos, persistencia MySQL, autenticación/autorización, reglas críticas y conexión de ambos clientes a la misma API.
 
 Cada recorrido se programa cuando cerró su puerta H0 (DT-ORG-03). El inventario completo de tareas está en `../analisis/PLAN_TAREAS_PROYECTO.md`; H0–H5 sigue siendo la planificación funcional de `../analisis/ALCANCE_ENTREGA.md`. La decisión visual inicial móvil de `Diseño.md` se aplica después de validar mapa, flujos, estados, pseudocódigo y requisitos.

@@ -47,6 +47,22 @@ public class TurnoRepository : ITurnoRepository
             .FirstOrDefaultAsync(a => a.Id == animalId && a.Activo && a.Responsables.Any(r => r.CuentaId == clienteId && r.Hasta == null));
     }
 
+    public async Task<Animal?> ObtenerAnimalAsync(int animalId)
+    {
+        return await _context.Animales.AsNoTracking().FirstOrDefaultAsync(a => a.Id == animalId && a.Activo);
+    }
+
+    public async Task<List<Turno>> ObtenerFinalizadosDeAnimalAsync(int animalId)
+    {
+        return await _context.Turnos
+            .Include(t => t.Prestacion)
+            .Include(t => t.Profesional)
+            .AsNoTracking()
+            .Where(t => t.AnimalId == animalId && t.Estado == "Finalizado")
+            .OrderByDescending(t => t.Inicio)
+            .ToListAsync();
+    }
+
     public async Task<List<Turno>> ObtenerTurnosAsync(int profesionalId, int animalId, DateTime desde, DateTime hasta)
     {
         return await _context.Turnos

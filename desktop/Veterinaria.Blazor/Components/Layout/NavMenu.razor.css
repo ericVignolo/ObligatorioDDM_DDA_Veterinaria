@@ -17,11 +17,14 @@
 
 .top-row {
     min-height: 3.5rem;
-    background-color: rgba(0,0,0,0.4);
+    background-color: rgba(0,0,0,0.18);
 }
 
 .navbar-brand {
-    font-size: 1.1rem;
+    font-size: 1.25rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    color: var(--v-sobre-barra);
 }
 
 .bi {
@@ -60,10 +63,11 @@
     }
 
     .nav-item ::deep .nav-link {
-        color: #d7d7d7;
+        color: var(--v-sobre-barra);
         background: none;
         border: none;
-        border-radius: 4px;
+        border-radius: var(--v-radio-boton);
+        font-weight: 600;
         height: 3rem;
         display: flex;
         align-items: center;
@@ -72,13 +76,14 @@
     }
 
 .nav-item ::deep a.active {
-    background-color: rgba(255,255,255,0.37);
-    color: white;
+    background-color: rgba(248,244,232,0.2);
+    color: #FFFFFF;
+    box-shadow: inset 4px 0 0 var(--v-acento-suave);
 }
 
 .nav-item ::deep .nav-link:hover {
-    background-color: rgba(255,255,255,0.1);
-    color: white;
+    background-color: rgba(248,244,232,0.1);
+    color: #FFFFFF;
 }
 
 .nav-scrollable {

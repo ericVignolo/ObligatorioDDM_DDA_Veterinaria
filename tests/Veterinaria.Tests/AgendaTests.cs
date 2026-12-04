@@ -193,4 +193,58 @@ public class AgendaTests
 
         Assert.Equal((0, 0), f.Agenda.Ocupacion(Ferreira, ausencia));
     }
+
+    // ---------- Servicios anteriores (RF-VET-01 y RF-REC-01, precisión del 2026-12-03) ----------
+
+    // Reserva y marca como Finalizado (lo que pasa al firmar la consulta).
+    private static Turno Hecho(Fabrica f, int clienteId, int animalId, int prestacionId, DateTime inicio)
+    {
+        Assert.True(f.Agenda.Reservar(clienteId, animalId, prestacionId, Ferreira, inicio, out var turno).Exito);
+        turno!.Estado = "Finalizado";
+        return turno;
+    }
+
+    [Fact]
+    public void Servicios_anteriores_solo_finalizados_del_animal_del_mas_reciente_al_mas_antiguo()
+    {
+        var f = new Fabrica();
+        var dia = f.DiaQueAtiende(Ferreira);
+        var cliente = f.ClienteVerificado();
+        var animal = f.AnimalDe(cliente.Id);
+        var otro = f.AnimalDe(cliente.Id, nombre: "Otro");
+        var vacuna = Hecho(f, cliente.Id, animal.Id, Vacunacion, Fabrica.A(dia, 9));
+        var consulta = Hecho(f, cliente.Id, animal.Id, Consulta, Fabrica.A(dia, 10));
+        Assert.True(f.Agenda.Reservar(cliente.Id, animal.Id, Consulta, Ferreira, Fabrica.A(dia, 12), out _).Exito); // Confirmado
+        Hecho(f, cliente.Id, otro.Id, Vacunacion, Fabrica.A(dia, 13));
+
+        var servicios = f.Agenda.ServiciosAnteriores(animal.Id);
+
+        Assert.Equal(new[] { consulta.Id, vacuna.Id }, servicios.Select(t => t.Id));
+    }
+
+    [Fact]
+    public void Ultimo_del_mismo_servicio_no_cuenta_el_turno_que_se_mira()
+    {
+        var f = new Fabrica();
+        var dia = f.DiaQueAtiende(Ferreira);
+        var cliente = f.ClienteVerificado();
+        var animal = f.AnimalDe(cliente.Id);
+        var primera = Hecho(f, cliente.Id, animal.Id, Vacunacion, Fabrica.A(dia, 9));
+        var segunda = Hecho(f, cliente.Id, animal.Id, Vacunacion, Fabrica.A(dia, 10));
+
+        Assert.Equal(segunda.Id, f.Agenda.UltimoDelMismoServicio(animal.Id, Vacunacion)!.Id);
+        Assert.Equal(primera.Id, f.Agenda.UltimoDelMismoServicio(animal.Id, Vacunacion, excluirTurnoId: segunda.Id)!.Id);
+        Assert.Null(f.Agenda.UltimoDelMismoServicio(animal.Id, Consulta));
+    }
+
+    [Fact]
+    public void La_demo_avisa_que_Mishi_ya_tuvo_vacunacion()
+    {
+        var f = new Fabrica();
+
+        var ultima = f.Agenda.UltimoDelMismoServicio(animalId: 2, prestacionId: Vacunacion);
+
+        Assert.NotNull(ultima);
+        Assert.Equal(DateTime.Today.AddDays(-330), ultima!.Inicio.Date);
+    }
 }

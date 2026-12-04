@@ -32,6 +32,15 @@ public class VeterinarioController : ControllerBase
         return Problemas.Desde(await _turnos.AgendaDelVeterinarioAsync(User.CuentaId(), fecha ?? DateOnly.FromDateTime(DateTime.Now)));
     }
 
+    // GET /api/v1/veterinario/animales/3/servicios-anteriores?prestacionId=2 → fecha, servicio y profesional de lo ya hecho
+    [HttpGet("animales/{animalId:int}/servicios-anteriores")]
+    [ProducesResponseType(typeof(ServiciosAnterioresDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> ServiciosAnteriores(int animalId, [FromQuery] int? prestacionId)
+    {
+        return Problemas.Desde(await _turnos.ServiciosAnterioresAsync(animalId, prestacionId));
+    }
+
     // POST /api/v1/veterinario/turnos/5/consulta → inicia (En espera → En curso) o retoma la consulta del turno
     [HttpPost("turnos/{turnoId:int}/consulta")]
     [ProducesResponseType(typeof(ConsultaReadDto), StatusCodes.Status201Created)]

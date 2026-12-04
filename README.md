@@ -11,9 +11,9 @@ Sistema integral para **VITALIA**, una clínica veterinaria **ficticia** que ati
 | Parte | Tecnología | Estado |
 |---|---|---|
 | Escritorio | **Blazor Web App** · **C#** · **.NET 10** · interactividad Server · Bootstrap | ✅ Sección A terminada (A-001 a A-031), con datos de demostración. Falta el diseño visual |
-| API | **ASP.NET Core** (.NET 10) · EF Core 10 · `MySql.EntityFrameworkCore` 10.0.7 · JWT | 🟡 Cerca del 90 %: 8 módulos y unos 100 endpoints |
-| Base de datos | **MySQL 8.4 LTS** | ✅ 52 tablas, 3 migraciones y semilla de demostración |
-| Móvil | **React Native** · **Expo SDK 58** · TypeScript · Expo Router · NativeWind 4 | 🟡 Sección B en curso |
+| API | **ASP.NET Core** (.NET 10) · EF Core 10 · `MySql.EntityFrameworkCore` 10.0.7 · JWT | ✅ Completa (22/11): 21 controladores y unos 150 endpoints. Incluye los PR #52 a #56 (derechos del titular, tareas automáticas, correo SMTP, SignalR y segundo factor) |
+| Base de datos | **MySQL 8.4 LTS** | ✅ 52 tablas y semilla de demostración. 4 migraciones; la última (`SegundoFactor`) requiere `Update-Database` |
+| Móvil | **React Native** · **Expo SDK 58** · TypeScript · Expo Router · NativeWind 4 | ✅ Sección B terminada (B-001, B-004 a B-020), con datos de demostración en memoria |
 
 Reglas de arquitectura: una sola API; Blazor y React Native la consumen y **ningún cliente accede a la base de datos**. Detalle en los [principios vigentes](docs/contexto-base/CONTEXTO_BASE.md#31-principios-vigentes). Entrega: **domingo 13/12/2026**.
 
@@ -22,10 +22,10 @@ Reglas de arquitectura: una sola API; Blazor y React Native la consumen y **ning
 | Sección | Qué incluye | Estado |
 |---|---|---|
 | **A — Escritorio** | Visitante, Cliente, Recepción, Veterinario y Administrador: catálogo, registro e ingreso, animales, turnos, consulta e historia clínica, vacunas y carnet, inventario FEFO, cobro presencial, internación, consentimiento, asistencia a domicilio, administración, comunicaciones y accesibilidad. Ver [`desktop/README.md`](desktop/README.md) | ✅ Funcional (falta el CSS de diseño) |
-| **Base de datos + API** | Catálogo, profesionales, clínica, cuentas y sesiones, animales, turnos con bloqueo de agenda, consulta con firma atómica, carnet, inventario, consentimiento, cobro, administración, internación, comunicaciones y asistencia. 950 métodos de prueba y CI. Ver [`api/README.md`](api/README.md) | 🟡 Falta: 2FA del Administrador, correo real, tareas programadas, tiempo real, derechos del titular y borrado de cuentas sin verificar |
-| **B — Móvil** | Proyecto Expo con la paleta de VITALIA (claro y oscuro) y el primer recorrido del Visitante (inicio, servicios, detalle). Ver [`mobile/README.md`](mobile/README.md) | 🟡 En curso |
-| **C — Integración** | Conectar Blazor y la app móvil a la API | ⏳ Pendiente |
-| **Diseño** | Opciones A y B en [`design/vitalia/`](design/vitalia/README.md) | ⏳ Falta elegir una |
+| **Base de datos + API** | Catálogo, profesionales, clínica, cuentas y sesiones, animales, turnos con bloqueo de agenda, consulta con firma atómica, carnet, inventario, consentimiento, cobro, administración, internación, comunicaciones y asistencia. Más de 970 métodos de prueba y CI. Ver [`api/README.md`](api/README.md) | ✅ Completa. Derechos del titular, tareas automáticas, correo por SMTP, avisos en tiempo real con SignalR y verificación en dos pasos (TOTP) del Administrador. Falta cargar la cuenta de correo (`Correo` en `appsettings.Development.json`) |
+| **B — Móvil** | Visitante, Cliente y Veterinario: catálogo, registro e ingreso, animales, reserva y turnos, historia y carné, internación, consentimiento y preferencias, asistencia a domicilio con seguimiento; agenda, consulta con firma y enmiendas, vacunas, asistencias, avisos y perfil del Veterinario; accesibilidad y privacidad en el teléfono. Recorridos de demostración en [`RECORRIDOS_MOVILES_DEMO.md`](docs/analisis/RECORRIDOS_MOVILES_DEMO.md). Ver [`mobile/README.md`](mobile/README.md) | ✅ Terminada con datos de demostración ([revisión B-020](docs/analisis/REVISION_SECCION_B.md)). B-002 y B-003 cerradas (diseño E, DT-DIS-02 y DT-DIS-03) |
+| **C — Integración** | Conectar Blazor y la app móvil a la API y la base. **Diego** conecta la API y la base; **Eric** completa lo que falta de móvil y escritorio. Pendientes para Diego en [`PENDIENTES_DIEGO_INTEGRACION.md`](docs/analisis/PENDIENTES_DIEGO_INTEGRACION.md) | ⏳ Pendiente |
+| **Diseño** | Sistema en [`design/vitalia/`](design/vitalia/README.md). La app móvil usa la paleta de la Opción C con la mezcla de componentes «diseño E» ([bitácora](docs/sesiones/2026-12-03_movil-diseno-e.md)) | ✅ Definitivo (DT-DIS-02) y aplicado en Blazor (A-032). Se diseña en OpenPencil (DT-DIS-03; Figma descartado). Capturas en [`design/vitalia/capturas/`](design/vitalia/capturas/README.md) |
 
 Avance completo en el [plan de tareas](docs/analisis/PLAN_TAREAS_PROYECTO.md) y en las [bitácoras de trabajo](docs/sesiones/).
 
@@ -61,7 +61,7 @@ npm install
 npx expo start
 ```
 
-Escanear el QR con Expo Go. Detalle en [`mobile/README.md`](mobile/README.md).
+Escanear el QR con Expo Go. Las cuentas de prueba están en la pantalla Ingresar (Ana, Cliente; Dra. Ferreira, Veterinario) y «Reiniciar la demostración» vuelve los datos al inicio. Revisión de accesibilidad y privacidad: `npm run revisar`. Detalle en [`mobile/README.md`](mobile/README.md).
 
 ## Estructura
 
@@ -81,6 +81,7 @@ Escanear el QR con Expo Go. Detalle en [`mobile/README.md`](mobile/README.md).
 - [Matriz de requisitos](docs/contexto-base/MATRIZ_REQUISITOS.md): fuente canónica de RF, RN y RNF.
 - [Tablero de decisiones](docs/analisis/DECISIONES_PARA_DESARROLLO.md) y [decisiones del 31/10](docs/analisis/DECISIONES_ERIC_2026-10-31.md).
 - [Alcance por hitos](docs/analisis/ALCANCE_ENTREGA.md) y [plan B de alcance](docs/analisis/PLAN_B_ALCANCE.md).
+- [Revisión de la sección B](docs/analisis/REVISION_SECCION_B.md) y [pendientes para la integración](docs/analisis/PENDIENTES_DIEGO_INTEGRACION.md).
 - [Bitácoras de trabajo](docs/sesiones/): qué se hizo y qué falta en cada sesión.
 
 ## Forma de trabajo

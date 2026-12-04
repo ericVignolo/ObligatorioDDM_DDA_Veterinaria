@@ -52,6 +52,45 @@ public class AgendaService
         _turnos = new();
         CargarTurnosDemo(DateOnly.FromDateTime(DateTime.Today));
         CargarTurnosDemo(DateOnly.FromDateTime(DateTime.Today.AddDays(1)));
+        // Al final, para no cambiar los números de los turnos de hoy y mañana.
+        CargarServiciosAnterioresDemo();
+    }
+
+    // Servicios ya realizados de los animales de demostración (precisión del 2026-12-03), para que la agenda avise
+    // «ya tuvo este servicio»: Mishi tiene hoy vacunación y se vacunó hace 330 días.
+    private void CargarServiciosAnterioresDemo()
+    {
+        // (profesional, cliente, animal, servicio, días atrás)
+        var demo = new[]
+        {
+            (1, 100, 2, 2, 330),  // Ferreira: Mishi, vacunación
+            (1, 100, 1, 2, 60),   // Ferreira: Toby, vacunación (la consulta firmada de hace 60 días)
+            (3, 101, 4, 1, 30)    // Acosta: Canela, consulta (la claudicación de hace 30 días)
+        };
+
+        foreach (var (profesionalId, clienteId, animalId, prestacionId, dias) in demo)
+        {
+            var prestacion = _prestaciones.ObtenerPorId(prestacionId);
+            if (prestacion is null)
+            {
+                continue;
+            }
+
+            var inicio = DateTime.Today.AddDays(-dias).AddHours(10);
+            _ultimoId++;
+            _turnos.Add(new Turno
+            {
+                Id = _ultimoId,
+                ClienteId = clienteId,
+                AnimalId = animalId,
+                PrestacionId = prestacionId,
+                ProfesionalId = profesionalId,
+                Inicio = inicio,
+                Fin = inicio.AddMinutes(prestacion.DuracionMinutos),
+                Estado = "Finalizado",
+                FechaCreacion = inicio.AddDays(-7)
+            });
+        }
     }
 
     // Turnos de los clientes de demostración (Ana = 100, Pedro = 101) para hoy y mañana,
@@ -476,6 +515,23 @@ public class AgendaService
     public Turno? ObtenerPorId(int turnoId)
     {
         return _turnos.FirstOrDefault(t => t.Id == turnoId);
+    }
+
+    // Servicios ya realizados de un animal, para el Veterinario y Recepción (RF-VET-01 y RF-REC-01, precisión del 2026-12-03):
+    // solo turnos Finalizados, del más reciente al más antiguo. Son datos de agenda, no clínicos: no piden motivo (P-RC-05).
+    // En la sección C: GET /api/v1/recepcion|veterinario/animales/{id}/servicios-anteriores.
+    public List<Turno> ServiciosAnteriores(int animalId)
+    {
+        return _turnos
+            .Where(t => t.AnimalId == animalId && t.Estado == "Finalizado")
+            .OrderByDescending(t => t.Inicio)
+            .ToList();
+    }
+
+    // La última vez que al animal se le hizo ese servicio, sin contar el turno que se está mirando. Null si nunca.
+    public Turno? UltimoDelMismoServicio(int animalId, int prestacionId, int excluirTurnoId = 0)
+    {
+        return ServiciosAnteriores(animalId).FirstOrDefault(t => t.PrestacionId == prestacionId && t.Id != excluirTurnoId);
     }
 
     // Recepción: Confirmado → En espera, el mismo día del turno.

@@ -57,7 +57,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[Urgencias]] · `/urgencias`
 - [[Verificar]] · `/verificar`
 
-### Componentes (22)
+### Componentes (24)
 - [[AnimalCard]]
 - [[AnimalForm]]
 - [[Atajo]]
@@ -67,6 +67,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[EstadoConsentimiento]]
 - [[EstadoRefuerzo]]
 - [[EstadoTurno]]
+- [[FotoAnimal]]
 - [[MainLayout]]
 - [[MisComunicaciones]]
 - [[MisDerechos]]
@@ -79,9 +80,10 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[RegistroClinico]]
 - [[RequierePersonal]]
 - [[RequiereSesion]]
+- [[ServiciosAnteriores]]
 - [[TurnoMostrador]]
 
-### Servicios (25)
+### Servicios (26)
 - [[AdministracionService]]
 - [[AgendaService]]
 - [[AnimalService]]
@@ -92,6 +94,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ClinicaService]]
 - [[CobroService]]
 - [[ComunicacionesService]]
+- [[ConjuntoDemoService]]
 - [[ConsentimientoService]]
 - [[ConsultaService]]
 - [[CuentaService]]
@@ -186,7 +189,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 
 ## Api — [[Carpeta api]]
 
-### Servicios (43)
+### Servicios (48)
 - [[AdministracionService (API)]]
 - [[AnimalService (API)]]
 - [[AsistenciaService (API)]]
@@ -198,6 +201,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ConsentimientoService (API)]]
 - [[ConsultaService (API)]]
 - [[CuentaService (API)]]
+- [[DerechosService (API)]]
 - [[EnvioCorreo (API)]]
 - [[IAdministracionService (API)]]
 - [[IAnimalService (API)]]
@@ -209,6 +213,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[IConsentimientoService (API)]]
 - [[IConsultaService (API)]]
 - [[ICuentaService (API)]]
+- [[IDerechosService (API)]]
 - [[IInternacionService (API)]]
 - [[IInventarioService (API)]]
 - [[IPrestacionService (API)]]
@@ -218,6 +223,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ITurnoService (API)]]
 - [[InternacionService (API)]]
 - [[InventarioService (API)]]
+- [[Notificador (API)]]
 - [[Opciones (API)]]
 - [[PrestacionService (API)]]
 - [[ProfesionalService (API)]]
@@ -225,8 +231,10 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ReglasClinicas (API)]]
 - [[ReglasStock (API)]]
 - [[Resultado (API)]]
+- [[SegundoFactor (API)]]
 - [[Seguridad (API)]]
 - [[SesionService (API)]]
+- [[TareasProgramadas (API)]]
 - [[TokenService (API)]]
 - [[TurnoService (API)]]
 - [[ValidacionDatos (API)]]
@@ -249,7 +257,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[SesionRefresco (API)]]
 - [[Turno (API)]]
 
-### Controladores (22)
+### Controladores (24)
 - [[AdminSaludController (API)]] · `api/v1/admin`
 - [[AdministracionController (API)]] · `api/v1/admin`
 - [[AnimalesController (API)]] · `api/v1/animales`
@@ -258,6 +266,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[CobrosController (API)]] · `api/v1/cobros`
 - [[ComunicacionesController (API)]] · `api/v1/comunicaciones`
 - [[CuentasController (API)]] · `api/v1/cuentas`
+- [[DerechosController (API)]] · `api/v1/privacidad`
 - [[EspeciesController (API)]] · `api/v1/especies`
 - [[InternacionesController (API)]] · `api/v1/internaciones`
 - [[InventarioController (API)]] · `api/v1/admin/inventario`
@@ -266,6 +275,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ProfesionalesController (API)]] · `api/v1/profesionales`
 - [[RecepcionController (API)]] · `api/v1/recepcion`
 - [[SaludController (API)]] · `api/v1`
+- [[SegundoFactorController (API)]] · `api/v1/cuentas/yo/segundo-factor`
 - [[ServiciosController (API)]] · `api/v1/servicios`
 - [[SesionesController (API)]] · `api/v1/sesiones`
 - [[StockVeterinarioController (API)]] · `api/v1/veterinario`
@@ -273,7 +283,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[UsuarioActual (API)]]
 - [[VeterinarioController (API)]] · `api/v1/veterinario`
 
-### Repositorios (26)
+### Repositorios (28)
 - [[AdministracionRepository (API)]]
 - [[AnimalRepository (API)]]
 - [[AsistenciaRepository (API)]]
@@ -282,6 +292,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ComunicacionRepository (API)]]
 - [[ConsultaRepository (API)]]
 - [[CuentaRepository (API)]]
+- [[DerechosRepository (API)]]
 - [[IAdministracionRepository (API)]]
 - [[IAnimalRepository (API)]]
 - [[IAsistenciaRepository (API)]]
@@ -290,6 +301,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[IComunicacionRepository (API)]]
 - [[IConsultaRepository (API)]]
 - [[ICuentaRepository (API)]]
+- [[IDerechosRepository (API)]]
 - [[IInternacionRepository (API)]]
 - [[IPrestacionRepository (API)]]
 - [[IProfesionalRepository (API)]]
@@ -301,7 +313,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[SaludRepository (API)]]
 - [[TurnoRepository (API)]]
 
-### DTOs (14)
+### DTOs (15)
 - [[AdminDtos (API)]]
 - [[AnimalDtos (API)]]
 - [[AsistenciaDtos (API)]]
@@ -310,6 +322,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ComunicacionDtos (API)]]
 - [[ConsultaDtos (API)]]
 - [[CuentaDtos (API)]]
+- [[DerechosDtos (API)]]
 - [[InternacionDtos (API)]]
 - [[PaginaDto (API)]]
 - [[ProfesionalReadDto (API)]]
@@ -324,4 +337,128 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 
 ## Mobile — [[Carpeta mobile]]
 
-Todavía sin código.
+### Pantallas (30)
+- [[Veterinaria.Movil-app-(tabs)-_layout (Móvil)]]
+- [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
+- [[Veterinaria.Movil-app-_layout (Móvil)]]
+- [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]
+- [[Veterinaria.Movil-app-asistencia-index (Móvil)]]
+- [[Veterinaria.Movil-app-profesionales-index (Móvil)]]
+- [[[adjuntoId] (Móvil)]]
+- [[[animalId] (Móvil)]]
+- [[[codigo] (Móvil)]]
+- [[[id] (Móvil)]]
+- [[[turnoId] (Móvil)]]
+- [[agenda (Móvil)]]
+- [[animales (Móvil)]]
+- [[asistencias (Móvil)]]
+- [[avisos (Móvil)]]
+- [[editar (Móvil)]]
+- [[historia (Móvil)]]
+- [[ingresar (Móvil)]]
+- [[mi-cuenta (Móvil)]]
+- [[nueva (Móvil)]]
+- [[nuevo (Móvil)]]
+- [[perfil (Móvil)]]
+- [[preferencias (Móvil)]]
+- [[recuperar (Móvil)]]
+- [[registro (Móvil)]]
+- [[reservar (Móvil)]]
+- [[servicios (Móvil)]]
+- [[turnos (Móvil)]]
+- [[urgencias (Móvil)]]
+- [[verificar (Móvil)]]
+
+### Componentes (35)
+- [[AvisosVeterinario (Móvil)]]
+- [[Boton (Móvil)]]
+- [[Campo (Móvil)]]
+- [[CarnetSanitario (Móvil)]]
+- [[Casilla (Móvil)]]
+- [[CierrePorInactividad (Móvil)]]
+- [[ErrorPantalla (Móvil)]]
+- [[Esqueleto (Móvil)]]
+- [[EstadoConsentimiento (Móvil)]]
+- [[EstadoRefuerzo (Móvil)]]
+- [[EstadoTurno (Móvil)]]
+- [[Fila (Móvil)]]
+- [[FilaAcciones (Móvil)]]
+- [[FormularioAnimal (Móvil)]]
+- [[FotoAnimal (Móvil)]]
+- [[Icono (Móvil)]]
+- [[InformarEmpeoramiento (Móvil)]]
+- [[Insignia (Móvil)]]
+- [[LlamarGuardia (Móvil)]]
+- [[MapaDemo (Móvil)]]
+- [[NivelAsistencia (Móvil)]]
+- [[Opcion (Móvil)]]
+- [[Pantalla (Móvil)]]
+- [[PasosReserva (Móvil)]]
+- [[PerfilVeterinario (Móvil)]]
+- [[Proximamente (Móvil)]]
+- [[RegistroClinico (Móvil)]]
+- [[SeguimientoInternacion (Móvil)]]
+- [[Selector (Móvil)]]
+- [[SelectorFoto (Móvil)]]
+- [[Tarjeta (Móvil)]]
+- [[TarjetaPrestacion (Móvil)]]
+- [[Textos (Móvil)]]
+- [[UbicacionGps (Móvil)]]
+- [[Vacio (Móvil)]]
+
+### Servicios (19)
+- [[agendaService (Móvil)]]
+- [[animalService (Móvil)]]
+- [[asistenciaService (Móvil)]]
+- [[avisoVeterinarioService (Móvil)]]
+- [[clinicaService (Móvil)]]
+- [[comunicacionesService (Móvil)]]
+- [[consentimientoService (Móvil)]]
+- [[consultaService (Móvil)]]
+- [[cuentaService (Móvil)]]
+- [[demoService (Móvil)]]
+- [[historiaService (Móvil)]]
+- [[intencionService (Móvil)]]
+- [[internacionService (Móvil)]]
+- [[legalService (Móvil)]]
+- [[notificacionService (Móvil)]]
+- [[prestacionService (Móvil)]]
+- [[profesionalService (Móvil)]]
+- [[sesionService (Móvil)]]
+- [[vacunaService (Móvil)]]
+
+### Modelos (14)
+- [[Animal (Móvil)]]
+- [[Asistencia (Móvil)]]
+- [[Clinica (Móvil)]]
+- [[Comunicacion (Móvil)]]
+- [[Consentimiento (Móvil)]]
+- [[Consulta (Móvil)]]
+- [[Cuenta (Móvil)]]
+- [[DocumentoLegal (Móvil)]]
+- [[Internacion (Móvil)]]
+- [[Prestacion (Móvil)]]
+- [[Profesional (Móvil)]]
+- [[Turno (Móvil)]]
+- [[Usuario (Móvil)]]
+- [[Vacuna (Móvil)]]
+
+### Otros (18)
+- [[AvisoContext (Móvil)]]
+- [[SesionContext (Móvil)]]
+- [[Veterinaria.Movil-tema-index (Móvil)]]
+- [[animalesDemo (Móvil)]]
+- [[clinica (Móvil)]]
+- [[consentimientoDemo (Móvil)]]
+- [[consultasDemo (Móvil)]]
+- [[cuentasDemo (Móvil)]]
+- [[fechas (Móvil)]]
+- [[internacionesDemo (Móvil)]]
+- [[legales (Móvil)]]
+- [[paleta (Móvil)]]
+- [[prestaciones (Móvil)]]
+- [[productosSanitarios (Móvil)]]
+- [[profesionales (Móvil)]]
+- [[revisarAccesibilidad (Móvil)]]
+- [[sha256 (Móvil)]]
+- [[validacion (Móvil)]]

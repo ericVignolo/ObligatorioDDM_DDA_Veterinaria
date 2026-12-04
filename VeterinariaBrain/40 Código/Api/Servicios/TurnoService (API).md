@@ -13,7 +13,7 @@ Agenda y turnos. Reglas y mensajes iguales a AgendaService de Blazor (P-RC-02, R
 
 **Tareas:** A-016
 
-**Requisitos y decisiones:** CU-CLI-02, RF-CLI-04, RF-REC-02, RN-01, RN-06, RN-08, RN-09, RN-35
+**Requisitos y decisiones:** CU-CLI-02, RF-CLI-04, RF-REC-02, RN-01, RN-06, RN-08, RN-09, RN-35, RN-40
 
 Parte de [[Mapa Código]] · [[Carpeta api]]
 

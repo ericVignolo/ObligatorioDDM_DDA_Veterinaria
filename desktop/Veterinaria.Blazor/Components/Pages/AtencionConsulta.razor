@@ -20,7 +20,11 @@
     }
     else
     {
-        <h1>Consulta de @animal.Nombre</h1>
+        @* La foto ayuda a confirmar que es el paciente correcto (RF-CLI-01). *@
+        <div class="d-flex align-items-center gap-3 mb-2">
+            <FotoAnimal Foto="@animal.Foto" Nombre="@animal.Nombre" />
+            <h1 class="mb-0">Consulta de @animal.Nombre</h1>
+        </div>
         <p class="text-muted">
             @EspecieYRaza
             · responsable: @NombreResponsable
@@ -47,6 +51,9 @@
                 }
                 <p class="small mb-1"><strong>Informados por el responsable:</strong> @Mostrar(animal.Antecedentes)</p>
                 <p class="small"><strong>Señas:</strong> @Mostrar(animal.SenasParticulares)</p>
+                <h3 class="h6">Servicios anteriores</h3>
+                <ServiciosAnteriores AnimalId="animal.Id" PrestacionId="turno.PrestacionId" TurnoId="turno.Id" />
+                <h3 class="h6">Consultas firmadas</h3>
                 @if (historia.Count == 0)
                 {
                     <p class="small text-muted">Sin consultas firmadas anteriores.</p>

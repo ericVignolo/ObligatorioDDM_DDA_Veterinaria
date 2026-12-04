@@ -103,3 +103,26 @@ public class AnimalResumenDto
     public string Nombre { get; set; } = "";
     public string Especie { get; set; } = "";
 }
+
+// Servicios ya realizados de un animal, para el Veterinario y Recepción (RF-VET-01 y RF-REC-01, precisión del 2026-12-03).
+// Solo datos de agenda (fecha, servicio y profesional): nada clínico, por eso no pide el motivo de P-RC-05.
+public class ServicioAnteriorDto
+{
+    public int TurnoId { get; set; }
+    public DateTime Fecha { get; set; }
+    public int PrestacionId { get; set; }
+    public string Prestacion { get; set; } = "";
+    public string Profesional { get; set; } = "";
+}
+
+public class ServiciosAnterioresDto
+{
+    public int AnimalId { get; set; }
+    public string Animal { get; set; } = "";
+
+    // Del más reciente al más antiguo, hasta TurnoService.MaximoServiciosAnteriores.
+    public List<ServicioAnteriorDto> Servicios { get; set; } = new();
+
+    // Si se pidió con prestacionId: la última vez que se le hizo ese mismo servicio (null si nunca).
+    public ServicioAnteriorDto? UltimoDelMismoServicio { get; set; }
+}

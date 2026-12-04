@@ -389,6 +389,41 @@ public class TurnoService : ITurnoService
         return Resultado<TurnoReadDto>.Ok(ADto(turno, await ReglasAsync(), Ahora));
     }
 
+    // ===================== Recepción y Veterinario =====================
+
+    // Cuántos servicios anteriores se devuelven como máximo.
+    public const int MaximoServiciosAnteriores = 20;
+
+    // Solo datos de agenda: no lee la historia clínica, así que no registra lectura ni pide motivo (P-RC-05, RN-40).
+    public async Task<Resultado<ServiciosAnterioresDto>> ServiciosAnterioresAsync(int animalId, int? prestacionId)
+    {
+        var animal = await _repository.ObtenerAnimalAsync(animalId);
+        if (animal == null)
+        {
+            return Resultado<ServiciosAnterioresDto>.Error(404, "ANIMAL_NO_ENCONTRADO", "Animal no encontrado", "No existe un animal activo con ese número.");
+        }
+
+        var todos = (await _repository.ObtenerFinalizadosDeAnimalAsync(animalId))
+            .Select(t => new ServicioAnteriorDto
+            {
+                TurnoId = t.Id,
+                Fecha = t.Inicio,
+                PrestacionId = t.PrestacionId,
+                Prestacion = t.Prestacion?.Nombre ?? "",
+                Profesional = t.Profesional?.Nombre ?? ""
+            })
+            .ToList();
+
+        // La lista se corta en el máximo, pero «la última vez» se busca en todos.
+        return Resultado<ServiciosAnterioresDto>.Ok(new ServiciosAnterioresDto
+        {
+            AnimalId = animal.Id,
+            Animal = animal.Nombre,
+            Servicios = todos.Take(MaximoServiciosAnteriores).ToList(),
+            UltimoDelMismoServicio = prestacionId == null ? null : todos.FirstOrDefault(s => s.PrestacionId == prestacionId)
+        });
+    }
+
     // ===================== Veterinario =====================
 
     public async Task<Resultado<List<TurnoReadDto>>> AgendaDelVeterinarioAsync(int cuentaId, DateOnly fecha)

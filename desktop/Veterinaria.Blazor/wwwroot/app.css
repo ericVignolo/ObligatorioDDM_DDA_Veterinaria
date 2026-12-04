@@ -1,19 +1,283 @@
-html, body {
-    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+/* ---------- Diseño E de VITALIA (A-032, DT-DIS-02): paleta de la Opción C con los componentes del diseño E ----------
+   Los mismos valores que la app móvil (mobile/Veterinaria.Movil/tema/paleta.js, opción «c», tema claro).
+   Se aplican sobre Bootstrap para que las páginas no cambien su marcado. */
+
+@font-face { font-family: 'Nunito'; font-weight: 400; font-display: swap; src: url('fonts/nunito-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-weight: 600; font-display: swap; src: url('fonts/nunito-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Nunito'; font-weight: 800; font-display: swap; src: url('fonts/nunito-latin-800-normal.woff2') format('woff2'); }
+
+:root {
+    --v-primario: #3E5A3F;
+    --v-primario-hover: #2F4631;
+    --v-primario-suave: #DCE6D6;
+    --v-sobre-primario: #F8F4E8;
+    --v-acento: #7E5F2A;
+    --v-acento-suave: #F1E6CC;
+    --v-exito: #187048;
+    --v-exito-suave: #E3F4EA;
+    --v-aviso: #8A5A00;
+    --v-aviso-suave: #FFF1D6;
+    --v-peligro: #B42318;
+    --v-peligro-suave: #FDE8E6;
+    --v-info: #1D5FA8;
+    --v-info-suave: #E5EFFB;
+    --v-fondo: #E9E3CF;
+    --v-superficie: #FDFBF5;
+    --v-superficie-2: #DDD5BD;
+    --v-texto: #1A241C;
+    --v-texto-suave: #4A5A4B;
+    --v-borde: #968B6E;
+    --v-foco: #7E5F2A;
+    --v-boton-secundario: #DDD5BD;
+    --v-barra: #2F4631;
+    --v-sobre-barra: #F8F4E8;
+    --v-secundario-hover: #CFC5A9;
+    --v-secundario-activo: #C4B99A;
+    --v-fila-alterna: #F5F1E6;
+    --v-texto-info: #134174;
+    --v-texto-aviso: #5C3C00;
+    --v-texto-peligro: #7A1810;
+    --v-texto-exito: #0F4A30;
+    --v-radio-tarjeta: 16px;
+    --v-radio-boton: 12px;
+
+    --bs-body-font-family: 'Nunito', 'Segoe UI', Arial, sans-serif;
+    --bs-body-bg: var(--v-fondo);
+    --bs-body-color: var(--v-texto);
+    --bs-emphasis-color: var(--v-texto);
+    --bs-secondary-color: var(--v-texto-suave);
+    --bs-border-color: var(--v-borde);
+    --bs-border-radius: var(--v-radio-boton);
+    --bs-border-radius-lg: var(--v-radio-tarjeta);
+    --bs-link-color: var(--v-primario);
+    --bs-link-color-rgb: 62, 90, 63;
+    --bs-link-hover-color: var(--v-primario-hover);
+    --bs-link-hover-color-rgb: 47, 70, 49;
+    --bs-primary: var(--v-primario);
+    --bs-primary-rgb: 62, 90, 63;
+    --bs-success-rgb: 24, 112, 72;
+    --bs-danger-rgb: 180, 35, 24;
+    --bs-warning-rgb: 138, 90, 0;
+    --bs-info-rgb: 29, 95, 168;
+    --bs-secondary-rgb: 74, 90, 75;
+    --bs-light-rgb: 221, 213, 189;
+    --bs-secondary-bg: var(--v-superficie-2);
+    --bs-tertiary-bg: var(--v-superficie-2);
+
+    /* Colores de énfasis y fondos sutiles de Bootstrap (text-*-emphasis, bg-*-subtle, border-*-subtle), con la paleta. */
+    --bs-primary-text-emphasis: var(--v-primario-hover);
+    --bs-success-text-emphasis: var(--v-texto-exito);
+    --bs-danger-text-emphasis: var(--v-texto-peligro);
+    --bs-warning-text-emphasis: var(--v-texto-aviso);
+    --bs-info-text-emphasis: var(--v-texto-info);
+    --bs-secondary-text-emphasis: var(--v-texto-suave);
+    --bs-primary-bg-subtle: var(--v-primario-suave);
+    --bs-success-bg-subtle: var(--v-exito-suave);
+    --bs-danger-bg-subtle: var(--v-peligro-suave);
+    --bs-warning-bg-subtle: var(--v-aviso-suave);
+    --bs-info-bg-subtle: var(--v-info-suave);
+    --bs-secondary-bg-subtle: var(--v-superficie-2);
+    --bs-primary-border-subtle: var(--v-primario);
+    --bs-success-border-subtle: var(--v-exito);
+    --bs-danger-border-subtle: var(--v-peligro);
+    --bs-warning-border-subtle: var(--v-aviso);
+    --bs-info-border-subtle: var(--v-info);
 }
+
+html, body {
+    font-family: var(--bs-body-font-family);
+    background-color: var(--v-fondo);
+    color: var(--v-texto);
+}
+
+h1, h2, h3, h4, h5, h6, .h1, .h2, .h3, .h4, .h5, .h6 {
+    font-weight: 800;
+    color: var(--v-texto);
+}
+
+/* Títulos de sección con punto de color (diseño E). No se aplica dentro de tarjetas, avisos ni ventanas. */
+.content h2:not(.card h2, .alert h2, .modal h2, .list-group h2, .card-title) {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 2rem;
+}
+
+    .content h2:not(.card h2, .alert h2, .modal h2, .list-group h2, .card-title)::before {
+        content: "";
+        width: 0.55rem;
+        height: 0.55rem;
+        border-radius: 50%;
+        background: var(--v-primario);
+        flex-shrink: 0;
+    }
 
 a, .btn-link {
-    color: #006bb7;
+    color: var(--v-primario);
 }
 
+/* Botones: principal verde bosque; secundario neutro arena; terciario solo texto (btn-link). */
+.btn {
+    border-radius: var(--v-radio-boton);
+    font-weight: 600;
+    padding: 0.5rem 1.1rem;
+}
+
+    .btn.btn-sm {
+        border-radius: 10px;
+        padding: 0.3rem 0.8rem;
+    }
+
 .btn-primary {
-    color: #fff;
-    background-color: #1b6ec2;
-    border-color: #1861ac;
+    --bs-btn-color: var(--v-sobre-primario);
+    --bs-btn-bg: var(--v-primario);
+    --bs-btn-border-color: var(--v-primario);
+    --bs-btn-hover-color: var(--v-sobre-primario);
+    --bs-btn-hover-bg: var(--v-primario-hover);
+    --bs-btn-hover-border-color: var(--v-primario-hover);
+    --bs-btn-active-color: var(--v-sobre-primario);
+    --bs-btn-active-bg: var(--v-primario-hover);
+    --bs-btn-active-border-color: var(--v-primario-hover);
+    --bs-btn-disabled-color: var(--v-sobre-primario);
+    --bs-btn-disabled-bg: var(--v-primario);
+    --bs-btn-disabled-border-color: var(--v-primario);
+}
+
+.btn-secondary, .btn-outline-secondary, .btn-light {
+    --bs-btn-color: var(--v-texto);
+    --bs-btn-bg: var(--v-boton-secundario);
+    --bs-btn-border-color: var(--v-boton-secundario);
+    --bs-btn-hover-color: var(--v-texto);
+    --bs-btn-hover-bg: var(--v-secundario-hover);
+    --bs-btn-hover-border-color: var(--v-secundario-hover);
+    --bs-btn-active-color: var(--v-texto);
+    --bs-btn-active-bg: var(--v-secundario-activo);
+    --bs-btn-active-border-color: var(--v-secundario-activo);
+    --bs-btn-disabled-color: var(--v-texto-suave);
+    --bs-btn-disabled-bg: var(--v-boton-secundario);
+    --bs-btn-disabled-border-color: var(--v-boton-secundario);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--v-primario);
+    --bs-btn-border-color: var(--v-primario);
+    --bs-btn-hover-color: var(--v-sobre-primario);
+    --bs-btn-hover-bg: var(--v-primario);
+    --bs-btn-hover-border-color: var(--v-primario);
+    --bs-btn-active-color: var(--v-sobre-primario);
+    --bs-btn-active-bg: var(--v-primario-hover);
+    --bs-btn-active-border-color: var(--v-primario-hover);
+}
+
+.btn-success {
+    --bs-btn-bg: var(--v-exito);
+    --bs-btn-border-color: var(--v-exito);
+    --bs-btn-hover-bg: #125A39;
+    --bs-btn-hover-border-color: #125A39;
+}
+
+.btn-danger {
+    --bs-btn-bg: var(--v-peligro);
+    --bs-btn-border-color: var(--v-peligro);
+    --bs-btn-hover-bg: #921C13;
+    --bs-btn-hover-border-color: #921C13;
+}
+
+.btn-outline-danger {
+    --bs-btn-color: var(--v-peligro);
+    --bs-btn-border-color: var(--v-peligro);
+    --bs-btn-hover-bg: var(--v-peligro);
+    --bs-btn-hover-border-color: var(--v-peligro);
+}
+
+.btn-link {
+    --bs-btn-color: var(--v-primario);
+    --bs-btn-hover-color: var(--v-primario-hover);
+    text-decoration: none;
+}
+
+    .btn-link:hover {
+        text-decoration: underline;
+    }
+
+/* Tarjetas: superficie clara, borde arena y relleno de 20 px. */
+.card {
+    --bs-card-bg: var(--v-superficie);
+    --bs-card-border-color: var(--v-borde);
+    --bs-card-border-radius: var(--v-radio-tarjeta);
+    --bs-card-inner-border-radius: calc(var(--v-radio-tarjeta) - 1px);
+    --bs-card-spacer-y: 1.25rem;
+    --bs-card-spacer-x: 1.25rem;
+    --bs-card-cap-bg: var(--v-superficie-2);
+}
+
+.list-group {
+    --bs-list-group-bg: var(--v-superficie);
+    --bs-list-group-border-color: var(--v-borde);
+    --bs-list-group-border-radius: var(--v-radio-tarjeta);
+    --bs-list-group-active-bg: var(--v-primario);
+    --bs-list-group-active-border-color: var(--v-primario);
+    --bs-list-group-action-hover-bg: var(--v-primario-suave);
+}
+
+.table {
+    --bs-table-bg: var(--v-superficie);
+    --bs-table-color: var(--v-texto);
+    --bs-table-border-color: var(--v-superficie-2);
+    --bs-table-striped-bg: var(--v-fila-alterna);
+    --bs-table-hover-bg: var(--v-primario-suave);
+}
+
+.table-responsive {
+    border-radius: var(--v-radio-boton);
+}
+
+/* Campos. */
+.form-control, .form-select {
+    background-color: var(--v-superficie);
+    border-color: var(--v-borde);
+    border-radius: var(--v-radio-boton);
+    color: var(--v-texto);
+}
+
+    .form-control:focus, .form-select:focus {
+        border-color: var(--v-primario);
+        border-width: 2px;
+    }
+
+.form-label {
+    font-weight: 600;
+}
+
+.form-check-input:checked {
+    background-color: var(--v-primario);
+    border-color: var(--v-primario);
+}
+
+/* Avisos con fondo suave y texto oscuro del mismo tono (contraste AA). */
+.alert {
+    border-radius: var(--v-radio-boton);
+    border: 0;
+}
+
+.alert-info { --bs-alert-bg: var(--v-info-suave); --bs-alert-color: var(--v-texto-info); --bs-alert-link-color: var(--v-texto-info); }
+.alert-warning { --bs-alert-bg: var(--v-aviso-suave); --bs-alert-color: var(--v-texto-aviso); --bs-alert-link-color: var(--v-texto-aviso); }
+.alert-danger { --bs-alert-bg: var(--v-peligro-suave); --bs-alert-color: var(--v-texto-peligro); --bs-alert-link-color: var(--v-texto-peligro); }
+.alert-success { --bs-alert-bg: var(--v-exito-suave); --bs-alert-color: var(--v-texto-exito); --bs-alert-link-color: var(--v-texto-exito); }
+.alert-secondary, .alert-light { --bs-alert-bg: var(--v-superficie-2); --bs-alert-color: var(--v-texto); --bs-alert-link-color: var(--v-texto); }
+
+.badge {
+    border-radius: 999px;
+    font-weight: 600;
+    padding: 0.35em 0.75em;
+}
+
+.bg-light {
+    background-color: var(--v-superficie-2) !important;
 }
 
 .btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
-  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+    box-shadow: 0 0 0 0.1rem var(--v-superficie), 0 0 0 0.25rem var(--v-foco);
 }
 
 .content {
@@ -25,15 +289,15 @@ h1:focus {
 }
 
 .valid.modified:not([type=checkbox]) {
-    outline: 1px solid #26b050;
+    outline: 1px solid var(--v-exito);
 }
 
 .invalid {
-    outline: 1px solid #e50000;
+    outline: 1px solid var(--v-peligro);
 }
 
 .validation-message {
-    color: #e50000;
+    color: var(--v-peligro);
 }
 
 .blazor-error-boundary {
@@ -68,11 +332,11 @@ h1:focus {
     top: -4rem;
     z-index: 2000;
     padding: 0.6rem 1rem;
-    background: #fff;
-    color: #003b73;
+    background: var(--v-superficie);
+    color: var(--v-primario);
     font-weight: 600;
-    border: 2px solid #003b73;
-    border-radius: 0.25rem;
+    border: 2px solid var(--v-primario);
+    border-radius: var(--v-radio-boton);
 }
 
     .skip-link:focus {
@@ -81,7 +345,7 @@ h1:focus {
 
 /* Foco siempre visible, con contraste suficiente sobre fondo claro y oscuro (WCAG 2.4.7). */
 :focus-visible {
-    outline: 3px solid #0b57d0;
+    outline: 3px solid var(--v-foco);
     outline-offset: 2px;
 }
 
@@ -94,9 +358,9 @@ main:focus {
     outline: none;
 }
 
-/* El texto de apoyo conserva contraste AA (4,5:1) sobre blanco. */
+/* El texto de apoyo conserva contraste AA (4,5:1) sobre la superficie y el fondo arena. */
 .text-muted, .small.text-muted {
-    color: #595f66 !important;
+    color: var(--v-texto-suave) !important;
 }
 
 /* Los campos con error no dependen solo del color: el mensaje de validación acompaña al campo. */
@@ -155,19 +419,157 @@ main:focus {
 
 /* A-030: marca de simulación visible en todas las pantallas. */
 .demo-banner {
-    background: #fff3cd;
-    color: #4d3b00;
-    border-bottom: 1px solid #e0c97a;
+    background: var(--v-aviso-suave);
+    color: var(--v-texto-aviso);
+    border-bottom: 1px solid var(--v-aviso-suave);
     font-size: 0.875rem;
     padding-top: 0.35rem;
     padding-bottom: 0.35rem;
 }
 
 .demo-banner a {
-    color: #4d3b00;
+    color: var(--v-texto-aviso);
     font-weight: 600;
 }
 
 @media print {
     .demo-banner { display: none; }
+}
+
+/* Foto del animal (RF-CLI-01): miniatura redonda en listas y encabezados, cuadrada en la ficha y el formulario. */
+.foto-animal {
+    object-fit: cover;
+    flex-shrink: 0;
+    background-color: var(--v-primario-suave);
+}
+
+.foto-animal-chica {
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+}
+
+.foto-animal-grande {
+    width: 200px;
+    height: 200px;
+    border-radius: 12px;
+}
+
+.foto-animal-vacia {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.75rem;
+}
+
+.foto-animal-grande.foto-animal-vacia {
+    font-size: 3.5rem;
+}
+
+/* Diseño E: acciones contiguas con aire entre sí (fuera de los grupos de botones). */
+.btn + .btn:not(.btn-group > .btn, .input-group > .btn) {
+    margin-left: 0.5rem;
+}
+
+/* Barras de progreso (ocupación de agenda, stock) en el verde de la marca. */
+.progress, .progress-stacked {
+    --bs-progress-bg: var(--v-superficie-2);
+    --bs-progress-bar-bg: var(--v-primario);
+    --bs-progress-border-radius: 999px;
+}
+
+/* Cajas con borde dentro del contenido: misma superficie y radio que las tarjetas. */
+.content .border.rounded, .content .border.rounded-3 {
+    background-color: var(--v-superficie);
+    border-color: var(--v-borde) !important;
+    border-radius: var(--v-radio-tarjeta) !important;
+}
+
+/* El título que abre una caja no lleva el margen superior de sección. */
+.content h2:first-child {
+    margin-top: 0;
+}
+
+
+/* ---------- Tema oscuro (A-032): sigue al sistema operativo, como «Sistema» en el móvil ----------
+   Valores oscuros de la Opción C de paleta.js (afinados por Eric el 2026-12-03). Capas: fondo < superficie < superficie-2. */
+@media (prefers-color-scheme: dark) {
+    :root {
+        color-scheme: dark;
+        --v-primario: #A9CBAA;
+        --v-primario-hover: #C2DCC3;
+        --v-primario-suave: #2F4434;
+        --v-sobre-primario: #0B0F0D;
+        --v-acento: #C0A068;
+        --v-acento-suave: #332A19;
+        --v-exito: #8FC9A0;
+        --v-exito-suave: #153325;
+        --v-aviso: #F5C467;
+        --v-aviso-suave: #3A2C0E;
+        --v-peligro: #FF8A80;
+        --v-peligro-suave: #3C1815;
+        --v-info: #7DB6F2;
+        --v-info-suave: #14283F;
+        --v-fondo: #0F1511;
+        --v-superficie: #1E2720;
+        --v-superficie-2: #2C3A30;
+        --v-texto: #ECE6D3;
+        --v-texto-suave: #A2B9A8;
+        --v-borde: #4A5E4F;
+        --v-foco: #D9C7A3;
+        --v-boton-secundario: #304034;
+        --v-barra: #17201A;
+        --v-sobre-barra: #ECE6D3;
+        --v-secundario-hover: #3A4D3F;
+        --v-secundario-activo: #44594A;
+        --v-fila-alterna: #232E26;
+        --v-texto-info: #7DB6F2;
+        --v-texto-aviso: #F5C467;
+        --v-texto-peligro: #FF8A80;
+        --v-texto-exito: #8FC9A0;
+
+        --bs-link-color-rgb: 169, 203, 170;
+        --bs-link-hover-color-rgb: 194, 220, 195;
+        --bs-primary-rgb: 169, 203, 170;
+        --bs-success-rgb: 143, 201, 160;
+        --bs-danger-rgb: 255, 138, 128;
+        --bs-warning-rgb: 245, 196, 103;
+        --bs-info-rgb: 125, 182, 242;
+        --bs-secondary-rgb: 162, 185, 168;
+        --bs-light-rgb: 44, 58, 48;
+
+        /* Colores de énfasis y fondos sutiles de Bootstrap (text-*-emphasis, bg-*-subtle, border-*-subtle), con la paleta. */
+        --bs-primary-text-emphasis: var(--v-primario);
+        --bs-success-text-emphasis: var(--v-texto-exito);
+        --bs-danger-text-emphasis: var(--v-texto-peligro);
+        --bs-warning-text-emphasis: var(--v-texto-aviso);
+        --bs-info-text-emphasis: var(--v-texto-info);
+        --bs-secondary-text-emphasis: var(--v-texto-suave);
+        --bs-primary-bg-subtle: var(--v-primario-suave);
+        --bs-success-bg-subtle: var(--v-exito-suave);
+        --bs-danger-bg-subtle: var(--v-peligro-suave);
+        --bs-warning-bg-subtle: var(--v-aviso-suave);
+        --bs-info-bg-subtle: var(--v-info-suave);
+        --bs-secondary-bg-subtle: var(--v-superficie-2);
+        --bs-primary-border-subtle: var(--v-primario);
+        --bs-success-border-subtle: var(--v-exito);
+        --bs-danger-border-subtle: var(--v-peligro);
+        --bs-warning-border-subtle: var(--v-aviso);
+        --bs-info-border-subtle: var(--v-info);
+    }
+
+    /* En oscuro los colores de estado son claros: el texto de insignias y botones va casi negro. */
+    .badge { --bs-badge-color: #0B0F0D; }
+    .btn-success, .btn-danger { --bs-btn-color: #0B0F0D; --bs-btn-hover-color: #0B0F0D; --bs-btn-active-color: #0B0F0D; }
+    .btn-success { --bs-btn-hover-bg: #A6D6B4; --bs-btn-hover-border-color: #A6D6B4; }
+    .btn-danger { --bs-btn-hover-bg: #FFA49C; --bs-btn-hover-border-color: #FFA49C; }
+
+    /* Flecha de los desplegables visible sobre la superficie oscura. */
+    .form-select {
+        --bs-form-select-bg-img: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ECE6D3' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    }
+
+    .btn-close { filter: invert(1) grayscale(1) brightness(1.6); }
+
+    .skip-link { background: var(--v-superficie); }
 }

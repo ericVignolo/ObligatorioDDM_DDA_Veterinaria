@@ -12,7 +12,7 @@ Antes de planificar, diseñar o implementar, leer:
 - Mantener una única API ASP.NET Core en C# como autoridad de datos, autenticación, autorización y reglas de negocio.
 - Blazor y React Native consumen esa API; ningún cliente accede directamente a la base de datos.
 - La interfaz principal para computadora se desarrolla con Blazor/C#.
-- La aplicación móvil se desarrolla con React Native y su diseño se prepara en Figma.
+- La aplicación móvil se desarrolla con React Native y su diseño se prepara en **OpenPencil** (`design/vitalia/`), con capturas de la app como referencia (DT-DIS-03, 2026-12-03: reemplaza a Figma, que no se usó).
 - Las reglas críticas pertenecen al backend/dominio y, cuando corresponda, se refuerzan con transacciones o restricciones de base de datos.
 - Clasificar cada requisito nuevo como: decisión técnica, requerimiento funcional, regla de negocio, requerimiento no funcional, diseño/UX, pseudocódigo o consentimiento/alerta.
 - Aplicar la redacción y clasificación de RF, RN-01 a RN-59 y RNF documentada en `MATRIZ_REQUISITOS.md`. No sustituirla por resúmenes informales.
@@ -60,7 +60,9 @@ Antes de planificar, diseñar o implementar, leer:
 
 ## Punto de continuación
 
-Actualizado: 2026-11-10.
+Actualizado: 2026-12-03.
+
+- **Reparto de la sección C (Eric, 2026-12-03):** Diego conecta la API y la base de datos con Blazor y el móvil; Eric, con Claude, completa lo que falta de móvil y escritorio. Sección B terminada (B-020). Las decisiones pendientes de Diego están en `docs/analisis/PENDIENTES_DIEGO_INTEGRACION.md`.
 
 - **Entrega: domingo 13 de diciembre de 2026** (DT-ORG-07; antes jueves 4 de diciembre).
 - **Diego (2026-11-10):** proveedor decidido — `MySql.EntityFrameworkCore` 10.0.7 (Oracle) con EF Core 10 (DT-BD-02). API en un solo proyecto `api/Veterinaria.Api` (DT-API-01), empezada en paralelo (DT-ORG-08); primera versión de la base con `AppDbContext` y semilla, ver `api/README.md`. Plan B: R1 y R2 no se aplican todavía.
@@ -72,5 +74,5 @@ Actualizado: 2026-11-10.
 - Ramas (DT-ORG-09, 2026-11-11): una sola rama de trabajo, `desarrollo` (antes `desktop`), con escritorio, API y móvil en sus carpetas; una rama corta por sesión con PR contra `desarrollo`; `main` para versiones estables; etiquetas por aplicación (`desktop-vX.Y`, `api-vX.Y`, `mobile-vX.Y`).
 - Plan B de alcance sin recortes aplicados (Diego, 2026-11-10: R1 y R2 todavía no): `docs/analisis/PLAN_B_ALCANCE.md`.
 - Estado de la sección A y próximos pasos: ver la última bitácora en `docs/sesiones/`.
-- **Diseño (Eric, 2026-11-17):** propuesta de sistema de diseño en dos opciones (A de Eric, B de Claude) en `design/vitalia/`; Diego elige y luego se aplica a Blazor (A-032) y a React Native. OpenPencil se maneja con el CLI `op` desde Claude Code en la PC (ver `design/vitalia/README.md`).
+- **Diseño (Eric, 2026-12-03, DT-DIS-02 y DT-DIS-03):** diseño E con la paleta de la Opción C, definitivo para móvil y escritorio (Blazor lo aplica desde A-032). Se prepara en OpenPencil (`design/vitalia/`, CLI `op`); Figma descartado. Capturas de referencia en `design/vitalia/capturas/`.
 - Cobro, internación, avisos de refuerzo, parámetros de asistencia y proveedores: decididos el 2026-10-31 (`docs/analisis/DECISIONES_ERIC_2026-10-31.md`). Cada módulo los incorpora a su especificación al abordarse.

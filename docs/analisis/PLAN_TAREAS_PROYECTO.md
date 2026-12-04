@@ -16,7 +16,7 @@ Los mockups, navegaciones y respuestas simuladas de A/B permiten validar experie
 |---|---|---|
 | `main` (existe) | Base estable del repositorio y documentación aprobada. | Cambios integrados y revisados; no se considera una rama de trabajo de producto. |
 | `desktop` (existe) | Aplicación de escritorio Blazor/C# de la sección A, inicialmente con datos de demostración. | Recorridos de escritorio aprobados en presentación y estados; sin afirmar persistencia o seguridad de servidor. |
-| `desktop-mobile` (se crea desde `desktop`) | Sección A más aplicación React Native y diseño móvil Figma de la sección B. | Recorridos de ambos clientes demostrables con adaptadores temporales y contratos acordados. |
+| `desktop-mobile` (se crea desde `desktop`) | Sección A más aplicación React Native y diseño móvil de la sección B (OpenPencil, DT-DIS-03). | Recorridos de ambos clientes demostrables con adaptadores temporales y contratos acordados. |
 | `desktop-mobile-api` (se crea desde `desktop-mobile`) | Secciones A y B conectadas a la API ASP.NET Core y MySQL de la sección C. | API única, autorización y reglas aplicadas en servidor; pruebas, seguridad y evidencia de entrega completas. |
 
 Flujo acordado (G-011, Diego 2026-10-29): cada rama de sección sale de la anterior cuando esta se aprueba, y al aprobarse se mezcla a `main` por PR. El trabajo diario va en ramas cortas `<nombre>/<tarea>` con PR contra la rama de la sección activa; cada PR lo revisa el otro integrante. `feature/escritorio-api` queda congelada: ya está contenida en `desktop`. Las ramas representan estados del producto, no arquitecturas distintas (ver DT-ORG-02 en `CONTEXTO_BASE.md`).
@@ -96,32 +96,32 @@ Desde DT-ORG-03, la puerta H0 se aplica **por recorrido**: un recorrido se progr
 - [x] **A-029 — Aplicar accesibilidad y adaptación de escritorio.** Teclado, foco, contraste, etiquetas, mensajes y puntos de corte aplicables; documentar limitaciones del prototipo.
 - [x] **A-030 — Integrar recorridos demostrativos de escritorio.** Preparar datos sintéticos y recorridos de Visitante, Cliente, Recepción, Veterinario y Administrador con resultados repetibles y marca de simulación.
 - [x] **A-031 — Revisar sección A y preparar integración.** Revisar requisitos asignados, estados, navegación, errores, requisitos de privacidad y evidencia; no marcar backend/seguridad como completos.
-- [ ] **A-032 — Aplicar el sistema de diseño de VITALIA a Blazor.** Diego elige la Opción A o la B (`design/vitalia/`); copiar tokens, componentes y fuentes a `wwwroot`, migrar `MainLayout` y los componentes comunes y luego cada recorrido (una rama por sesión, con prueba). Preparar los mismos valores para React Native.
+- [x] **A-032 — Aplicar el sistema de diseño de VITALIA a Blazor.** Opción A elegida el 2026-11-23 (DT-DIS-01, `design/vitalia/opcion-a/`); copiar tokens, componentes y fuentes a `wwwroot`, migrar `MainLayout` y los componentes comunes y luego cada recorrido (una rama por sesión, con prueba). Preparar los mismos valores para React Native. *(2026-12-03, Eric: se aplica el diseño E con la paleta de la Opción C, no la A; DT-DIS-02.)* *(2026-12-03, Eric: aplicado en `wwwroot/app.css` sobre Bootstrap —fuentes Nunito locales, colores, botones, tarjetas, campos, avisos, tablas, barras y títulos con punto— más la barra lateral y la superior; sin tocar el marcado de las páginas. Falta el tema oscuro en Blazor.)*
 
 ## 6. Sección B — Aplicación móvil
 
-**Rama de destino:** `desktop-mobile`, acumulada desde la entrega aprobada de A. React Native con TypeScript y Expo según compatibilidad confirmada. Figma precede la implementación visual definitiva. Sin API, usar adaptadores y datos sintéticos; no incorporar modo offline si no se aprueba como alcance.
+**Rama de destino:** `desktop-mobile`, acumulada desde la entrega aprobada de A. React Native con TypeScript y Expo según compatibilidad confirmada. El diseño (OpenPencil desde DT-DIS-03; antes Figma) precede la implementación visual definitiva. Sin API, usar adaptadores y datos sintéticos; no incorporar modo offline si no se aprueba como alcance.
 
-- [ ] **B-001 — Cerrar mapa móvil por rol.** Definir navegación Cliente y Veterinario, acceso público y reanudación de acciones; determinar qué flujos de Recepción siguen en escritorio.
-- [ ] **B-002 — Completar flujos y wireframes en Figma.** Cubrir estados normales, protegidos, errores, alertas, carga/vacío y consentimiento antes de alta fidelidad.
-- [ ] **B-003 — Construir sistema visual móvil.** Aplicar dirección acordada, tipografía, componentes, accesibilidad, estados y responsive táctil; revisar en Figma con el equipo.
-- [ ] **B-004 — Preparar base React Native/Expo.** Navegación, ambientes, componentes compartidos, manejo de errores y configuración de adaptadores demostrativos.
-- [ ] **B-005 — Implementar área pública y servicios móviles.** Inicio, catálogo, información de clínica/profesionales, políticas y contacto.
-- [ ] **B-006 — Implementar registro, sesión y perfil móvil.** Formularios y estados de verificación/recuperación según H0; tokens y autorización reales quedan para C.
-- [ ] **B-007 — Implementar animales del Cliente.** Listado, fichas, altas, edición, identificadores permitidos e historia autorizada en modo de presentación.
-- [ ] **B-008 — Implementar reserva y turnos.** Consulta de horarios ficticios, flujo de cuatro pasos, próximos turnos, historial, cancelación/reprogramación y estados.
-- [ ] **B-009 — Implementar historia clínica móvil.** Lectura autorizada simulada, adjuntos con enlaces de demostración no sensibles y representación de firma/enmienda.
-- [ ] **B-010 — Implementar vacunas y alertas.** Carnet/fechas/recordatorios conforme a reglas aprobadas y estados sin datos, vigentes y vencidos.
-- [ ] **B-011 — Implementar internación del Cliente.** Estado y novedades visibles; notas internas no se muestran.
-- [ ] **B-012 — Implementar consentimiento y preferencias.** Documentos/versiones, decisiones obligatorias y opcionales, privacidad y accesibilidad.
-- [ ] **B-013 — Implementar solicitud móvil de asistencia.** Animal/grupo/especie, modalidad, síntomas y gravedad percibida; cuestionarios solo tras aprobación profesional.
-- [ ] **B-014 — Implementar seguimiento e informes de cambio.** Estado, empeoramiento, reevaluación, ubicación consentida, ausencia de ubicación/datos y mapa como experiencia demostrativa.
-- [ ] **B-015 — Implementar agenda móvil del Veterinario.** Turnos/asistencias, detalle de paciente autorizado, aceptación/rechazo y estados de traslado según permisos.
-- [ ] **B-016 — Implementar captura clínica móvil del Veterinario.** Registro/consulta, vacunación, internación o asistencia según el mapa; mostrar límites de borrador si no hay API.
-- [ ] **B-017 — Implementar notificaciones y perfil del Veterinario.** Estados, preferencias permitidas, perfil y manejo de permisos del dispositivo.
-- [ ] **B-018 — Adaptar accesibilidad, tamaños y privacidad.** Teclado/lector de pantalla, controles táctiles, sesión, exposición de información en notificaciones y datos locales.
-- [ ] **B-019 — Integrar recorridos móviles demostrativos.** Cliente y Veterinario con fixtures repetibles; documentar cada respuesta simulada y conservar alternativa visual ante errores.
-- [ ] **B-020 — Revisar sección B y preparar integración.** Confirmar paridad funcional requerida con escritorio, estados y contratos previstos; no declarar seguridad ni persistencia reales.
+- [x] **B-001 — Cerrar mapa móvil por rol.** Definir navegación Cliente y Veterinario, acceso público y reanudación de acciones; determinar qué flujos de Recepción siguen en escritorio.
+- [x] **B-002 — Completar flujos y wireframes en Figma.** Cubrir estados normales, protegidos, errores, alertas, carga/vacío y consentimiento antes de alta fidelidad. *(2026-12-03, Eric: se cierra con capturas de la app y pantallas en Figma de los recorridos principales con el diseño E, DT-DIS-02.)* *(2026-12-03, Eric: Figma descartado, DT-DIS-03. Cerrada con 20 pantallas en claro y oscuro en `design/vitalia/capturas/movil/`; los estados de error, carga, vacío y consentimiento están en la app y en `ESPECIFICACION_ACCESIBILIDAD.md`.)*
+- [x] **B-003 — Construir sistema visual móvil.** Aplicar dirección acordada, tipografía, componentes, accesibilidad, estados y responsive táctil; revisar en Figma con el equipo. *(2026-12-03, Eric: diseño E definitivo para móvil y escritorio, DT-DIS-02.)*
+- [x] **B-004 — Preparar base React Native/Expo.** Navegación, ambientes, componentes compartidos, manejo de errores y configuración de adaptadores demostrativos.
+- [x] **B-005 — Implementar área pública y servicios móviles.** Inicio, catálogo, información de clínica/profesionales, políticas y contacto.
+- [x] **B-006 — Implementar registro, sesión y perfil móvil.** Formularios y estados de verificación/recuperación según H0; tokens y autorización reales quedan para C.
+- [x] **B-007 — Implementar animales del Cliente.** Listado, fichas, altas, edición, identificadores permitidos e historia autorizada en modo de presentación.
+- [x] **B-008 — Implementar reserva y turnos.** Consulta de horarios ficticios, flujo de cuatro pasos, próximos turnos, historial, cancelación/reprogramación y estados.
+- [x] **B-009 — Implementar historia clínica móvil.** Lectura autorizada simulada, adjuntos con enlaces de demostración no sensibles y representación de firma/enmienda.
+- [x] **B-010 — Implementar vacunas y alertas.** Carnet/fechas/recordatorios conforme a reglas aprobadas y estados sin datos, vigentes y vencidos.
+- [x] **B-011 — Implementar internación del Cliente.** Estado y novedades visibles; notas internas no se muestran.
+- [x] **B-012 — Implementar consentimiento y preferencias.** Documentos/versiones, decisiones obligatorias y opcionales, privacidad y accesibilidad.
+- [x] **B-013 — Implementar solicitud móvil de asistencia.** Animal/grupo/especie, modalidad, síntomas y gravedad percibida; cuestionarios solo tras aprobación profesional.
+- [x] **B-014 — Implementar seguimiento e informes de cambio.** Estado, empeoramiento, reevaluación, ubicación consentida, ausencia de ubicación/datos y mapa como experiencia demostrativa.
+- [x] **B-015 — Implementar agenda móvil del Veterinario.** Turnos/asistencias, detalle de paciente autorizado, aceptación/rechazo y estados de traslado según permisos.
+- [x] **B-016 — Implementar captura clínica móvil del Veterinario.** Registro/consulta, vacunación, internación o asistencia según el mapa; mostrar límites de borrador si no hay API. *(2026-12-03, Eric: consulta con borrador, firma con contraseña, alergias, cancelación sin atención y enmiendas, más vacunas y antiparasitarios con dosis adelantada (RN-16). Los insumos de inventario quedan en escritorio; la internación del Veterinario no está en el mapa móvil.)*
+- [x] **B-017 — Implementar notificaciones y perfil del Veterinario.** Estados, preferencias permitidas, perfil y manejo de permisos del dispositivo. *(2026-12-03, Eric: Avisos con los cuatro avisos operativos y su notificación silenciable —la asistencia ofrecida, no—; Perfil con la ficha en lectura, la matrícula y su vigencia, y los permisos de ubicación y notificaciones. Las notificaciones push quedan para la API.)*
+- [x] **B-018 — Adaptar accesibilidad, tamaños y privacidad.** Teclado/lector de pantalla, controles táctiles, sesión, exposición de información en notificaciones y datos locales. *(2026-12-03, Eric: reglas AM-01 a AM-09 y PM-01 a PM-05 en `ESPECIFICACION_ACCESIBILIDAD.md`; la sesión del Veterinario se cierra a los 15 minutos en segundo plano y las notificaciones en la pantalla bloqueada son genéricas; revisión estática con `npm run revisar`.)*
+- [x] **B-019 — Integrar recorridos móviles demostrativos.** Cliente y Veterinario con fixtures repetibles; documentar cada respuesta simulada y conservar alternativa visual ante errores. *(2026-12-03, Eric: recorridos del Cliente y del Veterinario en `RECORRIDOS_MOVILES_DEMO.md`, con cada respuesta simulada y su endpoint; «Reiniciar la demostración» y pantalla de error con Reintentar.)*
+- [x] **B-020 — Revisar sección B y preparar integración.** Confirmar paridad funcional requerida con escritorio, estados y contratos previstos; no declarar seguridad ni persistencia reales. *(2026-12-03, Eric: `REVISION_SECCION_B.md`. Los estados del móvil y de la API coinciden; quedan para decidir con Diego los RF que no están en el móvil y B-002/B-003; los contratos de C-033 quedan listados.)*
 
 ## 7. Sección C — API, persistencia e integración
 
