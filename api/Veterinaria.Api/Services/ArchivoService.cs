@@ -154,7 +154,7 @@ public class ArchivoService : IArchivoService
     public async Task<Resultado<List<AdjuntoReadDto>>> ListarAdjuntosAsync(int veterinarioId, int consultaId)
     {
         var consulta = await _repository.ObtenerConsultaAsync(consultaId);
-        if (!PuedeVerComoVeterinario(consulta, veterinarioId))
+        if (!await PuedeVerComoVeterinarioAsync(consulta, veterinarioId))
         {
             return ConsultaNoEncontrada<List<AdjuntoReadDto>>();
         }
@@ -165,7 +165,7 @@ public class ArchivoService : IArchivoService
     public async Task<Resultado<ArchivoDto>> DescargarComoVeterinarioAsync(int veterinarioId, int adjuntoId)
     {
         var adjunto = await _repository.ObtenerAdjuntoAsync(adjuntoId);
-        if (adjunto == null || !PuedeVerComoVeterinario(adjunto.Consulta, veterinarioId))
+        if (adjunto == null || !await PuedeVerComoVeterinarioAsync(adjunto.Consulta, veterinarioId))
         {
             return AdjuntoNoEncontrado<ArchivoDto>();
         }
@@ -342,9 +342,23 @@ public class ArchivoService : IArchivoService
         _ => ""
     };
 
-    // El autor ve los suyos en cualquier estado; cualquier veterinario ve los de consultas firmadas (historia clínica).
-    private static bool PuedeVerComoVeterinario(Consulta? consulta, int veterinarioId)
-        => consulta != null && (consulta.AutorId == veterinarioId || consulta.Estado == "Firmada");
+    // El autor ve los suyos en cualquier estado. Otro veterinario ve los de consultas firmadas solo si hoy
+    // abrió la historia de ese animal, que ya exige caso activo o motivo auditado (P-RC-05, RN-40).
+    private async Task<bool> PuedeVerComoVeterinarioAsync(Consulta? consulta, int veterinarioId)
+    {
+        if (consulta == null)
+        {
+            return false;
+        }
+
+        if (consulta.AutorId == veterinarioId)
+        {
+            return true;
+        }
+
+        return consulta.Estado == "Firmada"
+            && await _repository.LeyoHistoriaDesdeAsync(veterinarioId, consulta.AnimalId, Ahora.Date);
+    }
 
     private static bool VisibleParaCliente(AdjuntoConsulta? adjunto, int animalId)
         => adjunto?.Consulta != null && adjunto.Consulta.AnimalId == animalId && adjunto.Consulta.Estado == "Firmada";

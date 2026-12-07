@@ -8,6 +8,9 @@ public interface IArchivoRepository
     // Animal activo con una responsabilidad vigente de la cuenta (RN-18).
     Task<bool> EsAnimalDeClienteAsync(int animalId, int cuentaId);
 
+    // P-RC-05: el veterinario abrió hoy la historia del animal (con caso activo o con motivo auditado).
+    Task<bool> LeyoHistoriaDesdeAsync(int cuentaId, int animalId, DateTime desde);
+
     // Seguida por EF, con el contenido. Null si el animal no tiene foto.
     Task<FotoAnimal?> ObtenerFotoAsync(int animalId);
 

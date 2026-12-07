@@ -19,6 +19,11 @@ public class ArchivoRepository : IArchivoRepository
             && a.Responsables.Any(r => r.CuentaId == cuentaId && r.Hasta == null));
     }
 
+    public async Task<bool> LeyoHistoriaDesdeAsync(int cuentaId, int animalId, DateTime desde)
+    {
+        return await _context.LecturasHistoria.AnyAsync(l => l.CuentaId == cuentaId && l.AnimalId == animalId && l.Fecha >= desde);
+    }
+
     public async Task<FotoAnimal?> ObtenerFotoAsync(int animalId)
     {
         return await _context.FotosAnimal.FirstOrDefaultAsync(f => f.AnimalId == animalId);

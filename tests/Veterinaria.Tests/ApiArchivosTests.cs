@@ -38,6 +38,10 @@ public class ApiArchivosTests
         public List<Consulta> Consultas { get; } = new();
         public List<AdjuntoConsulta> Adjuntos { get; } = new();
         public List<Auditoria> Auditorias { get; } = new();
+        public List<LecturaHistoria> Lecturas { get; } = new();
+
+        public Task<bool> LeyoHistoriaDesdeAsync(int cuentaId, int animalId, DateTime desde)
+            => Task.FromResult(Lecturas.Any(l => l.CuentaId == cuentaId && l.AnimalId == animalId && l.Fecha >= desde));
 
         public Task<bool> EsAnimalDeClienteAsync(int animalId, int cuentaId)
             => Task.FromResult(Responsables.TryGetValue(animalId, out var r) && r.Contains(cuentaId));
@@ -240,11 +244,30 @@ public class ApiArchivosTests
     }
 
     [Fact]
+    public async Task PRC05_otro_veterinario_necesita_haber_abierto_hoy_la_historia()
+    {
+        var e = new Escenario();
+        var firmado = (await e.Servicio.AgregarAdjuntoAsync(Ferreira, 2, "b.png", Png)).Valor!;
+
+        // Sin lectura de la historia (que exige caso activo o motivo): 404.
+        Assert.Equal(404, (await e.Servicio.ListarAdjuntosAsync(Silveira, 2)).Estado);
+        Assert.Equal(404, (await e.Servicio.DescargarComoVeterinarioAsync(Silveira, firmado.Id)).Estado);
+
+        // Una lectura de ayer no alcanza.
+        e.Repo.Lecturas.Add(new LecturaHistoria { CuentaId = Silveira, AnimalId = 1, Fecha = new DateTime(2026, 12, 6, 18, 0, 0) });
+        Assert.Equal(404, (await e.Servicio.DescargarComoVeterinarioAsync(Silveira, firmado.Id)).Estado);
+
+        e.Repo.Lecturas.Add(new LecturaHistoria { CuentaId = Silveira, AnimalId = 1, Fecha = new DateTime(2026, 12, 7, 9, 0, 0) });
+        Assert.True((await e.Servicio.DescargarComoVeterinarioAsync(Silveira, firmado.Id)).Exito);
+    }
+
+    [Fact]
     public async Task Otro_veterinario_ve_los_adjuntos_firmados_pero_no_los_del_borrador_ajeno()
     {
         var e = new Escenario();
         var borrador = (await e.Servicio.AgregarAdjuntoAsync(Ferreira, 1, "a.png", Png)).Valor!;
         var firmado = (await e.Servicio.AgregarAdjuntoAsync(Ferreira, 2, "b.png", Png)).Valor!;
+        e.Repo.Lecturas.Add(new LecturaHistoria { CuentaId = Silveira, AnimalId = 1, Fecha = new DateTime(2026, 12, 7, 9, 0, 0) });
 
         Assert.Equal(404, (await e.Servicio.ListarAdjuntosAsync(Silveira, 1)).Estado);
         Assert.Equal(404, (await e.Servicio.DescargarComoVeterinarioAsync(Silveira, borrador.Id)).Estado);

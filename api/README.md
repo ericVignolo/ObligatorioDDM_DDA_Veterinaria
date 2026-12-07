@@ -293,7 +293,7 @@ Decisiones del esquema:
   - `POST`, `GET` y `DELETE veterinario/consultas/{id}/adjuntos`, y `GET veterinario/adjuntos/{id}`;
   - JPG, PNG, WebP o PDF de hasta 10 MB;
   - después de firmar se puede agregar (queda en `Auditorias`), pero no quitar (RN-14);
-  - otro veterinario ve los adjuntos de consultas firmadas.
+  - otro veterinario ve los adjuntos de consultas firmadas solo si ese día abrió la historia del animal, que ya exige caso activo o motivo auditado (P-RC-05).
 - **Adjuntos (cliente):**
   - `GET animales/{id}/adjuntos` devuelve solo los de consultas firmadas;
   - para abrir uno, `POST animales/{id}/adjuntos/{adjuntoId}/enlace` devuelve un enlace firmado de **5 minutos**;
