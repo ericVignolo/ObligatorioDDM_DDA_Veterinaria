@@ -30,12 +30,17 @@ public class EnvioCorreoDesarrollo : IEnvioCorreo
 public interface IEnvioComunicacion
 {
     Task<string?> EnviarAsync(string destino, string asunto, string cuerpo);
+
+    // C-03 (auditoría 26/11): true si no manda nada de verdad. El mensaje queda «Simulado», no «Enviado».
+    bool EsSimulado => false;
 }
 
-// Versión de desarrollo: no hay servidor de correo todavía, así que no manda nada y da el envío por hecho.
-// Sirve para probar la cola y los estados. Para el envío real se reemplaza esta clase en Program.cs.
+// Versión de desarrollo: sin servidor de correo no manda nada, y el mensaje queda «Simulado» (C-03).
+// Sirve para probar la cola. Program.cs usa CorreoSmtp cuando la sección "Correo" está completa.
 public class EnvioComunicacionDesarrollo : IEnvioComunicacion
 {
+    public bool EsSimulado => true;
+
     private readonly ILogger<EnvioComunicacionDesarrollo> _logger;
 
     public EnvioComunicacionDesarrollo(ILogger<EnvioComunicacionDesarrollo> logger)

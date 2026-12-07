@@ -20,6 +20,10 @@ public interface ICuentaRepository
     Task<List<CodigoCuenta>> ObtenerCodigosSinUsarAsync(int cuentaId, string tipo);
 
     Task<SesionRefresco?> ObtenerSesionAsync(string hashToken);
+
+    // A-05: revoca la sesión solo si sigue vigente (UPDATE … WHERE RevocadaEn IS NULL). Con dos renovaciones
+    // simultáneas del mismo token, una sola recibe true. Se guarda en el momento, sin esperar a GuardarAsync.
+    Task<bool> RevocarSiVigenteAsync(int sesionId, DateTime ahora);
     Task<List<SesionRefresco>> ObtenerSesionesActivasAsync(int cuentaId, DateTime ahora);
 
     void AgregarCuenta(Cuenta cuenta);

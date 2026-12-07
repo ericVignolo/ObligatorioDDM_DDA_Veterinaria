@@ -22,6 +22,7 @@ public class CuentasController : ControllerBase
 
     // POST /api/v1/cuentas → 201; 409 si el correo o el documento ya tienen cuenta
     [HttpPost]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(RespuestaCodigoDto), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(ValidationProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
@@ -32,6 +33,7 @@ public class CuentasController : ControllerBase
 
     // POST /api/v1/cuentas/verificacion
     [HttpPost("verificacion")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(MensajeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
@@ -42,6 +44,7 @@ public class CuentasController : ControllerBase
 
     // POST /api/v1/cuentas/verificacion/reenvio
     [HttpPost("verificacion/reenvio")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(RespuestaCodigoDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status429TooManyRequests)]
@@ -52,6 +55,7 @@ public class CuentasController : ControllerBase
 
     // POST /api/v1/cuentas/recuperacion → siempre 200 con el mismo mensaje (D-REG-03)
     [HttpPost("recuperacion")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(RespuestaCodigoDto), StatusCodes.Status200OK)]
     public async Task<ActionResult> PedirRecuperacion(CorreoDto datos)
     {
@@ -60,6 +64,7 @@ public class CuentasController : ControllerBase
 
     // POST /api/v1/cuentas/recuperacion/confirmar → cambia la contraseña y cierra todas las sesiones
     [HttpPost("recuperacion/confirmar")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(MensajeDto), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult> ConfirmarRecuperacion(NuevaContrasenaDto datos)

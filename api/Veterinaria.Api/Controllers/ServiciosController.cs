@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Veterinaria.Api.DTOs;
 using Veterinaria.Api.Services;
@@ -6,6 +7,7 @@ namespace Veterinaria.Api.Controllers;
 
 // Catálogo público: lectura anónima (ESPECIFICACION_CATALOGO_SERVICIOS_API.md).
 [ApiController]
+[AllowAnonymous]
 [Route("api/v1/servicios")]
 public class ServiciosController : ControllerBase
 {

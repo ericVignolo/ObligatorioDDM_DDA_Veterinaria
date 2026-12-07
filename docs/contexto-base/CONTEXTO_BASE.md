@@ -62,6 +62,18 @@ El flujo general mencionado en los planes es:
         - correo real por SMTP con `System.Net.Mail`, activo solo si se configura la sección `Correo`;
         - tareas automáticas con un `BackgroundService`;
         - avisos en tiempo real con SignalR (`/hubs/avisos`), con solo ids y estados.
+- **DT-SEG-03 — Seguridad de la auditoría del 26/11 para la entrega (Diego, 2026-12-07):**
+    - **Implementado:**
+        - **C-02:** fuera de Development, la API no arranca con la clave JWT de demostración. La clave propia va en la variable de entorno `Jwt__Clave`.
+        - **C-03:** sin servidor de correo, el mensaje queda **«Simulado»** y no «Enviado». El correo real queda en modo desarrollo por decisión de Diego; se activa completando la sección `Correo`.
+        - **X-01:** la política por defecto exige sesión iniciada. Solo son públicos, con `[AllowAnonymous]`: catálogo, profesionales, especies, clínica, registro y recuperación, ingreso, renovación y cierre de sesión, políticas de privacidad y la descarga con enlace firmado. Una prueba compara esa lista.
+        - **A-05:** la renovación revoca el token de refresco con `UPDATE … WHERE RevocadaEn IS NULL`. Si dos pedidos llegan juntos con el mismo token, uno solo gana y el otro no crea sesión.
+        - **A-04:** documento único (ver DT-BD-02, migración `Archivos`).
+        - La API se conecta con el usuario de MySQL `vitalia_api`, con permisos mínimos (`api/README.md`).
+    - **Decisiones explícitas, sin cambio de código:**
+        - **C-01:** el personal de la semilla (`admin@vitalia.uy` y el resto, contraseña `Vitalia2026!`) es de **demostración**. Si el sistema se expusiera, el administrador inicial se crearía con un proceso aparte, se le obligaría a cambiar la contraseña y la semilla de personal quedaría solo para Development.
+        - **A-06:** PBKDF2-SHA256 con 100 000 iteraciones y sal por contraseña se mantiene para la entrega. Subir las iteraciones exige cambiarlas a la vez en la API y en Blazor (comparten el formato `sal.derivado`), versionando el esquema para no invalidar las cuentas existentes.
+        - **X-02:** las llaves de la protección de datos (cifran el secreto del 2FA y firman los enlaces de adjuntos) usan el almacenamiento por defecto de la máquina. Antes de cualquier despliegue hay que persistirlas (`PersistKeysTo…`, por ejemplo en MySQL); si no, al redesplegar los secretos del 2FA no se pueden descifrar.
     - MySQL no tiene restricciones de exclusión de intervalos. RN-01, RN-02 y RN-07 se garantizan así: en una transacción breve, la API bloquea con `SELECT … FOR UPDATE` la fila del profesional, la del animal y la de cada recurso del turno, siempre en ese orden y por identificador ascendente para evitar interbloqueos; después verifica que no haya turnos activos con `inicio < finNuevo AND fin > inicioNuevo` e inserta. Índices compuestos `(profesional_id, inicio, fin)`, `(animal_id, inicio, fin)` y `(recurso_id, inicio, fin)` en la tabla de asignaciones. Se descartan los turnos en bloques fijos con índice único porque las duraciones son variables (RN-03).
     - Aislamiento READ COMMITTED. Bloquear la fila «padre» (profesional, animal, recurso) en vez de un rango de turnos evita depender de los gap locks, que READ COMMITTED no usa.
     - Ante interbloqueo (error 1213) o espera de bloqueo agotada (1205), hasta 3 reintentos con espera de 50, 100 y 200 ms; después, error comprensible y horarios actualizados (RNF-CON-02, RNF-CON-06).

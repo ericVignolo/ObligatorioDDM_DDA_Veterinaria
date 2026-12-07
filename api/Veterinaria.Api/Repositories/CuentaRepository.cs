@@ -71,6 +71,14 @@ public class CuentaRepository : ICuentaRepository
         return await _context.SesionesRefresco.FirstOrDefaultAsync(s => s.HashToken == hashToken);
     }
 
+    public async Task<bool> RevocarSiVigenteAsync(int sesionId, DateTime ahora)
+    {
+        var filas = await _context.SesionesRefresco
+            .Where(s => s.Id == sesionId && s.RevocadaEn == null)
+            .ExecuteUpdateAsync(s => s.SetProperty(x => x.RevocadaEn, ahora));
+        return filas == 1;
+    }
+
     public async Task<List<SesionRefresco>> ObtenerSesionesActivasAsync(int cuentaId, DateTime ahora)
     {
         return await _context.SesionesRefresco

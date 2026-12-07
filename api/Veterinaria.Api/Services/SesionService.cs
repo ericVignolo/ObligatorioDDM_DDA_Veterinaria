@@ -122,12 +122,17 @@ public class SesionService : ISesionService
             return SesionInvalida();
         }
 
-        var cuenta = await _repository.ObtenerPorIdAsync(guardada.CuentaId);
-        guardada.RevocadaEn = ahora; // rotación: cada token de refresco sirve una sola vez
+        // Rotación: cada token de refresco sirve una sola vez. La revocación es condicional (A-05): si otro pedido
+        // con el mismo token ganó en este instante, este pierde sin crear otra sesión. No se cierran las demás,
+        // porque dos pestañas del mismo usuario pueden renovar a la vez; el reúso posterior sí las cierra (arriba).
+        if (!await _repository.RevocarSiVigenteAsync(guardada.Id, ahora))
+        {
+            return SesionInvalida();
+        }
 
+        var cuenta = await _repository.ObtenerPorIdAsync(guardada.CuentaId);
         if (cuenta == null || cuenta.Eliminada || !cuenta.Activa)
         {
-            await _repository.GuardarAsync();
             return SesionInvalida();
         }
 
