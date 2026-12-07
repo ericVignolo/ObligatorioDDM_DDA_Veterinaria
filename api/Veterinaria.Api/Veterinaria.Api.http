@@ -3,6 +3,9 @@
 
 @api = https://localhost:7191/api/v1
 
+# Id del adjunto subido con curl (sección 20).
+@adjuntoId = 1
+
 ### ---------- Públicos ----------
 
 GET {{api}}/servicios
@@ -817,9 +820,7 @@ Content-Type: application/json
 #   Adjunto de Ferreira a la consulta de la sección 11 → 201 con el "id" del adjunto (ponelo en @adjuntoId)
 #   curl.exe -k -X POST "https://localhost:7191/api/v1/veterinario/consultas/ID_CONSULTA/adjuntos" -H "Authorization: Bearer TOKEN_DE_FERREIRA" -F "archivo=@pruebas-http/laboratorio.pdf"
 #
-# Lo que sigue no lleva archivo y se manda desde acá.
-
-@adjuntoId = 1
+# Lo que sigue no lleva archivo y se manda desde acá. El id del adjunto se pone en @adjuntoId, arriba de todo.
 
 ### Ver la foto → 200 con la imagen. El GET {{api}}/animales ahora trae "tieneFoto": true
 
