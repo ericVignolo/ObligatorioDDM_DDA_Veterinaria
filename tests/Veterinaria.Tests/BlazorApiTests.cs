@@ -371,7 +371,8 @@ public class BlazorApiTests
     {
         var (bytes, tipo) = AnimalApiService.LeerDataUrl("data:image/webp;base64," + Convert.ToBase64String(Png));
 
-        Assert.Equal(("image/webp", Png), (tipo, bytes));
+        Assert.Equal("image/webp", tipo);
+        Assert.Equal(Png, bytes);
         Assert.Empty(AnimalApiService.LeerDataUrl("no-es-data-url").Bytes);
     }
 
