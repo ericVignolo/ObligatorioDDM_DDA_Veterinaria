@@ -1,4 +1,6 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using MySql.EntityFrameworkCore.Extensions;
 using Veterinaria.Api.Data;
 
@@ -74,7 +76,8 @@ public class ApiBaseDeDatosTests
     {
         // Diego, 2026-12-07: sin documento queda NULL; MySQL admite varios NULL en un índice único.
         using var db = Contexto();
-        var cuenta = db.Model.FindEntityType(typeof(Veterinaria.Api.Models.Cuenta))!;
+        // La semilla solo está en el modelo de diseño (el de ejecución no la guarda).
+        var cuenta = db.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Veterinaria.Api.Models.Cuenta))!;
 
         Assert.True(cuenta.FindProperty("TipoDocumento")!.IsNullable);
         Assert.True(cuenta.FindProperty("NumeroDocumento")!.IsNullable);
@@ -102,7 +105,7 @@ public class ApiBaseDeDatosTests
     {
         using var db = Contexto();
 
-        var filas = db.Model.FindEntityType(typeof(Veterinaria.Api.Models.ProfesionalPrestacion))!.GetSeedData()
+        var filas = db.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Veterinaria.Api.Models.ProfesionalPrestacion))!.GetSeedData()
             .Select(f => ((int)f["ProfesionalId"]!, (int)f["PrestacionId"]!)).ToList();
 
         Assert.Contains((2, 4), filas);
