@@ -46,6 +46,9 @@ public class ApiAnimalesTests
         }
 
         public Task GuardarAsync() => Task.CompletedTask;
+
+        public HashSet<int> Fotos { get; } = new();
+        public Task<List<int>> ConFotoAsync(List<int> animalIds) => Task.FromResult(animalIds.Where(Fotos.Contains).ToList());
     }
 
     private static AnimalCreateDto Datos(string nombre = "Luna", string microchip = "", int especieId = 1) => new()
@@ -92,6 +95,21 @@ public class ApiAnimalesTests
         var animal = Assert.Single(repo.Animales);
         Assert.Null(animal.Microchip); // vacío se guarda como NULL para no chocar con el índice único
         Assert.Equal(Ana, Assert.Single(animal.Responsables).CuentaId);
+    }
+
+    [Fact]
+    public async Task El_listado_y_el_detalle_dicen_si_el_animal_tiene_foto()
+    {
+        var (servicio, repo) = Nuevo();
+        var luna = (await servicio.CrearAsync(Datos("Luna"), Ana)).Valor!;
+        var tom = (await servicio.CrearAsync(Datos("Tom"), Ana)).Valor!;
+        repo.Fotos.Add(luna.Id);
+
+        var lista = (await servicio.ListarAsync(Ana, 1, 20)).Items;
+
+        Assert.True(lista.Single(a => a.Id == luna.Id).TieneFoto);
+        Assert.False(lista.Single(a => a.Id == tom.Id).TieneFoto);
+        Assert.True((await servicio.ObtenerAsync(luna.Id, Ana)).Valor!.TieneFoto);
     }
 
     [Fact]

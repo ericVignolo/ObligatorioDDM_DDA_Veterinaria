@@ -800,3 +800,87 @@ Content-Type: application/json
   "contrasena": "Secreta123",
   "codigoSegundoFactor": "123456"
 }
+
+### ---------- 20. Foto del animal y adjuntos (archivos de prueba en la carpeta pruebas-http) ----------
+# Antes: «ingreso» de Ana (sección 3) y Luna creada (sección 7). Cambiá el 1 por el id de Luna.
+
+### Subir la foto (JPG, PNG o WebP, hasta 5 MB) → 200 «Foto guardada.»
+
+PUT {{api}}/animales/1/foto
+Authorization: Bearer {{ingreso.response.body.$.tokenAcceso}}
+Content-Type: multipart/form-data; boundary=LIMITE
+
+--LIMITE
+Content-Disposition: form-data; name="archivo"; filename="foto.png"
+Content-Type: image/png
+
+< ./pruebas-http/foto.png
+--LIMITE--
+
+### Un texto con extensión .png → 400 TIPO_NO_PERMITIDO (se mira el contenido, no la extensión)
+
+PUT {{api}}/animales/1/foto
+Authorization: Bearer {{ingreso.response.body.$.tokenAcceso}}
+Content-Type: multipart/form-data; boundary=LIMITE
+
+--LIMITE
+Content-Disposition: form-data; name="archivo"; filename="no-es-imagen.png"
+Content-Type: image/png
+
+< ./pruebas-http/no-es-imagen.png
+--LIMITE--
+
+### Ver la foto → 200 con la imagen. El GET {{api}}/animales ahora trae "tieneFoto": true
+
+GET {{api}}/animales/1/foto
+Authorization: Bearer {{ingreso.response.body.$.tokenAcceso}}
+
+### Quitar la foto → 200 «Foto quitada.»
+
+DELETE {{api}}/animales/1/foto
+Authorization: Bearer {{ingreso.response.body.$.tokenAcceso}}
+
+### Veterinario: adjuntar un PDF a la consulta de la sección 11 → 201 (JPG, PNG, WebP o PDF, hasta 10 MB)
+# Con «ingresoFerreira» (sección 10). Si la consulta ya está firmada también se puede agregar.
+
+# @name adjunto
+POST {{api}}/veterinario/consultas/{{consulta.response.body.$.id}}/adjuntos
+Authorization: Bearer {{ingresoFerreira.response.body.$.tokenAcceso}}
+Content-Type: multipart/form-data; boundary=LIMITE
+
+--LIMITE
+Content-Disposition: form-data; name="archivo"; filename="laboratorio.pdf"
+Content-Type: application/pdf
+
+< ./pruebas-http/laboratorio.pdf
+--LIMITE--
+
+### Adjuntos de la consulta
+
+GET {{api}}/veterinario/consultas/{{consulta.response.body.$.id}}/adjuntos
+Authorization: Bearer {{ingresoFerreira.response.body.$.tokenAcceso}}
+
+### Abrir el adjunto como veterinario → 200 con el PDF
+
+GET {{api}}/veterinario/adjuntos/{{adjunto.response.body.$.id}}
+Authorization: Bearer {{ingresoFerreira.response.body.$.tokenAcceso}}
+
+### Quitarlo → 200 en borrador; 409 ADJUNTO_FIRMADO si la consulta ya está firmada
+
+DELETE {{api}}/veterinario/consultas/{{consulta.response.body.$.id}}/adjuntos/{{adjunto.response.body.$.id}}
+Authorization: Bearer {{ingresoFerreira.response.body.$.tokenAcceso}}
+
+### Cliente: adjuntos de Luna (solo de consultas firmadas). Cambiá el 1 por el id de Luna.
+
+GET {{api}}/animales/1/adjuntos
+Authorization: Bearer {{ingreso.response.body.$.tokenAcceso}}
+
+### Pedir el enlace temporal (5 minutos)
+
+# @name enlace
+POST {{api}}/animales/1/adjuntos/{{adjunto.response.body.$.id}}/enlace
+Authorization: Bearer {{ingreso.response.body.$.tokenAcceso}}
+
+### Descargar con el enlace, SIN token → 200 con el PDF; pasados 5 minutos → 404 ENLACE_NO_VALIDO
+
+GET https://localhost:7191{{enlace.response.body.$.url}}
