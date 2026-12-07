@@ -219,6 +219,73 @@ public class BlazorApiTests
         Assert.Equal(new ClinicaService().Obtener().Nombre, (await new ClinicaApiService(api2).ObtenerAsync()).Nombre);
     }
 
+    // ---------- Tramo 3: registro, verificación y recuperación ----------
+
+    private static RegistroCliente Registro() => new()
+    {
+        Nombre = "Ana", Apellido = "Pérez", Correo = " Ana@Correo.UY ", Telefono = "099 123 456", TipoDocumento = "CI",
+        NumeroDocumento = "1.234.567-2", Calle = "Rambla", NumeroPuerta = "100", Localidad = "Nueva Palmira",
+        Departamento = "Colonia", Contrasena = "Secreta123", RepetirContrasena = "Secreta123", AceptaTerminos = true, AceptaPrivacidad = true
+    };
+
+    [Fact]
+    public async Task El_registro_va_a_la_API_y_deja_el_correo_y_el_codigo_de_desarrollo()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { mensaje = "Cuenta creada.", codigoDesarrollo = "123456" });
+        var cuentas = new CuentaApiService(new DocumentoLegalService(), api);
+
+        var r = await cuentas.RegistrarAsync(Registro());
+
+        Assert.True(r.Exito);
+        Assert.Equal(("ana@correo.uy", "123456"), (cuentas.CorreoPendiente, cuentas.CodigoDesarrollo));
+        var pedido = Assert.Single(falsa.Pedidos);
+        Assert.Equal("/api/v1/cuentas", pedido.Ruta);
+        Assert.Contains("\"aceptaTerminos\":true", pedido.Cuerpo);
+        Assert.DoesNotContain("repetirContrasena", pedido.Cuerpo, StringComparison.OrdinalIgnoreCase);
+        Assert.Empty(cuentas.Todas().Where(c => c.Correo == "ana@correo.uy")); // no queda en memoria
+    }
+
+    [Fact]
+    public async Task Si_la_API_rechaza_el_registro_se_muestra_su_mensaje()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "CUENTA_NO_DISPONIBLE", "No pudimos crear la cuenta con ese documento. Si ya tenés una, consultá en Recepción.");
+        var cuentas = new CuentaApiService(new DocumentoLegalService(), api);
+
+        var r = await cuentas.RegistrarAsync(Registro());
+
+        Assert.Equal((false, "CUENTA_NO_DISPONIBLE"), (r.Exito, r.Codigo));
+        Assert.Contains("documento", r.Mensaje);
+        Assert.Equal("", cuentas.CorreoPendiente);
+    }
+
+    [Fact]
+    public async Task Verificar_reenviar_y_recuperar_usan_sus_rutas()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.AbsolutePath switch
+        {
+            "/api/v1/cuentas/verificacion" => Json(200, new { mensaje = "¡Listo! Tu correo quedó verificado." }),
+            "/api/v1/cuentas/recuperacion/confirmar" => Problema(400, "CODIGO_INVALIDO", "El código no es válido o venció. Pedí uno nuevo."),
+            _ => Json(200, new { mensaje = "Te enviamos un código.", codigoDesarrollo = "654321" })
+        };
+        var cuentas = new CuentaApiService(new DocumentoLegalService(), api);
+
+        Assert.True((await cuentas.ReenviarCodigoAsync("ana@correo.uy")).Exito);
+        Assert.Equal("654321", cuentas.CodigoDesarrollo);
+        Assert.True((await cuentas.VerificarAsync("ana@correo.uy", " 654321 ")).Exito);
+        Assert.Contains("\"codigo\":\"654321\"", falsa.Pedidos[1].Cuerpo);
+
+        Assert.True((await cuentas.SolicitarRecuperacionAsync(" ANA@correo.uy")).Exito);
+        Assert.Equal("ana@correo.uy", cuentas.CorreoRecuperacion);
+        var fallo = await cuentas.RestablecerAsync("ana@correo.uy", "000000", "NuevaClave456");
+        Assert.Equal("CODIGO_INVALIDO", fallo.Codigo);
+
+        Assert.Equal(new[] { "/api/v1/cuentas/verificacion/reenvio", "/api/v1/cuentas/verificacion", "/api/v1/cuentas/recuperacion", "/api/v1/cuentas/recuperacion/confirmar" },
+            falsa.Pedidos.Select(p => p.Ruta));
+    }
+
     // ---------- SesionApiService ----------
 
     private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)

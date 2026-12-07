@@ -15,7 +15,7 @@ builder.Services.AddScoped<PrestacionService, PrestacionApiService>();
 builder.Services.AddScoped<ClinicaService, ClinicaApiService>();
 builder.Services.AddScoped<ProfesionalService, ProfesionalApiService>();
 builder.Services.AddScoped<DocumentoLegalService>();
-builder.Services.AddScoped<CuentaService>();
+builder.Services.AddScoped<CuentaService, CuentaApiService>(); // tramo 3: registro, verificación y recuperación
 builder.Services.AddScoped<PersonalService>();
 // Sección C (C-032): la sesión ingresa con la API. SesionApiService hereda de SesionService, así que las
 // páginas que piden SesionService reciben esta. Los servicios en memoria que siguen registrados son de los
