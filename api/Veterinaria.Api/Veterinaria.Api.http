@@ -803,6 +803,15 @@ Content-Type: application/json
 
 ### ---------- 20. Foto del animal y adjuntos (archivos de prueba en la carpeta pruebas-http) ----------
 # Antes: «ingreso» de Ana (sección 3) y Luna creada (sección 7). Cambiá el 1 por el id de Luna.
+#
+# OJO: el editor .http de Visual Studio NO adjunta archivos en multipart: manda el texto «< ./…»
+# y la API responde 400 TIPO_NO_PERMITIDO (bien rechazado). Para subir archivos usá la terminal
+# (clic derecho en Veterinaria.Api → Abrir en terminal), con el token que devolvió «ingreso»:
+#
+#   curl.exe -k -X PUT "https://localhost:7191/api/v1/animales/1/foto" -H "Authorization: Bearer TOKEN_DE_ANA" -F "archivo=@pruebas-http/foto.png"
+#   curl.exe -k -X POST "https://localhost:7191/api/v1/veterinario/consultas/ID_CONSULTA/adjuntos" -H "Authorization: Bearer TOKEN_DE_FERREIRA" -F "archivo=@pruebas-http/laboratorio.pdf"
+#
+# Los pedidos sin archivo (ver, listar, quitar, enlace, descarga) sí funcionan desde acá.
 
 ### Subir la foto (JPG, PNG o WebP, hasta 5 MB) → 200 «Foto guardada.»
 
