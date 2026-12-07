@@ -37,6 +37,54 @@ public class ApiCliente
     public Task<RespuestaApi<T>> DeleteAsync<T>(string ruta, object? cuerpo = null)
         => EnviarAsync<T>(() => ConCuerpo(HttpMethod.Delete, ruta, cuerpo));
 
+    // Sube un archivo en multipart/form-data, en el campo «archivo» (foto del animal, adjuntos).
+    public Task<RespuestaApi<T>> EnviarArchivoAsync<T>(HttpMethod metodo, string ruta, byte[] contenido, string nombre, string tipo)
+        => EnviarAsync<T>(() =>
+        {
+            var archivo = new ByteArrayContent(contenido);
+            archivo.Headers.ContentType = new MediaTypeHeaderValue(tipo);
+            var formulario = new MultipartFormDataContent { { archivo, "archivo", nombre } };
+            return new HttpRequestMessage(metodo, ruta) { Content = formulario };
+        });
+
+    // Baja un archivo (por ejemplo, la foto de un animal) con su tipo. La página lo muestra como data URL,
+    // porque el navegador no puede mandar el token en un <img>.
+    public async Task<RespuestaApi<ArchivoApi>> GetArchivoAsync(string ruta)
+    {
+        try
+        {
+            var (respuesta, error) = await MandarConRenovacionAsync<ArchivoApi>(() => new HttpRequestMessage(HttpMethod.Get, ruta));
+            if (respuesta == null)
+            {
+                return error!;
+            }
+
+            using (respuesta)
+            {
+                if (!respuesta.IsSuccessStatusCode)
+                {
+                    var (codigo, mensaje) = await LeerProblemaAsync(respuesta);
+                    return new RespuestaApi<ArchivoApi> { Estado = (int)respuesta.StatusCode, Codigo = codigo, Mensaje = mensaje };
+                }
+
+                return new RespuestaApi<ArchivoApi>
+                {
+                    Exito = true,
+                    Estado = (int)respuesta.StatusCode,
+                    Valor = new ArchivoApi
+                    {
+                        Contenido = await respuesta.Content.ReadAsByteArrayAsync(),
+                        Tipo = respuesta.Content.Headers.ContentType?.MediaType ?? "application/octet-stream"
+                    }
+                };
+            }
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        {
+            return new RespuestaApi<ArchivoApi> { Estado = 0, Codigo = "SIN_CONEXION", Mensaje = SinConexion };
+        }
+    }
+
     private static HttpRequestMessage ConCuerpo(HttpMethod metodo, string ruta, object? cuerpo)
     {
         var pedido = new HttpRequestMessage(metodo, ruta);
@@ -52,19 +100,10 @@ public class ApiCliente
     {
         try
         {
-            var tokenUsado = _tokens.Acceso;
-            var respuesta = await MandarAsync(crear(), tokenUsado);
-
-            if (respuesta.StatusCode == HttpStatusCode.Unauthorized && tokenUsado != "")
+            var (respuesta, error) = await MandarConRenovacionAsync<T>(crear);
+            if (respuesta == null)
             {
-                respuesta.Dispose();
-                if (!await RenovarAsync(tokenUsado))
-                {
-                    _tokens.AvisarVencida();
-                    return new RespuestaApi<T> { Estado = 401, Codigo = "SESION_INVALIDA", Mensaje = SesionVencida };
-                }
-
-                respuesta = await MandarAsync(crear(), _tokens.Acceso);
+                return error!;
             }
 
             using (respuesta)
@@ -76,6 +115,27 @@ public class ApiCliente
         {
             return new RespuestaApi<T> { Estado = 0, Codigo = "SIN_CONEXION", Mensaje = SinConexion };
         }
+    }
+
+    // Manda el pedido; con un 401 renueva una vez y lo repite. Si la sesión venció devuelve el error.
+    private async Task<(HttpResponseMessage? Respuesta, RespuestaApi<T>? Error)> MandarConRenovacionAsync<T>(Func<HttpRequestMessage> crear)
+    {
+        var tokenUsado = _tokens.Acceso;
+        var respuesta = await MandarAsync(crear(), tokenUsado);
+
+        if (respuesta.StatusCode == HttpStatusCode.Unauthorized && tokenUsado != "")
+        {
+            respuesta.Dispose();
+            if (!await RenovarAsync(tokenUsado))
+            {
+                _tokens.AvisarVencida();
+                return (null, new RespuestaApi<T> { Estado = 401, Codigo = "SESION_INVALIDA", Mensaje = SesionVencida });
+            }
+
+            respuesta = await MandarAsync(crear(), _tokens.Acceso);
+        }
+
+        return (respuesta, null);
     }
 
     private Task<HttpResponseMessage> MandarAsync(HttpRequestMessage pedido, string token)

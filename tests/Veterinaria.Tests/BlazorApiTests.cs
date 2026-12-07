@@ -286,6 +286,95 @@ public class BlazorApiTests
             falsa.Pedidos.Select(p => p.Ruta));
     }
 
+    // ---------- Tramo 4: «Mis animales» y la foto ----------
+
+    private static readonly byte[] Png = { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2 };
+
+    private static (AnimalApiService Animales, ApiFalsa Falsa) Animales()
+    {
+        var (api, tokens, falsa) = Cliente();
+        tokens.Guardar("acceso", "refresco");
+        falsa.Responder = (pedido, _) => (pedido.Method.Method, pedido.RequestUri!.AbsolutePath) switch
+        {
+            ("GET", "/api/v1/especies") => Json(200, new[] { new { id = 1, nombre = "Perro" }, new { id = 11, nombre = "Caballo" } }),
+            ("GET", "/api/v1/animales") => Json(200, new { items = new[] { new { id = 5, nombre = "Luna", especie = "Perro", especieId = 1, tieneFoto = true }, new { id = 6, nombre = "Tom", especie = "Perro", especieId = 1, tieneFoto = false } }, page = 1, pageSize = 50, totalItems = 2 }),
+            ("GET", "/api/v1/animales/5/foto") => new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(Png) { Headers = { ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/png") } } },
+            ("GET", "/api/v1/animales/5") => Json(200, new { id = 5, nombre = "Luna", especie = "Perro", especieId = 1, tieneFoto = true }),
+            ("GET", _) => Problema(404, "ANIMAL_NO_ENCONTRADO", "No encontramos ese animal entre los tuyos."),
+            ("POST", "/api/v1/animales") => Json(201, new { id = 9, nombre = "Lucero", especie = "Caballo", especieId = 11 }),
+            ("PUT", "/api/v1/animales/5") => Json(200, new { id = 5, nombre = "Luna" }),
+            _ => Json(200, new { mensaje = "ok" })
+        };
+        return (new AnimalApiService(api), falsa);
+    }
+
+    [Fact]
+    public async Task Mis_animales_trae_la_foto_solo_de_los_que_tienen()
+    {
+        var (animales, falsa) = Animales();
+
+        var lista = await animales.ObtenerDeAsync(6);
+
+        Assert.Equal(new[] { "Luna", "Tom" }, lista.Select(a => a.Nombre));
+        Assert.Equal("data:image/png;base64," + Convert.ToBase64String(Png), lista[0].Foto);
+        Assert.Equal("", lista[1].Foto);
+        Assert.DoesNotContain(falsa.Pedidos, p => p.Ruta == "/api/v1/animales/6/foto");
+    }
+
+    [Fact]
+    public async Task Alta_manda_el_id_de_la_especie_y_sube_la_foto_en_multipart()
+    {
+        var (animales, falsa) = Animales();
+        var foto = "data:image/png;base64," + Convert.ToBase64String(Png);
+
+        var r = await animales.CrearAsync(new AnimalFormulario { Nombre = "Lucero", Especie = "Caballo", Sexo = "Macho", Foto = foto }, 6);
+
+        Assert.True(r.Exito, r.Mensaje);
+        Assert.Equal("Lucero quedó registrado.", r.Mensaje);
+        Assert.Contains("\"especieId\":11", falsa.Pedidos.Single(p => p.Metodo == HttpMethod.Post).Cuerpo);
+        var subida = falsa.Pedidos.Single(p => p.Ruta == "/api/v1/animales/9/foto");
+        Assert.Equal(HttpMethod.Put, subida.Metodo);
+        Assert.Contains("name=archivo", subida.Cuerpo);
+        Assert.Contains("Caballo", animales.Especies);
+    }
+
+    [Fact]
+    public async Task Editar_sin_foto_quita_la_que_tenia_y_sin_cambios_no_la_toca()
+    {
+        var (animales, falsa) = Animales();
+        var luna = (await animales.ObtenerPorIdAsync(5, 6))!;
+
+        var sinCambios = animales.ParaEditar(luna);
+        await animales.EditarAsync(5, sinCambios, 6);
+        Assert.DoesNotContain(falsa.Pedidos, p => p.Ruta == "/api/v1/animales/5/foto" && p.Metodo != HttpMethod.Get);
+
+        var sinFoto = animales.ParaEditar(luna);
+        sinFoto.Foto = "";
+        var r = await animales.EditarAsync(5, sinFoto, 6);
+
+        Assert.True(r.Exito);
+        Assert.Contains(falsa.Pedidos, p => p.Ruta == "/api/v1/animales/5/foto" && p.Metodo == HttpMethod.Delete);
+    }
+
+    [Fact]
+    public async Task RN18_un_animal_ajeno_da_null_sin_error_de_conexion_y_no_hay_ejemplos()
+    {
+        var (animales, _) = Animales();
+
+        Assert.Null(await animales.ObtenerPorIdAsync(99, 6));
+        Assert.Equal("", animales.UltimoError);
+        Assert.False(animales.PermiteEjemplos);
+    }
+
+    [Fact]
+    public void La_data_url_se_lee_con_su_tipo()
+    {
+        var (bytes, tipo) = AnimalApiService.LeerDataUrl("data:image/webp;base64," + Convert.ToBase64String(Png));
+
+        Assert.Equal(("image/webp", Png), (tipo, bytes));
+        Assert.Empty(AnimalApiService.LeerDataUrl("no-es-data-url").Bytes);
+    }
+
     // ---------- SesionApiService ----------
 
     private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)

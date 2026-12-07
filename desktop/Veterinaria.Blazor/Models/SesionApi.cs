@@ -50,3 +50,12 @@ public class RespuestaApi<T>
     public string Codigo { get; set; } = "";
     public string Mensaje { get; set; } = "";
 }
+
+// Archivo bajado de la API (foto, adjunto).
+public class ArchivoApi
+{
+    public byte[] Contenido { get; set; } = Array.Empty<byte>();
+    public string Tipo { get; set; } = "";
+
+    public string ComoDataUrl() => $"data:{Tipo};base64,{Convert.ToBase64String(Contenido)}";
+}
