@@ -38,7 +38,12 @@ public interface ICuentaRepository
 
 public class CuentaDuplicadaException : Exception
 {
-    public CuentaDuplicadaException(Exception interna) : base("El correo ya tiene una cuenta.", interna)
+    public CuentaDuplicadaException(Exception interna, bool porDocumento = false)
+        : base(porDocumento ? "El documento ya tiene una cuenta." : "El correo ya tiene una cuenta.", interna)
     {
+        PorDocumento = porDocumento;
     }
+
+    // True si el choque fue en el índice único de documento (A-04) y no en el de correo.
+    public bool PorDocumento { get; }
 }

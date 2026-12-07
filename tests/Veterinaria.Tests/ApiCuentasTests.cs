@@ -98,8 +98,16 @@ public class ApiCuentasTests
             return Task.CompletedTask;
         }
 
+        // Simula que otro registro ganó la carrera y lo frenó un índice único de la base.
+        public CuentaDuplicadaException? ChoqueAlGuardar { get; set; }
+
         public Task GuardarAsync()
         {
+            if (ChoqueAlGuardar != null)
+            {
+                throw ChoqueAlGuardar;
+            }
+
             // Como EF: el código creado junto con la cuenta recibe el Id de la cuenta al guardar.
             foreach (var codigo in Codigos.Where(c => c.Cuenta != null))
             {
@@ -264,6 +272,19 @@ public class ApiCuentasTests
         Assert.Equal("CUENTA_NO_DISPONIBLE", mismoCorreo.Codigo);
         Assert.Equal(409, mismoDocumento.Estado);
         Assert.Single(e.Repo.Cuentas);
+    }
+
+    [Fact]
+    public async Task A04_si_el_indice_de_documento_frena_la_carrera_el_mensaje_habla_del_documento()
+    {
+        var e = new Escenario();
+        e.Repo.ChoqueAlGuardar = new CuentaDuplicadaException(new Exception("Duplicate entry"), porDocumento: true);
+
+        var r = await e.Cuentas.RegistrarAsync(Registro());
+
+        Assert.Equal((409, "CUENTA_NO_DISPONIBLE"), (r.Estado, r.Codigo));
+        Assert.Contains("documento", r.Mensaje);
+        Assert.Empty(e.Correo.Enviados);
     }
 
     [Fact]

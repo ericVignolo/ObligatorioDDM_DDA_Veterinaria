@@ -105,7 +105,7 @@ public class CuentaRepository : ICuentaRepository
         }
         catch (DbUpdateException ex) when (ex.InnerException?.Message.Contains("Duplicate entry", StringComparison.OrdinalIgnoreCase) == true)
         {
-            throw new CuentaDuplicadaException(ex);
+            throw new CuentaDuplicadaException(ex, ex.InnerException.Message.Contains("TipoDocumento", StringComparison.OrdinalIgnoreCase));
         }
     }
 }
