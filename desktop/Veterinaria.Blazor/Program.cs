@@ -15,7 +15,16 @@ builder.Services.AddScoped<ProfesionalService>();
 builder.Services.AddScoped<DocumentoLegalService>();
 builder.Services.AddScoped<CuentaService>();
 builder.Services.AddScoped<PersonalService>();
-builder.Services.AddScoped<SesionService>();
+// Sección C (C-032): la sesión ingresa con la API. SesionApiService hereda de SesionService, así que las
+// páginas que piden SesionService reciben esta. Los servicios en memoria que siguen registrados son de los
+// módulos que todavía no se conectaron (ver docs/sesiones).
+builder.Services.AddScoped<TokensApi>();
+builder.Services.AddHttpClient<ApiCliente>(cliente =>
+{
+    cliente.BaseAddress = new Uri(builder.Configuration["Api:Url"] ?? "https://localhost:7191/");
+    cliente.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<SesionService, SesionApiService>();
 builder.Services.AddScoped<IntencionService>();
 builder.Services.AddScoped<AnimalService>();
 builder.Services.AddScoped<AgendaService>();

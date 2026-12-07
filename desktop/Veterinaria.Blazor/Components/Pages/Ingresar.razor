@@ -21,10 +21,6 @@ else if (Sesion.Iniciada)
 }
 else
 {
-    <div class="alert alert-secondary small">
-        Demostración: podés ingresar con las cuentas de la guía o con una creada desde que abriste esta pestaña. <a href="demo">Ver la guía</a>.
-    </div>
-
     @if (!string.IsNullOrEmpty(error))
     {
         <div class="alert alert-danger" role="alert">
@@ -36,7 +32,7 @@ else
         </div>
     }
 
-    <EditForm Model="datos" OnValidSubmit="IniciarSesion" FormName="ingresar">
+    <EditForm Model="datos" OnValidSubmit="IniciarSesionAsync" FormName="ingresar">
         <DataAnnotationsValidator />
         <div style="max-width: 24rem;">
             <div class="mb-3">
@@ -49,19 +45,31 @@ else
                 <InputText id="contrasena" type="password" class="form-control" @bind-Value="datos.Contrasena" autocomplete="current-password" />
                 <ValidationMessage For="() => datos.Contrasena" />
             </div>
-            <button type="submit" class="btn btn-primary">Ingresar</button>
+            @if (pideCodigo)
+            {
+                @* RNF-SEG-04: la cuenta tiene la verificación en dos pasos activa. *@
+                <div class="mb-3">
+                    <label class="form-label" for="codigo">Código de la app autenticadora</label>
+                    <InputText id="codigo" class="form-control" @bind-Value="datos.CodigoSegundoFactor"
+                               inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
+                </div>
+            }
+            <button type="submit" class="btn btn-primary" disabled="@enviando">
+                @(enviando ? "Ingresando…" : "Ingresar")
+            </button>
         </div>
     </EditForm>
 
     <p class="mt-3">¿No tenés cuenta? <a href="registro">Creá una</a>.</p>
     <p><a href="recuperar">¿Olvidaste tu contraseña?</a></p>
 
-    @* SOLO DEMOSTRACIÓN (A-010): cuentas del personal para probar el panel. *@
+    @* SOLO DEMOSTRACIÓN (C-01, DT-SEG-03): personal de la semilla de la API, para probar el panel.
+       Se quita antes de exponer el sistema (C-034). *@
     <details class="mt-4">
         <summary>Cuentas de demostración</summary>
-        <p class="small mt-2 mb-1">Contraseña para todas: <code>@PersonalService.ContrasenaDemo</code></p>
+        <p class="small mt-2 mb-1">Contraseña del personal: <code>@PersonalService.ContrasenaDemo</code></p>
         <ul class="small">
-            <li><code>ana.demo@@vitalia.uy</code>, <code>pedro.demo@@vitalia.uy</code> — Cliente</li>
+            <li>Cliente: la cuenta que creaste y verificaste en la API</li>
             <li><code>recepcion@@vitalia.uy</code> — Recepción</li>
             <li><code>ferreira@@vitalia.uy</code>, <code>silveira@@vitalia.uy</code>, <code>acosta@@vitalia.uy</code> — Veterinario/a</li>
             <li><code>admin@@vitalia.uy</code> — Administrador</li>
@@ -73,18 +81,31 @@ else
     private InicioSesion datos = new();
     private string error = "";
     private bool debeVerificar;
+    private bool pideCodigo;
+    private bool enviando;
 
-    private void IniciarSesion()
+    private async Task IniciarSesionAsync()
     {
         error = "";
         debeVerificar = false;
+        enviando = true;
 
-        var resultado = Sesion.Ingresar(datos);
+        var resultado = await Sesion.IngresarAsync(datos);
+        enviando = false;
         if (!resultado.Exito)
         {
+            if (resultado.Codigo == SesionApiService.CodigoSegundoFactorRequerido)
+            {
+                // Se conserva la contraseña: el próximo envío manda las dos cosas juntas.
+                pideCodigo = true;
+                error = resultado.Mensaje;
+                return;
+            }
+
             error = resultado.Mensaje;
-            debeVerificar = resultado.Mensaje.StartsWith("Todavía no verificaste");
+            debeVerificar = resultado.Codigo == "CUENTA_NO_VERIFICADA" || resultado.Mensaje.StartsWith("Todavía no verificaste");
             datos.Contrasena = "";
+            datos.CodigoSegundoFactor = "";
             return;
         }
 

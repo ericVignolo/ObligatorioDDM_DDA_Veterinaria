@@ -1,0 +1,260 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using Veterinaria.Blazor.Models;
+using Veterinaria.Blazor.Services;
+
+namespace Veterinaria.Tests;
+
+// Blazor conectado a la API (sección C, C-032, tramo 1): cliente HTTP con token, renovación y errores en
+// español, y la sesión que ingresa con la API. Sin red: un manejador falso responde como la API.
+public class BlazorApiTests
+{
+    private class ApiFalsa : HttpMessageHandler
+    {
+        public List<(HttpMethod Metodo, string Ruta, string? Token, string Cuerpo)> Pedidos { get; } = new();
+        public Func<HttpRequestMessage, string, HttpResponseMessage> Responder { get; set; } = (_, _) => Json(200, new { });
+        public bool SinConexion { get; set; }
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage pedido, CancellationToken cancelacion)
+        {
+            if (SinConexion)
+            {
+                throw new HttpRequestException("No se pudo conectar.");
+            }
+
+            var cuerpo = pedido.Content == null ? "" : await pedido.Content.ReadAsStringAsync(cancelacion);
+            Pedidos.Add((pedido.Method, pedido.RequestUri!.AbsolutePath, pedido.Headers.Authorization?.Parameter, cuerpo));
+            return Responder(pedido, cuerpo);
+        }
+    }
+
+    private static HttpResponseMessage Json(int estado, object cuerpo)
+        => new((HttpStatusCode)estado) { Content = new StringContent(JsonSerializer.Serialize(cuerpo), Encoding.UTF8, "application/json") };
+
+    private static HttpResponseMessage Problema(int estado, string codigo, string detalle)
+        => new((HttpStatusCode)estado)
+        {
+            Content = new StringContent(JsonSerializer.Serialize(new { title = "t", status = estado, detail = detalle, code = codigo }), Encoding.UTF8, "application/problem+json")
+        };
+
+    private static (ApiCliente Api, TokensApi Tokens, ApiFalsa Falsa) Cliente()
+    {
+        var falsa = new ApiFalsa();
+        var tokens = new TokensApi();
+        var http = new HttpClient(falsa) { BaseAddress = new Uri("https://localhost:7191/") };
+        return (new ApiCliente(http, tokens), tokens, falsa);
+    }
+
+    private class Dato
+    {
+        public int Id { get; set; }
+    }
+
+    // ---------- ApiCliente ----------
+
+    [Fact]
+    public async Task Manda_el_token_de_acceso_y_lee_el_valor()
+    {
+        var (api, tokens, falsa) = Cliente();
+        tokens.Guardar("acceso-1", "refresco-1");
+        falsa.Responder = (_, _) => Json(200, new { id = 7 });
+
+        var r = await api.GetAsync<Dato>("api/v1/animales/7");
+
+        Assert.True(r.Exito);
+        Assert.Equal(7, r.Valor!.Id);
+        Assert.Equal("acceso-1", Assert.Single(falsa.Pedidos).Token);
+    }
+
+    [Fact]
+    public async Task Con_401_renueva_una_vez_y_repite_el_pedido_con_el_token_nuevo()
+    {
+        var (api, tokens, falsa) = Cliente();
+        tokens.Guardar("viejo", "refresco-1");
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.AbsolutePath switch
+        {
+            "/api/v1/sesiones/refresco" => Json(200, new { tokenAcceso = "nuevo", tokenRefresco = "refresco-2" }),
+            _ when pedido.Headers.Authorization?.Parameter == "viejo" => Problema(401, "", ""),
+            _ => Json(200, new { id = 1 })
+        };
+
+        var r = await api.GetAsync<Dato>("api/v1/animales/1");
+
+        Assert.True(r.Exito);
+        Assert.Equal(("nuevo", "refresco-2"), (tokens.Acceso, tokens.Refresco));
+        Assert.Equal(new[] { "/api/v1/animales/1", "/api/v1/sesiones/refresco", "/api/v1/animales/1" }, falsa.Pedidos.Select(p => p.Ruta));
+        Assert.Contains("refresco-1", falsa.Pedidos[1].Cuerpo);
+        Assert.Equal("nuevo", falsa.Pedidos[2].Token);
+    }
+
+    [Fact]
+    public async Task Si_la_renovacion_falla_la_sesion_vence_y_se_avisa()
+    {
+        var (api, tokens, falsa) = Cliente();
+        tokens.Guardar("viejo", "refresco-1");
+        var avisos = 0;
+        tokens.Vencida += () => avisos++;
+        falsa.Responder = (_, _) => Problema(401, "SESION_INVALIDA", "Tu sesión venció. Volvé a ingresar.");
+
+        var r = await api.GetAsync<Dato>("api/v1/animales");
+
+        Assert.Equal((401, "SESION_INVALIDA", ApiCliente.SesionVencida), (r.Estado, r.Codigo, r.Mensaje));
+        Assert.Equal(1, avisos);
+        Assert.False(tokens.Hay);
+        Assert.Equal(2, falsa.Pedidos.Count); // el pedido y un solo intento de renovar
+    }
+
+    [Fact]
+    public async Task Sin_sesion_un_401_no_intenta_renovar()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(401, "CREDENCIALES_INVALIDAS", "El correo o la contraseña no son correctos.");
+
+        var r = await api.PostAsync<SesionApi>("api/v1/sesiones", new { correo = "a@b.uy", contrasena = "x" });
+
+        Assert.Equal(("CREDENCIALES_INVALIDAS", "El correo o la contraseña no son correctos."), (r.Codigo, r.Mensaje));
+        Assert.Single(falsa.Pedidos);
+    }
+
+    [Fact]
+    public async Task Los_errores_muestran_el_detail_y_los_de_validacion_sus_mensajes()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "MICROCHIP_REPETIDO", "Ese microchip ya está registrado.");
+        var conflicto = await api.PostAsync<Dato>("api/v1/animales", new { });
+
+        falsa.Responder = (_, _) => Json(400, new { title = "Datos", status = 400, errors = new { Nombre = new[] { "Ingresá el nombre." }, Sexo = new[] { "Elegí el sexo." } } });
+        var validacion = await api.PostAsync<Dato>("api/v1/animales", new { });
+
+        Assert.Equal((409, "MICROCHIP_REPETIDO", "Ese microchip ya está registrado."), (conflicto.Estado, conflicto.Codigo, conflicto.Mensaje));
+        Assert.Equal(("DATOS_INVALIDOS", "Ingresá el nombre. Elegí el sexo."), (validacion.Codigo, validacion.Mensaje));
+    }
+
+    [Fact]
+    public async Task Sin_conexion_devuelve_un_mensaje_claro()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.SinConexion = true;
+
+        var r = await api.GetAsync<Dato>("api/v1/servicios");
+
+        Assert.Equal((false, 0, "SIN_CONEXION", ApiCliente.SinConexion), (r.Exito, r.Estado, r.Codigo, r.Mensaje));
+    }
+
+    // ---------- SesionApiService ----------
+
+    private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)
+    {
+        var (api, tokens, falsa) = Cliente();
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.AbsolutePath switch
+        {
+            "/api/v1/sesiones" when pedido.Method == HttpMethod.Post => Json(200, new { tokenAcceso = "acceso", tokenRefresco = "refresco", cuentaId = 6, nombre = "Ana Pérez", roles }),
+            "/api/v1/cuentas/yo" => Json(200, new { id = 6, nombre = "Ana", apellido = "Pérez", correo = "ana@correo.uy", verificada = true, roles }),
+            _ => new HttpResponseMessage(HttpStatusCode.NoContent)
+        };
+        var legales = new DocumentoLegalService();
+        var sesion = new SesionApiService(new CuentaService(legales), new PersonalService(), api, tokens);
+        return (sesion, tokens, falsa);
+    }
+
+    [Fact]
+    public async Task El_cliente_ingresa_con_la_API_y_la_cuenta_sale_de_cuentas_yo()
+    {
+        var (sesion, tokens, _) = Sesion("Cliente");
+
+        var r = await sesion.IngresarAsync(new InicioSesion { Correo = " ana@correo.uy ", Contrasena = "Secreta123" });
+
+        Assert.True(r.Exito);
+        Assert.True(sesion.Iniciada);
+        Assert.False(sesion.EsPersonal);
+        Assert.Equal((6, "Ana", "Pérez", "ana@correo.uy"), (sesion.CuentaActual!.Id, sesion.CuentaActual.Nombre, sesion.CuentaActual.Apellido, sesion.CuentaActual.Correo));
+        Assert.Equal(("acceso", "refresco"), (tokens.Acceso, tokens.Refresco));
+    }
+
+    [Fact]
+    public async Task Recepcionista_de_la_API_es_Recepcion_en_Blazor()
+    {
+        var (sesion, _, _) = Sesion("Recepcionista");
+
+        await sesion.IngresarAsync(new InicioSesion { Correo = "recepcion@vitalia.uy", Contrasena = "Vitalia2026!" });
+
+        Assert.True(sesion.EsPersonal);
+        Assert.Equal(PersonalService.Recepcion, sesion.PersonalActual!.Rol);
+        Assert.True(sesion.TieneRol(PersonalService.Recepcion));
+        Assert.False(sesion.TieneRol(PersonalService.Veterinario));
+    }
+
+    [Fact]
+    public async Task Con_varios_roles_TieneRol_los_reconoce_todos()
+    {
+        var (sesion, _, _) = Sesion("Recepcionista", "Administrador");
+
+        await sesion.IngresarAsync(new InicioSesion { Correo = "x@vitalia.uy", Contrasena = "x" });
+
+        Assert.Equal(PersonalService.Administrador, sesion.PersonalActual!.Rol);
+        Assert.True(sesion.TieneRol(PersonalService.Recepcion));
+        Assert.True(sesion.TieneRol(PersonalService.Administrador));
+    }
+
+    [Fact]
+    public async Task Con_dos_pasos_activos_pide_el_codigo_sin_iniciar_sesion()
+    {
+        var (sesion, tokens, falsa) = Sesion("Administrador");
+        falsa.Responder = (_, cuerpo) => cuerpo.Contains("\"codigoSegundoFactor\":null")
+            ? Json(200, new { requiereSegundoFactor = true })
+            : Json(200, new { tokenAcceso = "a", tokenRefresco = "r", cuentaId = 5, nombre = "Gonzalo Rivas", roles = new[] { "Administrador" } });
+
+        var primero = await sesion.IngresarAsync(new InicioSesion { Correo = "admin@vitalia.uy", Contrasena = "Vitalia2026!" });
+        Assert.Equal(SesionApiService.CodigoSegundoFactorRequerido, primero.Codigo);
+        Assert.False(sesion.HaySesion);
+        Assert.False(tokens.Hay);
+
+        var segundo = await sesion.IngresarAsync(new InicioSesion { Correo = "admin@vitalia.uy", Contrasena = "Vitalia2026!", CodigoSegundoFactor = "123456" });
+        Assert.True(segundo.Exito);
+        Assert.Contains("\"codigoSegundoFactor\":\"123456\"", falsa.Pedidos[^2].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Cuenta_sin_verificar_devuelve_el_codigo_de_la_API()
+    {
+        var (sesion, _, falsa) = Sesion("Cliente");
+        falsa.Responder = (_, _) => Problema(403, "CUENTA_NO_VERIFICADA", "Todavía no verificaste tu correo.");
+
+        var r = await sesion.IngresarAsync(new InicioSesion { Correo = "ana@correo.uy", Contrasena = "x" });
+
+        Assert.Equal(("CUENTA_NO_VERIFICADA", "Todavía no verificaste tu correo."), (r.Codigo, r.Mensaje));
+        Assert.False(sesion.HaySesion);
+    }
+
+    [Fact]
+    public async Task Salir_borra_la_sesion_y_revoca_el_refresco_en_la_API()
+    {
+        var (sesion, tokens, falsa) = Sesion("Cliente");
+        await sesion.IngresarAsync(new InicioSesion { Correo = "ana@correo.uy", Contrasena = "Secreta123" });
+        var cambios = 0;
+        sesion.Cambio += () => cambios++;
+
+        sesion.Salir();
+        await Task.Delay(50); // el DELETE sale sin esperar
+
+        Assert.False(sesion.HaySesion);
+        Assert.False(tokens.Hay);
+        Assert.Equal(1, cambios);
+        var cierre = falsa.Pedidos.Last();
+        Assert.Equal((HttpMethod.Delete, "/api/v1/sesiones"), (cierre.Metodo, cierre.Ruta));
+        Assert.Contains("refresco", cierre.Cuerpo);
+    }
+
+    [Fact]
+    public async Task Si_la_API_dice_que_la_sesion_vencio_la_pestana_queda_sin_sesion()
+    {
+        var (sesion, tokens, _) = Sesion("Cliente");
+        await sesion.IngresarAsync(new InicioSesion { Correo = "ana@correo.uy", Contrasena = "Secreta123" });
+
+        tokens.AvisarVencida();
+
+        Assert.False(sesion.HaySesion);
+        Assert.Null(sesion.CuentaActual);
+    }
+}
