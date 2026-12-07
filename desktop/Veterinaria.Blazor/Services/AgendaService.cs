@@ -255,6 +255,44 @@ public class AgendaService
         return libres;
     }
 
+    // ---- Versiones asincrónicas para la reserva y «Mis turnos»: AgendaApiService las manda a la API
+    // (sección C, tramo 5). Acá, las mismas reglas en memoria. ----
+
+    // true = los turnos vienen de la API (la seña la genera la API y no se puede simular otro cliente).
+    public virtual bool UsaApi => false;
+
+    public string UltimoError { get; protected set; } = "";
+
+    public virtual Task<DisponibilidadAgenda> DisponibilidadAsync(int clienteId, int profesionalId, int prestacionId, int animalId, DateOnly fecha, int excluirTurnoId = 0)
+    {
+        var horarios = HorariosLibres(profesionalId, prestacionId, animalId, fecha, excluirTurnoId);
+        return Task.FromResult(new DisponibilidadAgenda
+        {
+            Fecha = fecha,
+            Horarios = horarios,
+            ProximoDiaConHorarios = horarios.Count == 0 ? ProximoDiaConHorarios(profesionalId, prestacionId, animalId, fecha.AddDays(1), excluirTurnoId) : null,
+            AvisoAusencias = MensajeAusencias(clienteId)
+        });
+    }
+
+    public virtual Task<ResultadoTurno> ReservarAsync(int clienteId, int animalId, int prestacionId, int profesionalId, DateTime inicio)
+    {
+        var resultado = Reservar(clienteId, animalId, prestacionId, profesionalId, inicio, out var turno);
+        return Task.FromResult(new ResultadoTurno { Exito = resultado.Exito, Mensaje = resultado.Mensaje, Turno = turno });
+    }
+
+    public virtual Task<ResultadoOperacion> ReprogramarAsync(int turnoId, int clienteId, DateTime nuevoInicio)
+        => Task.FromResult(Reprogramar(turnoId, clienteId, nuevoInicio));
+
+    public virtual Task<Turno?> ObtenerDeAsync(int turnoId, int clienteId) => Task.FromResult(ObtenerDe(turnoId, clienteId));
+
+    public virtual Task<List<Turno>> ProximosDeAsync(int clienteId) => Task.FromResult(ProximosDe(clienteId));
+
+    public virtual Task<List<Turno>> HistorialDeAsync(int clienteId) => Task.FromResult(HistorialDe(clienteId));
+
+    public virtual Task<ResultadoOperacion> CancelarAsync(int turnoId, int clienteId, string motivo)
+        => Task.FromResult(Cancelar(turnoId, clienteId, motivo));
+
     // Revalida todo al confirmar: el horario pudo ocuparse mientras el cliente elegía (CU-CLI-02, paso 5).
     public ResultadoOperacion Reservar(int clienteId, int animalId, int prestacionId, int profesionalId, DateTime inicio, out Turno? turno)
     {
@@ -475,6 +513,11 @@ public class AgendaService
     // RN-06: el cliente cancela o reprograma solo un turno Confirmado y con más de 24 h de anticipación.
     public bool PuedeGestionar(Turno turno)
     {
+        if (turno.PuedeGestionarSegunApi is bool segunApi)
+        {
+            return segunApi;
+        }
+
         return (turno.Estado == "Confirmado" || turno.Estado == PendienteSena) && turno.Inicio - DateTime.Now > TimeSpan.FromHours(HorasParaCancelar);
     }
 

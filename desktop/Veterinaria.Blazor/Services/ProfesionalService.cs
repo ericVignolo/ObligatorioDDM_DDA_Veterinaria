@@ -119,6 +119,13 @@ public class ProfesionalService
         return ObtenerPublicos().FirstOrDefault(p => p.Id == id);
     }
 
+    public async Task<List<Profesional>> ObtenerParaAsync(int prestacionId, string especie)
+    {
+        return (await ObtenerPublicosAsync())
+            .Where(p => p.PrestacionIds.Contains(prestacionId) && p.Especies.Contains(especie))
+            .ToList();
+    }
+
     // Solo quienes realizan ese servicio y atienden esa especie (A-015, paso 2).
     public List<Profesional> ObtenerPara(int prestacionId, string especie)
     {

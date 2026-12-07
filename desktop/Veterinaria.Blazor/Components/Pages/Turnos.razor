@@ -44,7 +44,15 @@
         </li>
     </ul>
 
-    @if (!verHistorial)
+    @if (cargando)
+    {
+        <p role="status">Cargando tus turnos…</p>
+    }
+    else if (Agenda.UltimoError != "")
+    {
+        <div class="alert alert-warning" role="alert">@Agenda.UltimoError</div>
+    }
+    else if (!verHistorial)
     {
         @if (proximos.Count == 0)
         {
@@ -155,22 +163,26 @@
     private string mensaje = "";
     private bool exito;
 
-    protected override void OnParametersSet()
+    private bool cargando = true;
+
+    protected override async Task OnParametersSetAsync()
     {
-        Cargar();
+        await CargarAsync();
         var id = Confirmado ?? Reprogramado;
         confirmado = id is null ? null : proximos.FirstOrDefault(t => t.Id == id);
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
         if (Sesion.CuentaActual is null)
         {
             return;
         }
 
-        proximos = Agenda.ProximosDe(Sesion.CuentaActual.Id);
-        historial = Agenda.HistorialDe(Sesion.CuentaActual.Id);
+        cargando = true;
+        proximos = await Agenda.ProximosDeAsync(Sesion.CuentaActual.Id);
+        historial = await Agenda.HistorialDeAsync(Sesion.CuentaActual.Id);
+        cargando = false;
     }
 
     private void EmpezarCancelacion(int turnoId)
@@ -180,30 +192,36 @@
         mensaje = "";
     }
 
-    private void ConfirmarCancelacion(int turnoId)
+    private async Task ConfirmarCancelacion(int turnoId)
     {
         if (Sesion.CuentaActual is null)
         {
             return;
         }
 
-        var resultado = Agenda.Cancelar(turnoId, Sesion.CuentaActual.Id, cancelacion.Motivo);
+        var resultado = await Agenda.CancelarAsync(turnoId, Sesion.CuentaActual.Id, cancelacion.Motivo);
         exito = resultado.Exito;
         mensaje = resultado.Mensaje;
         cancelandoId = 0;
         confirmado = null;
-        Cargar();
+        await CargarAsync();
     }
 
+    // Con la API el turno trae los nombres; en memoria se buscan en los servicios.
     private string NombreAnimal(Turno turno)
     {
+        if (turno.NombreAnimal != "")
+        {
+            return turno.NombreAnimal;
+        }
+
         return Sesion.CuentaActual is null ? "" : AnimalService.ObtenerPorId(turno.AnimalId, Sesion.CuentaActual.Id)?.Nombre ?? "";
     }
 
     private string Resumen(Turno turno)
     {
-        var servicio = PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre;
-        var profesional = ProfesionalService.ObtenerPorId(turno.ProfesionalId)?.Nombre;
+        var servicio = turno.NombrePrestacion != "" ? turno.NombrePrestacion : PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre;
+        var profesional = turno.NombreProfesional != "" ? turno.NombreProfesional : ProfesionalService.ObtenerPorId(turno.ProfesionalId)?.Nombre;
         return $"{servicio} para {NombreAnimal(turno)} con {profesional}";
     }
 

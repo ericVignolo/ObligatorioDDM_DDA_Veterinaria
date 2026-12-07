@@ -29,7 +29,7 @@ builder.Services.AddHttpClient<ApiCliente>(cliente =>
 builder.Services.AddScoped<SesionService, SesionApiService>();
 builder.Services.AddScoped<IntencionService>();
 builder.Services.AddScoped<AnimalService, AnimalApiService>(); // tramo 4: «Mis animales» y la foto
-builder.Services.AddScoped<AgendaService>();
+builder.Services.AddScoped<AgendaService, AgendaApiService>(); // tramo 5: reserva y «Mis turnos»
 builder.Services.AddScoped<InventarioService>();
 builder.Services.AddScoped<CobroService>();
 builder.Services.AddScoped<ConsentimientoService>();

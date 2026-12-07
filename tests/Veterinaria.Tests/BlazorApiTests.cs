@@ -376,6 +376,88 @@ public class BlazorApiTests
         Assert.Empty(AnimalApiService.LeerDataUrl("no-es-data-url").Bytes);
     }
 
+    // ---------- Tramo 5: reserva y «Mis turnos» ----------
+
+    private static (AgendaApiService Agenda, ApiFalsa Falsa) Agenda()
+    {
+        var (api, tokens, falsa) = Cliente();
+        tokens.Guardar("acceso", "refresco");
+        var agenda = new AgendaApiService(new ProfesionalService(), new PrestacionService(), new AnimalService(), api);
+        return (agenda, falsa);
+    }
+
+    private static object TurnoJson(int id, string estado = "Confirmado", bool puedeGestionar = true) => new
+    {
+        id, estado, inicio = new DateTime(2026, 12, 10, 9, 0, 0), fin = new DateTime(2026, 12, 10, 9, 30, 0),
+        clienteId = 6, cliente = "Ana Pérez", animalId = 5, animal = "Luna", especie = "Perro",
+        prestacionId = 1, prestacion = "Consulta clínica general", profesionalId = 1, profesional = "Dra. Lucía Ferreira",
+        puedeGestionar
+    };
+
+    [Fact]
+    public async Task La_disponibilidad_viene_de_la_API_con_el_proximo_dia_y_el_aviso()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (_, _) => Json(200, new { fecha = "2026-12-10", horarios = Array.Empty<DateTime>(), proximoDiaConHorarios = "2026-12-11", avisoAusencias = "Tenés 2 ausencias sin aviso." });
+
+        var d = await agenda.DisponibilidadAsync(6, 1, 1, 5, new DateOnly(2026, 12, 10));
+
+        Assert.Empty(d.Horarios);
+        Assert.Equal(new DateOnly(2026, 12, 11), d.ProximoDiaConHorarios);
+        Assert.Equal("Tenés 2 ausencias sin aviso.", d.AvisoAusencias);
+        Assert.Equal("/api/v1/turnos/disponibilidad", falsa.Pedidos[0].Ruta);
+        Assert.True(agenda.UsaApi);
+    }
+
+    [Fact]
+    public async Task Reservar_devuelve_el_turno_con_los_nombres_y_un_choque_trae_el_mensaje_de_la_API()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (_, _) => Json(201, TurnoJson(40));
+
+        var ok = await agenda.ReservarAsync(6, 5, 1, 1, new DateTime(2026, 12, 10, 9, 0, 0));
+
+        Assert.True(ok.Exito);
+        Assert.Equal((40, "Luna", "Consulta clínica general", "Dra. Lucía Ferreira"), (ok.Turno!.Id, ok.Turno.NombreAnimal, ok.Turno.NombrePrestacion, ok.Turno.NombreProfesional));
+        Assert.Contains("\"animalId\":5", falsa.Pedidos[0].Cuerpo);
+
+        falsa.Responder = (_, _) => Problema(409, "HORARIO_OCUPADO", "Ese horario ya no está disponible. Te mostramos los horarios actualizados.");
+        var choque = await agenda.ReservarAsync(6, 5, 1, 1, new DateTime(2026, 12, 10, 9, 0, 0));
+
+        Assert.Equal((false, "HORARIO_OCUPADO"), (choque.Exito, choque.Codigo));
+        Assert.Null(choque.Turno);
+    }
+
+    [Fact]
+    public async Task Mis_turnos_usa_la_vista_y_respeta_puede_gestionar_de_la_API()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.Query.Contains("vista=historial")
+            ? Json(200, new { items = new[] { TurnoJson(30, "Finalizado", false) }, page = 1, pageSize = 50, totalItems = 1 })
+            : Json(200, new { items = new[] { TurnoJson(40) }, page = 1, pageSize = 50, totalItems = 1 });
+
+        var proximos = await agenda.ProximosDeAsync(6);
+        var historial = await agenda.HistorialDeAsync(6);
+
+        Assert.Equal(40, Assert.Single(proximos).Id);
+        Assert.True(agenda.PuedeGestionar(proximos[0]));
+        Assert.False(agenda.PuedeGestionar(Assert.Single(historial)));
+    }
+
+    [Fact]
+    public async Task Cancelar_y_reprogramar_usan_sus_rutas()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (_, _) => Json(200, TurnoJson(40));
+
+        Assert.True((await agenda.CancelarAsync(40, 6, " me surgió algo ")).Exito);
+        Assert.True((await agenda.ReprogramarAsync(40, 6, new DateTime(2026, 12, 11, 10, 0, 0))).Exito);
+
+        Assert.Equal((HttpMethod.Post, "/api/v1/turnos/40/cancelacion"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Contains("\"motivo\":\"me surgió algo\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal((HttpMethod.Put, "/api/v1/turnos/40/horario"), (falsa.Pedidos[1].Metodo, falsa.Pedidos[1].Ruta));
+    }
+
     // ---------- SesionApiService ----------
 
     private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)

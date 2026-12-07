@@ -118,6 +118,11 @@ public class PrestacionService
     }
 
     // Servicios que se pueden reservar en línea (A-015).
+    public virtual async Task<List<Prestacion>> ObtenerReservablesAsync()
+    {
+        return (await ObtenerPublicasAsync()).Where(p => p.ReservableEnLinea && p.DuracionMinutos > 0).ToList();
+    }
+
     public List<Prestacion> ObtenerReservables()
     {
         return ObtenerPublicas()
