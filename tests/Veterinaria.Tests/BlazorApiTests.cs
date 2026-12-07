@@ -188,7 +188,7 @@ public class BlazorApiTests
             id = 2, nombre = "Dr. Martín Silveira", especialidad = "Grandes animales", descripcion = "d",
             especies = new[] { "Caballo", "Oveja" },
             servicios = new[] { new { id = 4, nombre = "Revisión de ovinos y bovinos" } },
-            horario = new[]
+            horario = new object[]
             {
                 new { dia = "Lunes", jornadas = new[] { new { desde = "09:00", hasta = "14:00" } }, descansos = new[] { new { desde = "11:30", hasta = "12:00" } } },
                 new { dia = "Sábado", jornadas = new[] { new { desde = "09:00", hasta = "12:00" } }, descansos = Array.Empty<object>() }
