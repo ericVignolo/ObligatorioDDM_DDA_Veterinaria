@@ -9,9 +9,11 @@ CultureInfo.DefaultThreadCurrentUICulture = culturaUruguay;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddScoped<PrestacionService>();
-builder.Services.AddScoped<ClinicaService>();
-builder.Services.AddScoped<ProfesionalService>();
+// Tramo 2 (sección C): catálogo, equipo y clínica desde la API. Cada XxxApiService hereda del servicio en
+// memoria y se registra en su lugar (ver SesionApiService más abajo).
+builder.Services.AddScoped<PrestacionService, PrestacionApiService>();
+builder.Services.AddScoped<ClinicaService, ClinicaApiService>();
+builder.Services.AddScoped<ProfesionalService, ProfesionalApiService>();
 builder.Services.AddScoped<DocumentoLegalService>();
 builder.Services.AddScoped<CuentaService>();
 builder.Services.AddScoped<PersonalService>();

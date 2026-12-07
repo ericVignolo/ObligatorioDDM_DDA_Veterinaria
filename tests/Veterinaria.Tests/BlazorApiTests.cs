@@ -142,6 +142,83 @@ public class BlazorApiTests
         Assert.Equal((false, 0, "SIN_CONEXION", ApiCliente.SinConexion), (r.Exito, r.Estado, r.Codigo, r.Mensaje));
     }
 
+    // ---------- Tramo 2: catálogo, equipo y clínica ----------
+
+    [Fact]
+    public async Task Catalogo_lee_los_servicios_de_la_API_con_su_precio_de_referencia()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new
+        {
+            items = new[] { new { id = 1, nombre = "Consulta general", descripcion = "d", reservableEnLinea = true, duracionMinutos = 30, precioReferencia = new { importe = 1200m, moneda = "UYU" } } },
+            page = 1, pageSize = 50, totalItems = 1
+        });
+        var servicio = new PrestacionApiService(api);
+
+        var lista = await servicio.ObtenerPublicasAsync();
+
+        var p = Assert.Single(lista);
+        Assert.Equal((1, "Consulta general", 1200m, true, 30), (p.Id, p.Nombre, p.PrecioDesde, p.ReservableEnLinea, p.DuracionMinutos));
+        Assert.Equal("", servicio.UltimoError);
+        Assert.Equal("/api/v1/servicios", falsa.Pedidos[0].Ruta);
+        Assert.Null(falsa.Pedidos[0].Token); // es público: sin sesión no manda token
+    }
+
+    [Fact]
+    public async Task Un_servicio_que_no_existe_no_es_un_error_de_conexion()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(404, "SERVICIO_NO_ENCONTRADO", "El servicio no existe o no está disponible.");
+        var servicio = new PrestacionApiService(api);
+
+        Assert.Null(await servicio.ObtenerPorIdAsync(99));
+        Assert.Equal("", servicio.UltimoError);
+
+        falsa.SinConexion = true;
+        Assert.Empty(await servicio.ObtenerPublicasAsync());
+        Assert.Equal(ApiCliente.SinConexion, servicio.UltimoError);
+    }
+
+    [Fact]
+    public async Task El_horario_de_la_API_se_describe_igual_que_en_memoria()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new
+        {
+            id = 2, nombre = "Dr. Martín Silveira", especialidad = "Grandes animales", descripcion = "d",
+            especies = new[] { "Caballo", "Oveja" },
+            servicios = new[] { new { id = 4, nombre = "Revisión de ovinos y bovinos" } },
+            horario = new[]
+            {
+                new { dia = "Lunes", jornadas = new[] { new { desde = "09:00", hasta = "14:00" } }, descansos = new[] { new { desde = "11:30", hasta = "12:00" } } },
+                new { dia = "Sábado", jornadas = new[] { new { desde = "09:00", hasta = "12:00" } }, descansos = Array.Empty<object>() }
+            }
+        });
+        var servicio = new ProfesionalApiService(api);
+
+        var p = (await servicio.ObtenerPorIdAsync(2))!;
+
+        Assert.Equal(new[] { 4 }, p.PrestacionIds);
+        Assert.Equal(new[] { "Caballo", "Oveja" }, p.Especies);
+        Assert.Equal(new[] { "Lunes: 09:00 a 14:00 (descanso 11:30 a 12:00)", "Sábado: 09:00 a 12:00" }, servicio.DescribirJornada(p));
+    }
+
+    [Fact]
+    public async Task La_clinica_se_lee_una_vez_por_pestana_y_sin_API_queda_la_institucional()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { nombre = "VITALIA", telefono = "+598 4544 0000", ciudad = "Nueva Palmira" });
+        var clinica = new ClinicaApiService(api);
+
+        Assert.Equal("Nueva Palmira", (await clinica.ObtenerAsync()).Ciudad);
+        await clinica.ObtenerAsync();
+        Assert.Single(falsa.Pedidos);
+
+        var (api2, _, falsa2) = Cliente();
+        falsa2.SinConexion = true;
+        Assert.Equal(new ClinicaService().Obtener().Nombre, (await new ClinicaApiService(api2).ObtenerAsync()).Nombre);
+    }
+
     // ---------- SesionApiService ----------
 
     private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)
