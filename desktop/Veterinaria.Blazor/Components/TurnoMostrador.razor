@@ -6,6 +6,7 @@
 @inject PrestacionService Prestaciones
 @inject ProfesionalService Profesionales
 @inject CobroService Cobros
+@inject CobroApiService CobrosApi
 @inject SesionService Sesion
 
 @* RF-REC-02, RN-09: Recepción da un turno en el mostrador; con «sobreturno» puede salir de los horarios libres, con motivo. *@
@@ -68,7 +69,7 @@
     @if (clienteElegido is not null)
     {
         var ausencias = clienteElegido.AusenciasRecientes;
-        var deuda = Cobros.AvisoDeuda(clienteId);
+        var deuda = Agenda.UsaApi ? avisoDeuda : Cobros.AvisoDeuda(clienteId);
         if (ausencias > 0)
         {
             <p class="small text-muted mt-2 mb-0">Ausencias sin aviso en 12 meses: @ausencias. @(ausencias >= Agenda.LimiteAusencias ? "No puede reservar en línea: el turno se da acá." : "")</p>
@@ -154,9 +155,20 @@
         reservables = await Prestaciones.ObtenerReservablesAsync();
     }
 
+    private string avisoDeuda = "";
+
     private async Task CambioCliente()
     {
         animalId = 0;
+
+        // RN-36: con la API, la deuda vencida la calcula la API; es solo un aviso, nunca bloquea.
+        avisoDeuda = "";
+        if (Agenda.UsaApi && clienteId > 0)
+        {
+            var deuda = await CobrosApi.DeudaAsync(clienteId);
+            avisoDeuda = deuda.Exito ? deuda.Valor?.Aviso ?? "" : "";
+        }
+
         await CambioOpcionesAsync();
     }
 

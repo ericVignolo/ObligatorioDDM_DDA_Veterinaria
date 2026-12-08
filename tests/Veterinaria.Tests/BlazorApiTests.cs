@@ -763,4 +763,122 @@ public class BlazorApiTests
         Assert.False(sesion.HaySesion);
         Assert.Null(sesion.CuentaActual);
     }
+
+    // ---------- Tramo 7: cobro ----------
+
+    [Fact]
+    public async Task Cargos_trae_todas_las_paginas_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        var consultas = new List<string>();
+        falsa.Responder = (pedido, _) =>
+        {
+            consultas.Add(pedido.RequestUri!.Query);
+            var pagina = pedido.RequestUri.Query.Contains("page=2") ? 2 : 1;
+            var cantidad = pagina == 1 ? 50 : 1;
+            var items = Enumerable.Range(1, cantidad).Select(i => new { id = (pagina - 1) * 50 + i, cliente = "Ana", saldo = 100m, estado = "Pendiente" }).ToArray();
+            return Json(200, new { items, page = pagina, pageSize = 50, totalItems = 51 });
+        };
+
+        var r = await new CobroApiService(api).CargosAsync(soloPendientes: true);
+
+        Assert.True(r.Exito);
+        Assert.Equal(51, r.Valor!.Count);
+        Assert.Equal(2, consultas.Count);
+        Assert.Contains("pendientes=true", consultas[0]);
+        Assert.Contains("page=2", consultas[1]);
+        Assert.All(falsa.Pedidos, p => Assert.Equal("/api/v1/recepcion/cobros/cargos", p.Ruta));
+    }
+
+    [Fact]
+    public async Task Cobrar_manda_el_cobro_y_devuelve_el_comprobante()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { pago = new { id = 3, numero = "C-000003" }, cargo = new { id = 7, saldo = 0m, estado = "Pagado" }, mensaje = "Cobro registrado." });
+
+        var r = await new CobroApiService(api).CobrarAsync(new CobroFormulario { CargoId = 7, Monto = 1200, Medio = CobroService.Transferencia, Referencia = "  OP-55 " });
+
+        Assert.True(r.Exito);
+        Assert.Equal("C-000003", r.Valor!.Pago.Numero);
+        Assert.Equal("Pagado", r.Valor.Cargo.Estado);
+        var pedido = falsa.Pedidos.Single();
+        Assert.Equal((HttpMethod.Post, "/api/v1/recepcion/cobros/pagos"), (pedido.Metodo, pedido.Ruta));
+        Assert.Contains("\"cargoId\":7", pedido.Cuerpo);
+        Assert.Contains("\"monto\":1200", pedido.Cuerpo);
+        Assert.Contains("\"referencia\":\"OP-55\"", pedido.Cuerpo);
+    }
+
+    [Fact]
+    public async Task Cobrar_mas_que_el_saldo_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "MONTO_SUPERA_SALDO", "El monto supera el saldo del cargo.");
+
+        var r = await new CobroApiService(api).CobrarAsync(new CobroFormulario { CargoId = 7, Monto = 99999, Medio = CobroService.Efectivo });
+
+        Assert.False(r.Exito);
+        Assert.Equal(("MONTO_SUPERA_SALDO", "El monto supera el saldo del cargo."), (r.Codigo, r.Mensaje));
+    }
+
+    [Fact]
+    public async Task Anular_va_a_la_ruta_del_Administrador_con_el_motivo()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { nota = new { id = 1, numero = "NC-000001", pagoId = 3 }, mensaje = "Nota de crédito emitida." });
+
+        var r = await new CobroApiService(api).AnularAsync(3, new AnulacionFormulario { Motivo = "  monto cargado por error " });
+
+        Assert.True(r.Exito);
+        Assert.Equal("NC-000001", r.Valor!.Nota.Numero);
+        var pedido = falsa.Pedidos.Single();
+        Assert.Equal((HttpMethod.Post, "/api/v1/admin/cobros/pagos/3/anulacion"), (pedido.Metodo, pedido.Ruta));
+        Assert.Contains("\"motivo\":\"monto cargado por error\"", pedido.Cuerpo);
+    }
+
+    [Fact]
+    public async Task Comprobantes_y_resumen_piden_el_dia_elegido()
+    {
+        var (api, _, falsa) = Cliente();
+        var consultas = new List<string>();
+        falsa.Responder = (pedido, _) =>
+        {
+            consultas.Add(pedido.RequestUri!.Query);
+            return pedido.RequestUri.AbsolutePath.EndsWith("resumen")
+                ? Json(200, new { fecha = "2026-12-07", cobradoEnElDia = 2500m, comprobantes = 2, totalPendiente = 800m })
+                : Json(200, new[] { new { id = 1, numero = "C-000001", anulado = false }, new { id = 2, numero = "C-000002", anulado = true } });
+        };
+        var servicio = new CobroApiService(api);
+
+        var pagos = await servicio.ComprobantesAsync(new DateOnly(2026, 12, 7));
+        var resumen = await servicio.ResumenAsync(new DateOnly(2026, 12, 7));
+
+        Assert.Equal(2, pagos.Valor!.Count);
+        Assert.True(pagos.Valor[1].Anulado);
+        Assert.Equal(2500m, resumen.Valor!.CobradoEnElDia);
+        Assert.All(consultas, q => Assert.Contains("fecha=2026-12-07", q));
+    }
+
+    [Fact]
+    public async Task Deuda_del_cliente_devuelve_el_aviso_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { clienteId = 10, deudaVencida = 3500m, aviso = "Tiene deuda vencida." });
+
+        var r = await new CobroApiService(api).DeudaAsync(10);
+
+        Assert.Equal("Tiene deuda vencida.", r.Valor!.Aviso);
+        Assert.Equal("/api/v1/recepcion/cobros/deuda/10", falsa.Pedidos.Single().Ruta);
+    }
+
+    [Fact]
+    public async Task Enviar_comprobante_usa_la_ruta_de_comunicaciones()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 12L, canal = "Correo", estado = "Simulado" });
+
+        var r = await new CobroApiService(api).EnviarComprobanteAsync(3);
+
+        Assert.Equal("Simulado", r.Valor!.Estado);
+        Assert.Equal((HttpMethod.Post, "/api/v1/recepcion/comunicaciones/comprobantes/3"), (falsa.Pedidos.Single().Metodo, falsa.Pedidos.Single().Ruta));
+    }
 }
