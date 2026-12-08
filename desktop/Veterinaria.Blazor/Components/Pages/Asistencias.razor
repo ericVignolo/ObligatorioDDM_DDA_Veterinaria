@@ -2,7 +2,7 @@
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
 @inject AsistenciaService Servicio
-@inject AsistenciaApiService Asistencias
+@inject AsistenciaApiService AsistenciaApi
 @inject AgendaService Agenda
 @inject CuentaService Cuentas
 @inject AnimalService Animales
@@ -269,12 +269,12 @@
     {
         if (EsVeterinario)
         {
-            mias = (await Asistencias.MiasAsync()).Valor ?? new();
+            mias = (await AsistenciaApi.MiasAsync()).Valor ?? new();
             return;
         }
 
         // La API revisa los plazos (rojo sin aceptar, reevaluación de 24 h) antes de devolver la cola.
-        var r = await Asistencias.ColaAsync();
+        var r = await AsistenciaApi.ColaAsync();
         cola = r.Valor ?? new();
         if (!r.Exito)
         {
@@ -282,7 +282,7 @@
             mensaje = r.Mensaje;
         }
 
-        cerradas = (await Asistencias.CerradasAsync()).Valor ?? new();
+        cerradas = (await AsistenciaApi.CerradasAsync()).Valor ?? new();
     }
 
     private string DescribirAnimal(SolicitudAsistencia s)
@@ -305,7 +305,7 @@
         }
 
         enviando = true;
-        var r = await Asistencias.CrearTelefonicaAsync(nueva, Animales.IdDeEspecie(nueva.Especie));
+        var r = await AsistenciaApi.CrearTelefonicaAsync(nueva, Animales.IdDeEspecie(nueva.Especie));
         enviando = false;
         exito = r.Exito;
         mensaje = r.Exito ? (string.IsNullOrEmpty(r.Mensaje) ? $"Solicitud n.º {r.Valor?.Id} registrada." : r.Mensaje) : r.Mensaje;
