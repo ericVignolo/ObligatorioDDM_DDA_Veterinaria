@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import { SESION_VENCIDA } from '../services/api/apiCliente';
+import { restaurar, salir as salirDeLaApi } from '../services/api/sesionApi';
+import { alVencerSesion, guardarSesion, sesionActual } from '../services/api/tokens';
 import { debeCerrarPorInactividad, MENSAJE_CIERRE_POR_INACTIVIDAD } from '../services/sesionService';
 import type { Usuario } from '../types/Usuario';
 
-// Sesión simulada de la sección B: vive en memoria y se pierde al cerrar la app (PM-01).
-// En la sección C se reemplaza por los tokens de la API guardados con expo-secure-store (C-033).
+// Sesión con la API (C-033): los tokens viven en expo-secure-store (services/api/tokens.ts), así que la sesión
+// sobrevive al cerrar la app. Ingresar.tsx pide los tokens a la API y después llama a ingresar(usuario).
 type Sesion = {
   usuario: Usuario | null;
   ingresar: (usuario: Usuario) => void;
@@ -23,6 +26,27 @@ export function SesionProvider({ children }: { children: ReactNode }) {
   const [motivoCierre, setMotivoCierre] = useState<string | null>(null);
   const enSegundoPlanDesde = useRef<number | null>(null);
 
+  // Al abrir la app se recupera la sesión guardada en el dispositivo.
+  useEffect(() => {
+    let vigente = true;
+    void restaurar().then((u) => {
+      if (vigente && u) setUsuario((actual) => actual ?? u);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+
+  // La API ya no acepta el refresco: hay que ingresar de nuevo.
+  useEffect(
+    () =>
+      alVencerSesion(() => {
+        setUsuario(null);
+        setMotivoCierre(SESION_VENCIDA);
+      }),
+    [],
+  );
+
   // PM-02: al volver del segundo plano, la sesión del Veterinario se cierra si pasó el tiempo límite.
   useEffect(() => {
     const suscripcion = AppState.addEventListener('change', (estado) => {
@@ -32,6 +56,7 @@ export function SesionProvider({ children }: { children: ReactNode }) {
       }
       if (estado === 'active') {
         if (debeCerrarPorInactividad(usuario?.rol, enSegundoPlanDesde.current, Date.now())) {
+          void salirDeLaApi();
           setUsuario(null);
           setMotivoCierre(MENSAJE_CIERRE_POR_INACTIVIDAD);
         }
@@ -48,8 +73,16 @@ export function SesionProvider({ children }: { children: ReactNode }) {
         setMotivoCierre(null);
         setUsuario(u);
       },
-      actualizar: setUsuario,
-      salir: () => setUsuario(null),
+      actualizar: (u) => {
+        setUsuario(u);
+        // Se guarda también el nombre nuevo, para que siga igual al volver a abrir la app.
+        const guardada = sesionActual();
+        if (guardada) void guardarSesion({ ...guardada, usuario: u });
+      },
+      salir: () => {
+        void salirDeLaApi();
+        setUsuario(null);
+      },
       motivoCierre,
       olvidarMotivoCierre: () => setMotivoCierre(null),
     }),

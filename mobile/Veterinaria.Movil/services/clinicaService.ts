@@ -1,7 +1,20 @@
 import { Linking } from 'react-native';
-import { clinica } from '../data/clinica';
+import { clinica as clinicaInicial } from '../data/clinica';
+import type { Clinica } from '../types/Clinica';
+import { api } from './api/apiCliente';
 
-export function obtenerClinica() {
+// Datos de la clínica desde la API (C-033, tramo 2): GET /api/v1/clinica. Mientras no llega la respuesta
+// (o sin conexión) se usan los datos que trae la app, para que el teléfono de la guardia siempre esté a mano.
+let clinica: Clinica = clinicaInicial;
+
+export async function cargarClinica(): Promise<string | null> {
+  const r = await api.get<Clinica>('api/v1/clinica');
+  if (!r.exito || !r.valor) return r.mensaje;
+  clinica = { ...clinicaInicial, ...r.valor };
+  return null;
+}
+
+export function obtenerClinica(): Clinica {
   return clinica;
 }
 

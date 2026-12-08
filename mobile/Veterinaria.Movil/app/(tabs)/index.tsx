@@ -10,11 +10,14 @@ import { useSesion } from '../../context/SesionContext';
 import { llamar, obtenerClinica } from '../../services/clinicaService';
 import { obtenerPublicas } from '../../services/prestacionService';
 import { alertasDe } from '../../services/vacunaService';
+import { useCatalogo } from '../../hooks/useCatalogo';
+import { Esqueleto } from '../../components/Esqueleto';
 
 // Inicio del Visitante y del Cliente (RF-VIS-01, RF-VIS-06). El Veterinario empieza en su agenda.
 export default function Inicio() {
   const router = useRouter();
   const { usuario } = useSesion();
+  const catalogo = useCatalogo();
   const clinica = obtenerClinica();
 
   if (usuario?.rol === 'Veterinario') return <Redirect href="/agenda" />;
@@ -63,6 +66,8 @@ export default function Inicio() {
       )}
 
       <Subtitulo punto="primario">Servicios destacados</Subtitulo>
+      {!catalogo.listo && !catalogo.error ? <Esqueleto lineas={2} /> : null}
+      {catalogo.error ? <Nota>{catalogo.error}</Nota> : null}
       {destacados.map((p) => (
         <TarjetaPrestacion
           key={p.id}
