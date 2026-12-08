@@ -21,5 +21,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[ValidacionDatos]]
 
 ## Usado por (si cambia, revisar estos)
+- [[CuentaApiService]]
 - [[CuentaService]]
 - [[MiCuenta]]

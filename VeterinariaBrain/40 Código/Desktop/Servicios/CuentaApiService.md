@@ -15,5 +15,8 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[ApiCliente]]
+- [[CambioContrasenaFormulario]]
+- [[Cuenta]]
+- [[PerfilFormulario]]
 - [[RegistroCliente]]
 - [[ResultadoOperacion]]

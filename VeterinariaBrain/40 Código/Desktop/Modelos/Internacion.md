@@ -18,10 +18,7 @@ Internación de un animal (A-024, RF-VET-09 a RF-VET-11).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AnimalDetalle]]
-- [[InternacionDetalle]]
 - [[InternacionService]]
-- [[Internaciones]]
 
 ## En las otras aplicaciones
 - [[Internacion (API)]]

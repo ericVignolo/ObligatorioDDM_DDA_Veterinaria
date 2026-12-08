@@ -16,5 +16,6 @@ Cambio de contraseña con la sesión iniciada (D-PER-05). Pide la actual y, al t
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[CuentaApiService]]
 - [[CuentaService]]
 - [[MiCuenta]]

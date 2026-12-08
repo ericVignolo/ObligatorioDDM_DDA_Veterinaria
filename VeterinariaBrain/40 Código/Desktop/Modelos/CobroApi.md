@@ -11,7 +11,7 @@ generado: true
 
 Copias de los DTO de cobro de la API (sección C, tramo 7). La API calcula lo cobrado, el saldo y el estado.
 
-**Requisitos y decisiones:** RF-REC-07
+**Requisitos y decisiones:** RF-CLI-07, RF-REC-07
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
@@ -20,3 +20,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Cargo]]
 - [[NotaCredito]]
 - [[Pago]]
+
+## Usado por (si cambia, revisar estos)
+- [[MiCuenta]]

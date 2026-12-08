@@ -11,8 +11,8 @@ generado: true
 
 Registro de cliente (A-006, D-REG-01, D-REG-04). Mismas reglas y mensajes que RegistroCliente de Blazor.
 
-**Tareas:** A-006
+**Tareas:** A-006, A-009
 
-**Requisitos y decisiones:** D-REG-01, D-REG-04, RN-43, RNF-SEG-03, RNF-SEG-04
+**Requisitos y decisiones:** D-PER-01, D-PER-05, D-REG-01, D-REG-04, RN-42, RN-43, RNF-SEG-03, RNF-SEG-04
 
 Parte de [[Mapa Código]] · [[Carpeta api]]

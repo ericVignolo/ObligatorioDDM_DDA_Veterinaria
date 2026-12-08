@@ -18,5 +18,6 @@ Alta de internación: sin evolución final e indicaciones no hay alta (A-024, RN
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[InternacionApiService]]
 - [[InternacionDetalle]]
 - [[InternacionService]]

@@ -34,6 +34,3 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[PersonalService]]
 - [[RegistroAuditoria]]
 - [[Turno]]
-
-## Usado por (si cambia, revisar estos)
-- [[AdminAuditoria]]

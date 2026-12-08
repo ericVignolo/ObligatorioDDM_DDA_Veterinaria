@@ -27,12 +27,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
 - [[Acceso]]
-- [[AdminAuditoria]]
-- [[AdminDerechos]]
-- [[AdminHorarios]]
-- [[AdminParametros]]
 - [[AdminPersonal]]
-- [[AdminServicios]]
 - [[AgendaVeterinario]]
 - [[AnimalDetalle]]
 - [[AnimalEditar]]

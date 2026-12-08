@@ -21,11 +21,11 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Cuenta]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminPersonal]]
+- [[AdminAuditoria]]
+- [[AdministracionApiService]]
 - [[AdministracionService]]
 - [[AgendaApiService]]
 - [[AgendaService]]
-- [[AsistenciaDetalle]]
 - [[AsistenciaService]]
 - [[AuditoriaService]]
 - [[BitacoraService]]

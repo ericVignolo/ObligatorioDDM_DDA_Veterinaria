@@ -21,10 +21,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Personal]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminParametros]]
-- [[AdminPersonal]]
 - [[AdministracionService]]
-- [[AsistenciaDetalle]]
 - [[AsistenciaService]]
 - [[BitacoraService]]
 - [[ConsultaService]]

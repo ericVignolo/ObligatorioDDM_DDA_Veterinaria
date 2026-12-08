@@ -21,5 +21,4 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Articulo]]
 
 ## Usado por (si cambia, revisar estos)
-- [[Inventario]]
 - [[InventarioService]]

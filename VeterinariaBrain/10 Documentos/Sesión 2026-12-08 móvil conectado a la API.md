@@ -13,7 +13,7 @@ Diego, con Claude, conectó la app móvil a la API (C-033) en 7 tramos, con el m
 - **API:** el perfil `movil` (Blazor por https y el celular por http en la red local) y `RequiereConsentimiento` en el catálogo público.
 - **CI:** job `movil` con tipos y accesibilidad.
 
-La asistencia sigue en memoria en las dos aplicaciones. Todo está en el PR #59, que se mezcla después del #58 ([[Sesión 2026-12-07 base, API, seguridad y Blazor]]).
+Después, a pedido de Diego, se terminó **Blazor** (tramos 8 a 13): internación, asistencia, comunicaciones, inventario, administración (servicios y tarifas, personal, ausencias y feriados, parámetros, guardia, boxes, consentimiento, auditoría, derechos) y Mi cuenta, con `PUT cuentas/yo` y `yo/contrasena` nuevos en la API. Quedan en memoria los indicadores del Administrador, la edición de jornadas y la asistencia del móvil. Todo está en el PR #59, que se mezcla después del #58 ([[Sesión 2026-12-07 base, API, seguridad y Blazor]]).
 
 Parte de [[Mapa Historial]].
 

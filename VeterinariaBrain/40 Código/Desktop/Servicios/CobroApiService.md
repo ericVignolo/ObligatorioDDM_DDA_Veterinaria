@@ -11,7 +11,7 @@ generado: true
 
 Cobro con la API (sección C, tramo 7): cargos, comprobantes, resumen de caja, anulación con nota de crédito
 
-**Requisitos y decisiones:** RF-REC-05, RF-REC-07, RN-32, RN-34, RN-35, RN-36
+**Requisitos y decisiones:** RF-CLI-12, RF-REC-05, RF-REC-07, RN-32, RN-34, RN-35, RN-36
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
@@ -19,8 +19,10 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[AnulacionFormulario]]
 - [[ApiCliente]]
 - [[CobroFormulario]]
+- [[Cuenta]]
 
 ## Usado por (si cambia, revisar estos)
 - [[Cobros]]
 - [[Comprobante]]
+- [[MiCuenta]]
 - [[TurnoMostrador]]

@@ -18,14 +18,16 @@ Cuenta de Cliente de demostración. En la sección C la crea y guarda la API.
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AdminPersonal]]
 - [[AdministracionService]]
 - [[AgendaApiService]]
 - [[AgendaService]]
 - [[Animal]]
 - [[AsistenciaService]]
-- [[Asistencias]]
+- [[CobroApiService]]
 - [[ConjuntoDemoService]]
 - [[ConsentimientoService]]
+- [[CuentaApiService]]
 - [[CuentaService]]
 - [[DerechosService]]
 - [[MiCuenta]]
