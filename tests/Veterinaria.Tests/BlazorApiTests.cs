@@ -1036,4 +1036,48 @@ public class BlazorApiTests
         Assert.Equal("/api/v1/veterinario/asistencias/4/aceptacion", falsa.Pedidos[0].Ruta);
         Assert.Equal("/api/v1/veterinario/asistencias/4", falsa.Pedidos[1].Ruta);
     }
+
+    // ---------- Tramo 10: comunicaciones ----------
+
+    [Fact]
+    public async Task La_bandeja_de_salida_filtra_por_estado_tipo_y_texto()
+    {
+        var (api, _, falsa) = Cliente();
+        var consultas = new List<string>();
+        falsa.Responder = (pedido, _) =>
+        {
+            consultas.Add(pedido.RequestUri!.Query);
+            return Json(200, new { items = new[] { new { id = 12L, tipo = "Aviso de refuerzo", estado = "Simulado", cliente = "Ana Pérez" } }, totalItems = 1 });
+        };
+
+        var r = await new ComunicacionesApiService(api).SalidaAsync("Fallido", ComunicacionesService.AvisoRefuerzo, " ana ");
+
+        Assert.Equal("Simulado", r.Valor!.Items.Single().Estado);
+        Assert.Contains("estado=Fallido", consultas[0]);
+        Assert.Contains("tipoId=4", consultas[0]);
+        Assert.Contains("texto=ana", consultas[0]);
+    }
+
+    [Fact]
+    public async Task Los_ids_de_los_tipos_coinciden_con_la_semilla_de_la_API()
+    {
+        Assert.Equal(1, ComunicacionesApiService.IdDeTipo(ComunicacionesService.ResumenClinico));
+        Assert.Equal(3, ComunicacionesApiService.IdDeTipo(ComunicacionesService.AvisoOperativo));
+        Assert.Equal(5, ComunicacionesApiService.IdDeTipo(ComunicacionesService.AlertaSanitaria));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Cambiar_una_preferencia_va_al_tipo_con_el_canal()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { tipoId = 5, tipo = "Alerta sanitaria", canal = "Correo" });
+
+        var r = await new ComunicacionesApiService(api).CambiarPreferenciaAsync(5, "Correo");
+
+        Assert.Equal("Correo", r.Valor!.Canal);
+        var pedido = falsa.Pedidos.Single();
+        Assert.Equal((HttpMethod.Put, "/api/v1/comunicaciones/preferencias/5"), (pedido.Metodo, pedido.Ruta));
+        Assert.Contains("\"canal\":\"Correo\"", pedido.Cuerpo);
+    }
 }

@@ -45,6 +45,7 @@ builder.Services.AddScoped<AtencionApiService>(); // tramo 6: consulta, historia
 builder.Services.AddScoped<CobroApiService>(); // tramo 7: cargos, comprobantes y notas de crédito con la API
 builder.Services.AddScoped<InternacionApiService>(); // tramo 8: internación con la API
 builder.Services.AddScoped<AsistenciaApiService>(); // tramo 9: asistencia con la API
+builder.Services.AddScoped<ComunicacionesApiService>(); // tramo 10: comunicaciones con la API
 builder.Services.AddScoped<ConjuntoDemoService>();
 builder.Services.AddScoped<VacunaService>();
 builder.Services.AddScoped<AvisosRefuerzoService>();
