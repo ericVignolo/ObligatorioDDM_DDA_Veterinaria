@@ -51,7 +51,7 @@
 - **C-01, A-06 y X-02:** quedan documentados como decisiones.
 - Diego probó X-01 con F5 (5 pedidos).
 
-## Punto 4 del PDF: conectar Blazor con la API (en curso)
+## Punto 4 del PDF: conectar Blazor con la API (Blazor terminado; falta el móvil)
 
 Decisiones de Diego:
 - conectar el **núcleo por tramos**;
@@ -79,13 +79,15 @@ Decisiones de Diego:
 | 3 ✅ | Registro, verificación y recuperación. Después de verificar se ingresa con la contraseña | `CuentaApiService` |
 | 4 ✅ | «Mis animales»: listado, ficha, alta y edición, con la foto | `AnimalApiService` |
 | 5 ✅ | Reserva, reprogramación, «Mis turnos»; Recepción: agenda, llegada, ausencia, cancelación y mostrador; servicios anteriores | `AgendaApiService` |
-| 6 | Agenda del veterinario, consulta, historia y adjuntos | pendiente |
-| 7 | Cobro | pendiente |
+| 6 ✅ | Agenda del veterinario, consulta (guardar, firmar, vacunas, insumos, adjuntos), historia del veterinario y del cliente, consentimiento informado | `AtencionApiService` (no hereda: la API trabaja con versiones y DTO propios) |
+| 7 ✅ | Cobros (cargos, cobro, comprobantes del día, resumen de caja, nota de crédito), comprobante para imprimir y enviar, aviso de deuda en el mostrador | `CobroApiService` (no hereda) |
 
-- **Pruebas:** `BlazorApiTests`, 33 nuevas, con un manejador HTTP falso. El CI está en verde, con 1284 pruebas.
+- **Siguen en memoria (fuera del núcleo):** «Mi cuenta» salvo la recuperación, internación, asistencia, comunicaciones, inventario y administración.
+- **Limitaciones conocidas:** con la API, la insignia del consentimiento no se ve en la agenda de Recepción; la disponibilidad al reprogramar no excluye el horario del propio turno; los comprobantes se listan por día (la API no tiene listado general).
+- **Pruebas:** `BlazorApiTests`, 33 nuevas en los tramos 1 a 5 y más en los tramos 6 y 7, con un manejador HTTP falso. El CI está en verde, con 1284 pruebas.
 - **Archivos nuevos:**
-  - `desktop/Veterinaria.Blazor/Services/`: `ApiCliente.cs`, `TokensApi.cs`, `SesionApiService.cs`, `PrestacionApiService.cs`, `ProfesionalApiService.cs`, `ClinicaApiService.cs`, `CuentaApiService.cs`, `AnimalApiService.cs`, `AgendaApiService.cs`;
-  - `Models/`: `SesionApi.cs`, `CatalogoApi.cs`, `CuentaFormulariosApi.cs`, `AnimalApi.cs`, `TurnoApi.cs`.
+  - `desktop/Veterinaria.Blazor/Services/`: `ApiCliente.cs`, `TokensApi.cs`, `SesionApiService.cs`, `PrestacionApiService.cs`, `ProfesionalApiService.cs`, `ClinicaApiService.cs`, `CuentaApiService.cs`, `AnimalApiService.cs`, `AgendaApiService.cs`, `AtencionApiService.cs`, `CobroApiService.cs`;
+  - `Models/`: `SesionApi.cs`, `CatalogoApi.cs`, `CuentaFormulariosApi.cs`, `AnimalApi.cs`, `TurnoApi.cs`, `ConsultaApi.cs`, `CobroApi.cs`.
 
 ## Cómo probarlo
 
@@ -98,14 +100,15 @@ Decisiones de Diego:
    - crear una cuenta (el código aparece en pantalla, en Development);
    - «Mis animales» con foto;
    - reservar un turno y verlo en «Mis turnos»;
-   - en Recepción, la agenda del día, «Llegó» y el turno por mostrador.
+   - en Recepción, la agenda del día, «Llegó» y el turno por mostrador;
+   - con `veterinario@vitalia.uy`, atender el turno, adjuntar un archivo y firmar la consulta;
+   - con Ana, la historia y el consentimiento;
+   - con Recepción, cobrar el cargo e imprimir el comprobante; con el Administrador, anularlo.
 
 ## Pendiente
 
-- **Tramo 6:** agenda del veterinario, `AtencionConsulta`, historia y adjuntos. También el consentimiento: `FirmarConsentimiento` sigue en memoria, y el enlace «Firmar» de un turno de la API no lo encuentra.
-- **Tramo 7:** cobro.
 - **Móvil (C-033)**, **retirar las demos (C-034)** y **cierre C-035 a C-041**.
-- **Diego:** probar con F5 los tramos 1 a 5 y mezclar el PR #58.
+- **Diego:** probar con F5 los tramos 1 a 7 y mezclar el PR #58.
 - **Diego:** borrar sus ramas viejas en GitHub. El proxy de Claude no puede borrar ramas.
 - **Para Eric:**
   - el estado nuevo **«Simulado»** en comunicaciones;

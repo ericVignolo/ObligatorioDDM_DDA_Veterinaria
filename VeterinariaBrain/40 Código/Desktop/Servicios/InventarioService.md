@@ -32,7 +32,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 ## Usado por (si cambia, revisar estos)
 - [[AdminParametros]]
 - [[AdministracionService]]
-- [[AtencionConsulta]]
 - [[BitacoraService]]
 - [[ConsultaService]]
 - [[IndicadoresService]]

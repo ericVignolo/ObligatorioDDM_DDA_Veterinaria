@@ -18,7 +18,7 @@ Cobro registrado por Recepción y su comprobante interno (A-023, RF-REC-05).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[CobroApi]]
 - [[CobroService]]
 - [[Cobros]]
-- [[Comprobante]]
 - [[ComunicacionesService]]

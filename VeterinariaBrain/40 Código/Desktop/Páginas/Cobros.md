@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/cobros`
 
-A-023: el cobro es presencial. Recepción registra los cobros y emite el comprobante (RF-REC-05); el Administrador anula comprobantes con una nota de crédito (RN-34). No hay pago en línea (DT-ALC-02).
+A-023: el cobro es presencial. Recepción registra los cobros y emite el comprobante (RF-REC-05); el Administrador anula comprobantes con una nota de crédito (RN-34). No hay pago en línea (DT-ALC-02). Sección C, tramo 7: todo viene de la API, que calcula lo cobrado, el saldo y el estado de cada cargo.
 
 **Tareas:** A-023
 
@@ -21,14 +21,10 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[Animal]]
-- [[AnimalService]]
 - [[AnulacionFormulario]]
-- [[Cargo]]
+- [[CobroApiService]]
 - [[CobroFormulario]]
-- [[CobroService]]
-- [[CuentaService]]
 - [[NotaCredito]]
 - [[Pago]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
 - [[SesionService]]

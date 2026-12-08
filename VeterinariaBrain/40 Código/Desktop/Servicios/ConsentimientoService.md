@@ -35,7 +35,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[ConsultaService]]
 - [[DerechosService]]
 - [[EstadoConsentimiento]]
-- [[FirmarConsentimiento]]
 - [[MiCuenta]]
 - [[Turnos]]
 

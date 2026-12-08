@@ -18,5 +18,6 @@ Motivo de la nota de crédito que anula un comprobante (A-023, RN-34).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[CobroApiService]]
 - [[CobroService]]
 - [[Cobros]]

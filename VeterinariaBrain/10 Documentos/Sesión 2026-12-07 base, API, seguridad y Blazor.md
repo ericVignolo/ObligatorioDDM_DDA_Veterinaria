@@ -12,7 +12,7 @@ Diego, con Claude, resolvió los tres primeros puntos del PDF de pendientes de E
 - **API:** la foto del animal y los adjuntos con un enlace temporal de 5 minutos; las decisiones sobre los 12 RF del móvil.
 - **Seguridad:** C-02, C-03, X-01 y A-05, registrados en DT-SEG-03.
 
-Después empezó a conectar Blazor con la API por tramos. Cada `XxxApiService` hereda del servicio en memoria y se registra en su lugar. Quedaron listos la sesión, el área pública, la cuenta, «Mis animales» y los turnos (cliente y Recepción). Faltan la consulta del veterinario, el cobro y el móvil. Todo está en el PR #58.
+Después empezó a conectar Blazor con la API por tramos. Cada `XxxApiService` hereda del servicio en memoria y se registra en su lugar. Quedaron listos los 7 tramos: la sesión, el área pública, la cuenta, «Mis animales», los turnos (cliente y Recepción), la consulta del veterinario con historia y consentimiento (`AtencionApiService`) y el cobro (`CobroApiService`). Falta el móvil. Todo está en el PR #58.
 
 Parte de [[Mapa Historial]].
 
