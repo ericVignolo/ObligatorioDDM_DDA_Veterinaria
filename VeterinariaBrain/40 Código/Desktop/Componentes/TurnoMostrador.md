@@ -11,7 +11,7 @@ generado: true
 
 RF-REC-02, RN-09: Recepción da un turno en el mostrador; con «sobreturno» puede salir de los horarios libres, con motivo.
 
-**Requisitos y decisiones:** RF-REC-01, RF-REC-02, RN-09
+**Requisitos y decisiones:** RF-REC-01, RF-REC-02, RN-09, RN-35
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
@@ -21,11 +21,13 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[AnimalService]]
 - [[CobroService]]
 - [[CuentaService]]
+- [[Prestacion]]
 - [[PrestacionService]]
 - [[Profesional]]
 - [[ProfesionalService]]
 - [[ServiciosAnteriores]]
 - [[SesionService]]
+- [[Turno]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AgendaRecepcion]]

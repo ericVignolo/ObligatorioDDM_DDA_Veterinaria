@@ -18,6 +18,7 @@ Turno reservado (A-015, CU-CLI-02). En la sección C lo crea la API dentro de un
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AgendaApiService]]
 - [[AgendaRecepcion]]
 - [[AgendaService]]
 - [[AgendaVeterinario]]
@@ -31,6 +32,8 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[MiCuenta]]
 - [[Reservar]]
 - [[ServiciosAnteriores]]
+- [[TurnoApi]]
+- [[TurnoMostrador]]
 - [[Turnos]]
 
 ## En las otras aplicaciones

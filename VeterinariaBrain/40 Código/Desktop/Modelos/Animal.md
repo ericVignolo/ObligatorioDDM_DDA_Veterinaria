@@ -21,7 +21,9 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Cuenta]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AgendaApiService]]
 - [[AgendaRecepcion]]
+- [[AnimalApiService]]
 - [[AnimalCard]]
 - [[AnimalDetalle]]
 - [[AnimalEditar]]
@@ -43,6 +45,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[MiCuenta]]
 - [[PasosReserva]]
 - [[Reservar]]
+- [[TurnoApi]]
 - [[TurnoMostrador]]
 - [[VacunaService]]
 

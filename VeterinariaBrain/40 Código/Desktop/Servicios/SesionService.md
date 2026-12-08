@@ -60,9 +60,9 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[RequiereSesion]]
 - [[Reservar]]
 - [[Restablecer]]
+- [[ServiciosAnteriores]]
 - [[TurnoMostrador]]
 - [[Turnos]]
-- [[Verificar]]
 
 ## En las otras aplicaciones
 - [[SesionService (API)]]

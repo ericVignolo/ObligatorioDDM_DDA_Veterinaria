@@ -25,15 +25,18 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 ## Usado por (si cambia, revisar estos)
 - [[AdminHorarios]]
 - [[AdminIndicadores]]
+- [[AgendaApiService]]
 - [[AgendaRecepcion]]
 - [[AsistenciaService]]
 - [[Indicadores]]
 - [[IndicadoresService]]
+- [[ProfesionalApiService]]
 - [[ProfesionalCard]]
 - [[ProfesionalDetalle]]
 - [[ProfesionalService]]
 - [[Profesionales]]
 - [[Reservar]]
+- [[TurnoApi]]
 - [[TurnoMostrador]]
 
 ## En las otras aplicaciones
