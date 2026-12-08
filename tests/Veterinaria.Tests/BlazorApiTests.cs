@@ -1080,4 +1080,34 @@ public class BlazorApiTests
         Assert.Equal((HttpMethod.Put, "/api/v1/comunicaciones/preferencias/5"), (pedido.Metodo, pedido.Ruta));
         Assert.Contains("\"canal\":\"Correo\"", pedido.Cuerpo);
     }
+
+    // ---------- Tramo 11: inventario ----------
+
+    [Fact]
+    public async Task Compra_y_baja_del_inventario_van_a_la_API_del_Administrador()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 9, numero = "L-77" });
+        var stock = new InventarioApiService(api);
+
+        var compra = await stock.CompraAsync(new IngresoLoteFormulario { ArticuloId = 3, Numero = " L-77 ", Vencimiento = new DateOnly(2027, 6, 30), Cantidad = 20 });
+        await stock.BajaAsync(new AjusteFormulario { LoteId = 9, Cantidad = 2, Motivo = " frasco roto " });
+
+        Assert.Equal("L-77", compra.Valor!.Numero);
+        Assert.Equal("/api/v1/admin/inventario/compras", falsa.Pedidos[0].Ruta);
+        Assert.Contains("\"vencimiento\":\"2027-06-30\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("/api/v1/admin/inventario/bajas", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"motivo\":\"frasco roto\"", falsa.Pedidos[1].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Un_ajuste_que_deja_stock_negativo_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "STOCK_INSUFICIENTE", "El stock no puede quedar negativo.");
+
+        var r = await new InventarioApiService(api).AjusteAsync(new AjusteFormulario { LoteId = 9, Cantidad = -500, Motivo = "conteo" });
+
+        Assert.Equal(("STOCK_INSUFICIENTE", "El stock no puede quedar negativo."), (r.Codigo, r.Mensaje));
+    }
 }
