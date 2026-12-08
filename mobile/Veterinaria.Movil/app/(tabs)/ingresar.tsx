@@ -13,7 +13,7 @@ import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
 import { CONTRASENA_DEMO } from '../../data/cuentasDemo';
 import { ingresar as ingresarEnLaApi, salir as salirDeLaApi } from '../../services/api/sesionApi';
-import { marcarPendiente } from '../../services/cuentaService';
+import { marcarPendiente } from '../../services/api/cuentaApi';
 import { asistenciaPendiente, guardarIntencion, intencionVigente, rutaPendiente } from '../../services/intencionService';
 import { obtenerPorId } from '../../services/prestacionService';
 import { correoValido } from '../../utils/validacion';
