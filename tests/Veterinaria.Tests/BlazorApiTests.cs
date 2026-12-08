@@ -929,4 +929,50 @@ public class BlazorApiTests
         Assert.Equal("C-000001", r.Valor.Single().Pagos.Single().Numero);
         Assert.Equal("/api/v1/cobros", falsa.Pedidos.Single().Ruta);
     }
+
+    // ---------- Tramo 8: internación ----------
+
+    [Fact]
+    public async Task Internacion_admite_y_publica_con_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 3, animal = "Toby", estado = "Admitida", mensaje = "Admisión registrada." });
+        var servicio = new InternacionApiService(api);
+
+        var admitida = await servicio.AdmitirAsync(new AdmisionFormulario { AnimalId = 1, Motivo = " Postoperatorio ", TelefonoContacto = "099123456" });
+        var publicada = await servicio.PublicarAsync(3, new NovedadFormulario { Tipo = InternacionService.Evolucion, Texto = "Comió bien", Visible = true });
+
+        Assert.Equal("Admitida", admitida.Valor!.Estado);
+        Assert.True(publicada.Exito);
+        Assert.Equal((HttpMethod.Post, "/api/v1/internaciones"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Contains("\"motivo\":\"Postoperatorio\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("/api/v1/internaciones/3/novedades", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"visible\":true", falsa.Pedidos[1].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Rectificar_y_dar_alta_van_a_sus_rutas()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { id = 3, estado = "Alta" });
+        var servicio = new InternacionApiService(api);
+
+        await servicio.RectificarAsync(3, 7, "Corrección");
+        var alta = await servicio.DarAltaAsync(3, new AltaFormulario { EvolucionFinal = "Bien", IndicacionesDomicilio = "Reposo" });
+
+        Assert.Equal("Alta", alta.Valor!.Estado);
+        Assert.Equal("/api/v1/internaciones/3/novedades/7/rectificacion", falsa.Pedidos[0].Ruta);
+        Assert.Equal("/api/v1/internaciones/3/alta", falsa.Pedidos[1].Ruta);
+    }
+
+    [Fact]
+    public async Task Ocupar_un_box_ocupado_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "BOX_OCUPADO", "Ese box ya está ocupado.");
+
+        var r = await new InternacionApiService(api).IngresarAsync(3, new IngresoClinicoFormulario { BoxId = 1, PlanTerapeutico = "Suero" });
+
+        Assert.Equal(("BOX_OCUPADO", "Ese box ya está ocupado."), (r.Codigo, r.Mensaje));
+    }
 }

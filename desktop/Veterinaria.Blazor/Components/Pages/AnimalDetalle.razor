@@ -3,7 +3,7 @@
 @using Veterinaria.Blazor.Services
 @inject AnimalService AnimalService
 @inject SesionService Sesion
-@inject InternacionService Internaciones
+@inject InternacionApiService Internaciones
 
 <RequiereSesion>
     @if (cargando)
@@ -108,7 +108,7 @@
                         </div>
                     }
 
-                    @{ var visibles = Internaciones.NovedadesVisibles(internacion.Id); }
+                    @{ var visibles = internacion.Novedades.OrderByDescending(n => n.Fecha).ThenByDescending(n => n.Id).ToList(); }
                     @if (visibles.Count == 0)
                     {
                         <p class="mb-0">Todavía no hay novedades. Te avisamos acá apenas el veterinario publique una.</p>
@@ -119,7 +119,7 @@
                             @foreach (var entrada in visibles)
                             {
                                 <li class="border-start ps-2 mb-2">
-                                    <span class="small text-muted d-block">@entrada.Fecha.ToString("dd/MM HH:mm") · @entrada.AutorNombre @(entrada.RectificaId != 0 ? "· corrección" : "")</span>
+                                    <span class="small text-muted d-block">@entrada.Fecha.ToString("dd/MM HH:mm") · @entrada.Autor @((entrada.RectificaId ?? 0) != 0 ? "· corrección" : "")</span>
                                     @entrada.Texto
                                 </li>
                             }
@@ -144,7 +144,7 @@
     public string? Mensaje { get; set; }
 
     private Animal? animal;
-    private List<Internacion> internaciones = new();
+    private List<InternacionApi> internaciones = new();
     private bool cargando = true;
 
     protected override async Task OnParametersSetAsync()
@@ -157,9 +157,21 @@
         cargando = true;
         animal = Sesion.CuentaActual is null ? null : await AnimalService.ObtenerPorIdAsync(Id, Sesion.CuentaActual.Id);
 
-        // La internación todavía es en memoria (se conecta en su tramo).
-        internaciones = animal is null ? new() : Internaciones.DeAnimal(animal.Id, Sesion.CuentaActual!.Id);
+        // Internación con la API (tramo 8): GET mis-internaciones y el detalle con las novedades visibles (RN-23).
+        internaciones = animal is null ? new() : await InternacionesDelAnimalAsync(animal.Id);
         cargando = false;
+    }
+
+    private async Task<List<InternacionApi>> InternacionesDelAnimalAsync(int animalId)
+    {
+        var mias = (await Internaciones.MiasAsync()).Valor ?? new();
+        var lista = new List<InternacionApi>();
+        foreach (var i in mias.Where(i => i.AnimalId == animalId && i.Estado != InternacionService.Anulada).OrderByDescending(i => i.FechaAdmision))
+        {
+            lista.Add((await Internaciones.MiaAsync(i.Id)).Valor ?? i);
+        }
+
+        return lista;
     }
 
     // Las novedades se ven al actualizar (RF-CLI-09, RNF-DIS-04).
