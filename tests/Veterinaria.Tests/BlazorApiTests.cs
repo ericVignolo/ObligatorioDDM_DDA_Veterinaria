@@ -975,4 +975,65 @@ public class BlazorApiTests
 
         Assert.Equal(("BOX_OCUPADO", "Ese box ya está ocupado."), (r.Codigo, r.Mensaje));
     }
+
+    // ---------- Tramo 9: asistencia ----------
+
+    [Fact]
+    public async Task La_cola_de_asistencia_trae_los_nombres_y_el_historial_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new[]
+        {
+            new
+            {
+                id = 4, clienteId = 10, cliente = "Ana Pérez", animalId = (int?)null, animal = "", especie = "Vaca", cantidad = 3,
+                nivel = "Rojo", estado = "Ofrecida", ofrecidaA = new[] { "Dra. Lucía Ferreira" }, paraProximoDia = false,
+                eventos = new[] { new { id = 1L, tipo = "Creada", autor = "Recepción" }, new { id = 2L, tipo = "Ofrecida", autor = "Recepción" } }
+            }
+        });
+
+        var r = await new AsistenciaApiService(api).ColaAsync();
+
+        var s = Assert.Single(r.Valor!);
+        Assert.Equal(("Ana Pérez", 0, "Vaca"), (s.ClienteNombre, s.AnimalId, s.Especie));
+        Assert.Equal("Dra. Lucía Ferreira", Assert.Single(s.OfrecidaANombres));
+        Assert.False(s.ParaProximoDiaSegunApi);
+        Assert.Equal(2, s.EventosApi.Count);
+        Assert.Equal("/api/v1/recepcion/asistencias", falsa.Pedidos.Single().Ruta);
+    }
+
+    [Fact]
+    public async Task Solicitud_telefonica_sin_animal_manda_la_especie()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 5, estado = "Pendiente de asignación", mensaje = "Solicitud registrada." });
+
+        var r = await new AsistenciaApiService(api).CrearTelefonicaAsync(new SolicitudTelefonicaFormulario
+        {
+            ClienteId = 10, AnimalId = 0, Especie = "Vaca", Cantidad = 3, Sintomas = "Cojea", Nivel = "Naranja",
+            Modalidad = AsistenciaService.Visita, DistanciaKm = 12, Direccion = "Ruta 5 km 30", TelefonoContacto = "099123456"
+        }, especieId: 5);
+
+        Assert.True(r.Exito);
+        Assert.Equal("Solicitud registrada.", r.Mensaje);
+        var cuerpo = falsa.Pedidos.Single().Cuerpo;
+        Assert.Contains("\"animalId\":null", cuerpo);
+        Assert.Contains("\"especieId\":5", cuerpo);
+        Assert.Contains("\"distanciaKm\":12", cuerpo);
+    }
+
+    [Fact]
+    public async Task El_veterinario_acepta_y_lee_su_asistencia_por_su_ruta()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { id = 4, estado = "Aceptada", veterinarioId = 2, veterinario = "Dra. Lucía Ferreira" });
+        var servicio = new AsistenciaApiService(api);
+
+        var aceptada = await servicio.AceptarAsync(4);
+        await servicio.ObtenerAsync(4, comoVeterinario: true);
+
+        Assert.Equal(2, aceptada.Valor!.VeterinarioId);
+        Assert.Equal("/api/v1/veterinario/asistencias/4/aceptacion", falsa.Pedidos[0].Ruta);
+        Assert.Equal("/api/v1/veterinario/asistencias/4", falsa.Pedidos[1].Ruta);
+    }
 }
