@@ -5,7 +5,9 @@ import { Titulo } from '../../../components/Textos';
 import { Vacio } from '../../../components/Vacio';
 import { useAviso } from '../../../context/AvisoContext';
 import { useSesion } from '../../../context/SesionContext';
-import { editar, obtenerPorId, paraEditar } from '../../../services/animalService';
+import { EstadoCarga } from '../../../components/EstadoCarga';
+import { useCarga } from '../../../hooks/useCarga';
+import { cargarAnimal, cargarEspecies, editar, obtenerPorId, paraEditar } from '../../../services/animalService';
 
 // Edición de la ficha (B-007, CU-CLI-01). Solo el responsable puede editarla (RN-18).
 export default function EditarAnimal() {
@@ -13,7 +15,11 @@ export default function EditarAnimal() {
   const avisar = useAviso();
   const { usuario } = useSesion();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const animal = usuario?.rol === 'Cliente' ? obtenerPorId(Number(id), usuario.id) : undefined;
+  const cuentaId = usuario?.rol === 'Cliente' ? usuario.id : null;
+  const carga = useCarga(async () => (cuentaId === null ? null : (await cargarEspecies()) ?? (await cargarAnimal(Number(id), cuentaId))), [id, cuentaId]);
+  const animal = cuentaId !== null ? obtenerPorId(Number(id), cuentaId) : undefined;
+
+  if (cuentaId !== null && !carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
 
   if (!usuario || !animal) {
     return (
@@ -29,8 +35,8 @@ export default function EditarAnimal() {
       <FormularioAnimal
         inicial={paraEditar(animal)}
         textoBoton="Guardar cambios"
-        onGuardar={(datos) => {
-          const r = editar(animal.id, datos, usuario.id);
+        onGuardar={async (datos) => {
+          const r = await editar(animal.id, datos, usuario.id);
           if (r.exito) {
             avisar(r.mensaje, 'exito');
             router.back();

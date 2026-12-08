@@ -1,5 +1,4 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, View } from 'react-native';
 import { Boton } from '../../../components/Boton';
 import { CarnetSanitario } from '../../../components/CarnetSanitario';
@@ -11,7 +10,9 @@ import { Tarjeta } from '../../../components/Tarjeta';
 import { Parrafo, Subtitulo, Titulo } from '../../../components/Textos';
 import { Vacio } from '../../../components/Vacio';
 import { useSesion } from '../../../context/SesionContext';
-import { mostrarFecha, obtenerPorId } from '../../../services/animalService';
+import { EstadoCarga } from '../../../components/EstadoCarga';
+import { useCarga } from '../../../hooks/useCarga';
+import { cargarAnimal, mostrarFecha, obtenerPorId } from '../../../services/animalService';
 import type { Animal } from '../../../types/Animal';
 
 // Ficha del animal (B-007, RF-CLI-01). Si no existe o no es del Cliente, no se distingue el caso (RN-18).
@@ -19,15 +20,12 @@ export default function FichaAnimal() {
   const router = useRouter();
   const { usuario } = useSesion();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const [animal, setAnimal] = useState<Animal | undefined>();
+  const cuentaId = usuario?.rol === 'Cliente' ? usuario.id : null;
+  // Se vuelve a leer de la API al volver de «Editar» para mostrar los datos nuevos.
+  const carga = useCarga(async () => (cuentaId === null ? null : cargarAnimal(Number(id), cuentaId)), [id, cuentaId]);
+  const animal: Animal | undefined = cuentaId === null ? undefined : obtenerPorId(Number(id), cuentaId);
 
-  // Se vuelve a leer al volver de «Editar» para mostrar los datos nuevos.
-  useFocusEffect(
-    useCallback(() => {
-      const a = usuario?.rol === 'Cliente' ? obtenerPorId(Number(id), usuario.id) : undefined;
-      setAnimal(a ? { ...a } : undefined);
-    }, [id, usuario]),
-  );
+  if (cuentaId !== null && !carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
 
   if (!usuario || !animal) {
     return (

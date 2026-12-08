@@ -1,12 +1,103 @@
-import { animalesDemo } from '../data/animalesDemo';
 import type { Animal, DatosAnimal } from '../types/Animal';
 import type { Errores, Resultado } from '../types/Cuenta';
+import { desdeApi } from '../utils/fechasApi';
+import { api, url } from './api/apiCliente';
 
-// Animales de demostración en memoria (sección B): se pierden al cerrar la app. Misma lógica que AnimalService de Blazor.
-// En la sección C se reemplaza por GET/POST/PUT /api/v1/animales; la API valida la responsabilidad (RN-18)
-// y el microchip único (RN-41).
-const animales: Animal[] = animalesDemo.map((a) => ({ ...a }));
-let ultimoId = Math.max(...animales.map((a) => a.id));
+// «Mis animales» con la API (C-033, tramo 4): GET/POST/PUT /api/v1/animales y la foto en /animales/{id}/foto.
+// La API valida la responsabilidad (RN-18) y el microchip único (RN-41). Lo leído queda guardado acá
+// (también los animales que el personal ve en su agenda) y las pantallas lo consultan como antes.
+const animales: Animal[] = [];
+
+type AnimalApi = {
+  id: number;
+  nombre: string;
+  especieId: number;
+  especie: string;
+  raza: string;
+  sexo: string;
+  fechaNacimiento: string | null;
+  microchip: string;
+  caravana: string;
+  esGrupo: boolean;
+  cantidadGrupo: number | null;
+  senasParticulares: string;
+  antecedentes: string;
+  fechaAlta: string;
+  tieneFoto: boolean;
+};
+
+const idsEspecie = new Map<string, number>();
+
+// Dirección de la foto en la API; «v» cambia cuando se sube otra, para que no se vea la anterior guardada.
+const fotoDe = (id: number, version = Date.now()) => url(`api/v1/animales/${id}/foto?v=${version}`);
+export const esFotoDeLaApi = (uri: string) => uri.startsWith(url('api/v1/'));
+
+export function aAnimal(a: AnimalApi, responsableId: number): Animal {
+  return {
+    id: a.id,
+    responsableId,
+    nombre: a.nombre,
+    especie: a.especie,
+    raza: a.raza ?? '',
+    sexo: a.sexo,
+    fechaNacimiento: a.fechaNacimiento ? a.fechaNacimiento.slice(0, 10) : null,
+    microchip: a.microchip ?? '',
+    caravana: a.caravana ?? '',
+    esGrupo: a.esGrupo,
+    cantidadGrupo: a.cantidadGrupo,
+    senasParticulares: a.senasParticulares ?? '',
+    antecedentes: a.antecedentes ?? '',
+    foto: a.tieneFoto ? fotoDe(a.id, desdeApi(a.fechaAlta) ?? 0) : '',
+    fechaAlta: desdeApi(a.fechaAlta) ?? 0,
+  };
+}
+
+// Guarda (o reemplaza) un animal leído de la API, conservando la foto ya mostrada si no cambió.
+export function recordar(animal: Animal): void {
+  const i = animales.findIndex((a) => a.id === animal.id);
+  if (i >= 0) {
+    const anterior = animales[i];
+    animales[i] = { ...animal, foto: animal.foto && anterior.foto ? anterior.foto : animal.foto };
+  } else {
+    animales.push(animal);
+  }
+}
+
+// Lista de especies de la API (para el formulario y su id).
+export async function cargarEspecies(): Promise<string | null> {
+  if (idsEspecie.size > 0) return null;
+  const r = await api.get<{ id: number; nombre: string }[]>('api/v1/especies');
+  if (!r.exito || !r.valor) return r.mensaje;
+  idsEspecie.clear();
+  r.valor.forEach((e) => idsEspecie.set(e.nombre, e.id));
+  especies.splice(0, especies.length, ...r.valor.map((e) => e.nombre));
+  return null;
+}
+
+// Los animales del Cliente. null si salió bien; si no, el mensaje de la API.
+export async function cargarMisAnimales(cuentaId: number): Promise<string | null> {
+  const [r] = await Promise.all([api.get<{ items: AnimalApi[] }>('api/v1/animales?page=1&pageSize=50'), cargarEspecies()]);
+  if (!r.exito || !r.valor) return r.mensaje;
+  const ids = new Set(r.valor.items.map((a) => a.id));
+  // Los que ya no son suyos se olvidan (RN-18).
+  for (let i = animales.length - 1; i >= 0; i--) {
+    if (animales[i].responsableId === cuentaId && !ids.has(animales[i].id)) animales.splice(i, 1);
+  }
+  r.valor.items.forEach((a) => recordar(aAnimal(a, cuentaId)));
+  return null;
+}
+
+export async function cargarAnimal(id: number, cuentaId: number): Promise<string | null> {
+  const r = await api.get<AnimalApi>(`api/v1/animales/${id}`);
+  if (r.estado === 404) {
+    const i = animales.findIndex((a) => a.id === id);
+    if (i >= 0) animales.splice(i, 1);
+    return null; // la pantalla muestra «Animal no disponible» (RN-18)
+  }
+  if (!r.exito || !r.valor) return r.mensaje;
+  recordar(aAnimal(r.valor, cuentaId));
+  return null;
+}
 
 export const especies = ['Perro', 'Gato', 'Caballo', 'Oveja', 'Vaca', 'Cerdo', 'Cabra', 'Ave', 'Conejo', 'Reptil', 'Otra'];
 export const sexos = ['Macho', 'Hembra', 'Sin determinar'];
@@ -93,22 +184,61 @@ export function validar(datos: DatosAnimal): Errores<DatosAnimal> {
   return e;
 }
 
-export function crear(datos: DatosAnimal, cuentaId: number): Resultado & { id?: number } {
-  if (microchipEnUso(datos, 0)) return microchipRepetido();
-  ultimoId++;
-  const animal = { id: ultimoId, responsableId: cuentaId, fechaAlta: Date.now() } as Animal;
-  copiarDatos(datos, animal);
-  animales.push(animal);
-  return { exito: true, mensaje: `${animal.nombre} quedó registrado.`, id: animal.id };
+const cuerpo = (d: DatosAnimal) => ({
+  nombre: d.nombre.trim(),
+  especieId: idsEspecie.get(d.especie) ?? 0,
+  raza: d.raza.trim(),
+  sexo: d.sexo,
+  fechaNacimiento: d.esGrupo ? null : leerFecha(d.fechaNacimiento),
+  microchip: d.esGrupo ? '' : d.microchip.trim(),
+  caravana: d.caravana.trim(),
+  esGrupo: d.esGrupo,
+  cantidadGrupo: d.esGrupo ? Number(d.cantidadGrupo.trim()) : null,
+  senasParticulares: d.senasParticulares.trim(),
+  antecedentes: d.antecedentes.trim(),
+});
+
+const tipoImagen = (uri: string) => (/\.png($|\?)/i.test(uri) ? 'image/png' : /\.webp($|\?)/i.test(uri) ? 'image/webp' : 'image/jpeg');
+
+// Sube la foto elegida en el celular (multipart, campo «archivo»). Devuelve un texto para sumar al mensaje si falló.
+async function guardarFoto(id: number, foto: string, anterior: string): Promise<string> {
+  if (foto === anterior) return '';
+  if (!foto) {
+    const r = await api.delete(`api/v1/animales/${id}/foto`);
+    return r.exito ? '' : ` La foto no se pudo quitar: ${r.mensaje}`;
+  }
+  if (esFotoDeLaApi(foto)) return '';
+  const tipo = tipoImagen(foto);
+  const r = await api.archivo('PUT', `api/v1/animales/${id}/foto`, foto, `foto.${tipo.split('/')[1].replace('jpeg', 'jpg')}`, tipo);
+  return r.exito ? '' : ` La foto no se guardó: ${r.mensaje}`;
 }
 
-export function editar(id: number, datos: DatosAnimal, cuentaId: number): Resultado {
-  // CU-CLI-01 A4: si ya no es responsable, se rechaza.
-  const animal = obtenerPorId(id, cuentaId);
-  if (!animal) return { exito: false, mensaje: 'No encontramos ese animal entre los tuyos.' };
-  if (microchipEnUso(datos, id)) return microchipRepetido();
-  copiarDatos(datos, animal);
-  return { exito: true, mensaje: 'Los cambios quedaron guardados.' };
+export async function crear(datos: DatosAnimal, cuentaId: number): Promise<Resultado & { id?: number }> {
+  const errorEspecies = await cargarEspecies();
+  if (errorEspecies) return { exito: false, mensaje: errorEspecies };
+  const r = await api.post<AnimalApi>('api/v1/animales', cuerpo(datos));
+  if (!r.exito || !r.valor) return { exito: false, mensaje: r.mensaje };
+  const extra = await guardarFoto(r.valor.id, datos.foto, '');
+  const animal = aAnimal({ ...r.valor, tieneFoto: datos.foto !== '' && extra === '' }, cuentaId);
+  if (animal.foto) animal.foto = fotoDe(animal.id);
+  recordar(animal);
+  return { exito: true, mensaje: `${animal.nombre} quedó registrado.${extra}`, id: animal.id };
+}
+
+export async function editar(id: number, datos: DatosAnimal, cuentaId: number): Promise<Resultado> {
+  const anterior = obtenerPorId(id, cuentaId);
+  const errorEspecies = await cargarEspecies();
+  if (errorEspecies) return { exito: false, mensaje: errorEspecies };
+  const r = await api.put<AnimalApi>(`api/v1/animales/${id}`, cuerpo(datos));
+  if (!r.exito || !r.valor) return { exito: false, mensaje: r.mensaje };
+  const extra = await guardarFoto(id, datos.foto, anterior?.foto ?? '');
+  const animal = aAnimal(r.valor, cuentaId);
+  // Foto: la nueva (con versión nueva), la que ya estaba, o ninguna.
+  animal.foto = !datos.foto ? (extra ? (anterior?.foto ?? '') : '') : esFotoDeLaApi(datos.foto) ? datos.foto : extra ? (anterior?.foto ?? '') : fotoDe(id);
+  const i = animales.findIndex((a) => a.id === id);
+  if (i >= 0) animales[i] = animal;
+  else animales.push(animal);
+  return { exito: true, mensaje: `Los cambios quedaron guardados.${extra}` };
 }
 
 // Prepara el formulario de edición con los datos actuales.
@@ -129,40 +259,15 @@ export function paraEditar(animal: Animal): DatosAnimal {
   };
 }
 
-// A-013: ejemplos sintéticos de caballo y oveja para probar la app sin escribir todo a mano.
-export function cargarEjemplos(cuentaId: number): void {
-  crear(
-    { ...datosVacios(), nombre: 'Lucero', especie: 'Caballo', raza: 'Criollo', sexo: 'Macho', fechaNacimiento: '12/09/2018', microchip: '858000000123456', senasParticulares: 'Tordillo, estrella blanca en la frente.', antecedentes: 'Rehabilitación de tendón en 2025.' },
+// A-013: ejemplos sintéticos de caballo y oveja para probar la app sin escribir todo a mano (se guardan en la API).
+export async function cargarEjemplos(cuentaId: number): Promise<Resultado> {
+  const r1 = await crear(
+    { ...datosVacios(), nombre: 'Lucero', especie: 'Caballo', raza: 'Criollo', sexo: 'Macho', fechaNacimiento: '12/09/2018', senasParticulares: 'Tordillo, estrella blanca en la frente.', antecedentes: 'Rehabilitación de tendón en 2025.' },
     cuentaId,
   );
-  crear(
+  if (!r1.exito) return r1;
+  return crear(
     { ...datosVacios(), nombre: 'Majada del potrero norte', especie: 'Oveja', raza: 'Corriedale', sexo: 'Hembra', caravana: 'UY-OV-2041', esGrupo: true, cantidadGrupo: '40', senasParticulares: 'Señal en oreja izquierda.' },
     cuentaId,
   );
-}
-
-function microchipEnUso(datos: DatosAnimal, idActual: number): boolean {
-  const microchip = datos.esGrupo ? '' : datos.microchip.trim();
-  return microchip !== '' && animales.some((a) => a.microchip === microchip && a.id !== idActual);
-}
-
-// CU-CLI-01 A1: no se revela de quién es el otro animal.
-function microchipRepetido(): Resultado {
-  return { exito: false, mensaje: 'Ese microchip ya figura en el sistema. Consultá en la clínica para revisarlo.' };
-}
-
-function copiarDatos(datos: DatosAnimal, animal: Animal): void {
-  animal.nombre = datos.nombre.trim();
-  animal.especie = datos.especie;
-  animal.raza = datos.raza.trim();
-  animal.sexo = datos.sexo;
-  animal.esGrupo = datos.esGrupo;
-  // Un grupo no tiene fecha de nacimiento ni microchip individual.
-  animal.fechaNacimiento = datos.esGrupo ? null : leerFecha(datos.fechaNacimiento);
-  animal.microchip = datos.esGrupo ? '' : datos.microchip.trim();
-  animal.caravana = datos.caravana.trim();
-  animal.cantidadGrupo = datos.esGrupo ? Number(datos.cantidadGrupo.trim()) : null;
-  animal.senasParticulares = datos.senasParticulares.trim();
-  animal.antecedentes = datos.antecedentes.trim();
-  animal.foto = datos.foto;
 }
