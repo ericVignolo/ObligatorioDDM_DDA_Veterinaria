@@ -71,6 +71,100 @@ public class AgendaApiService : AgendaService
             : new ResultadoOperacion { Exito = false, Codigo = respuesta.Codigo, Mensaje = respuesta.Mensaje };
     }
 
+    // ---- Recepción ----
+
+    public override async Task<List<Turno>> TurnosDelDiaAsync(DateOnly fecha, int? profesionalId, string? estado)
+    {
+        var ruta = $"api/v1/recepcion/turnos?fecha={fecha:yyyy-MM-dd}"
+            + (profesionalId is null ? "" : $"&profesionalId={profesionalId}")
+            + (string.IsNullOrEmpty(estado) ? "" : $"&estado={Uri.EscapeDataString(estado)}");
+        var respuesta = await _api.GetAsync<List<TurnoApi>>(ruta);
+        UltimoError = respuesta.Exito ? "" : respuesta.Mensaje;
+        return respuesta.Valor?.Select(ATurno).ToList() ?? new List<Turno>();
+    }
+
+    public override Task<ResultadoOperacion> RegistrarLlegadaAsync(int turnoId)
+        => AccionAsync($"api/v1/recepcion/turnos/{turnoId}/llegada", null, "Llegada registrada: el turno quedó En espera.");
+
+    public override Task<ResultadoOperacion> RegistrarAusenciaAsync(int turnoId)
+        => AccionAsync($"api/v1/recepcion/turnos/{turnoId}/ausencia", null, "Quedó registrada la ausencia sin aviso.");
+
+    public override Task<ResultadoOperacion> CancelarPorRecepcionAsync(int turnoId, string motivo)
+        => AccionAsync($"api/v1/recepcion/turnos/{turnoId}/cancelacion", new { motivo = (motivo ?? "").Trim() }, "El turno quedó cancelado y el horario se liberó.");
+
+    private async Task<ResultadoOperacion> AccionAsync(string ruta, object? cuerpo, string mensaje)
+    {
+        var respuesta = await _api.PostAsync<TurnoApi>(ruta, cuerpo);
+        return respuesta.Exito
+            ? new ResultadoOperacion { Exito = true, Mensaje = mensaje }
+            : new ResultadoOperacion { Exito = false, Codigo = respuesta.Codigo, Mensaje = respuesta.Mensaje };
+    }
+
+    public override async Task<List<ClienteMostrador>> ClientesMostradorAsync(IEnumerable<Cuenta> cuentas)
+    {
+        var respuesta = await _api.GetAsync<PaginaApi<ClienteBusquedaApi>>("api/v1/recepcion/clientes?page=1&pageSize=50");
+        UltimoError = respuesta.Exito ? "" : respuesta.Mensaje;
+        return (respuesta.Valor?.Items ?? new List<ClienteBusquedaApi>()).Select(c => new ClienteMostrador
+        {
+            Id = c.Id,
+            Nombre = c.Nombre,
+            Telefono = c.Telefono,
+            AusenciasRecientes = c.AusenciasRecientes,
+            Animales = c.Animales.Select(a => new Animal { Id = a.Id, ResponsableId = c.Id, Nombre = a.Nombre, Especie = a.Especie }).ToList()
+        }).ToList();
+    }
+
+    public override async Task<List<DateTime>> HorariosMostradorAsync(int clienteId, int profesionalId, int prestacionId, int animalId, DateOnly fecha)
+    {
+        var ruta = $"api/v1/recepcion/disponibilidad?clienteId={clienteId}&animalId={animalId}&profesionalId={profesionalId}&prestacionId={prestacionId}&fecha={fecha:yyyy-MM-dd}";
+        var respuesta = await _api.GetAsync<DisponibilidadAgenda>(ruta);
+        return respuesta.Valor?.Horarios ?? new List<DateTime>();
+    }
+
+    public override async Task<ResultadoTurno> ReservarPorMostradorAsync(int clienteId, int animalId, int prestacionId, int profesionalId, DateTime inicio,
+        bool sobreturno, string motivo, Personal? persona)
+    {
+        var respuesta = await _api.PostAsync<TurnoApi>("api/v1/recepcion/turnos",
+            new { clienteId, animalId, prestacionId, profesionalId, inicio, sobreturno, motivo = (motivo ?? "").Trim() });
+        if (!respuesta.Exito || respuesta.Valor == null)
+        {
+            return new ResultadoTurno { Exito = false, Codigo = respuesta.Codigo, Mensaje = respuesta.Mensaje };
+        }
+
+        var turno = ATurno(respuesta.Valor);
+        var mensaje = turno.Estado == PendienteSena
+            ? "Horario reservado. La cirugía se confirma al cobrar la seña en Cobros."
+            : sobreturno ? "Sobreturno registrado." : "Turno registrado.";
+        return new ResultadoTurno { Exito = true, Turno = turno, Mensaje = mensaje };
+    }
+
+    public override async Task<ServiciosAnterioresAgenda> ServiciosAnterioresAsync(int animalId, int prestacionId, int turnoId, bool comoVeterinario)
+    {
+        var raiz = comoVeterinario ? "veterinario" : "recepcion";
+        var ruta = $"api/v1/{raiz}/animales/{animalId}/servicios-anteriores" + (prestacionId == 0 ? "" : $"?prestacionId={prestacionId}");
+        var respuesta = await _api.GetAsync<ServiciosAnterioresApi>(ruta);
+        if (respuesta.Valor == null)
+        {
+            return new ServiciosAnterioresAgenda();
+        }
+
+        static Turno ATurnoAnterior(ServicioAnteriorApi s) => new()
+        {
+            Id = s.TurnoId,
+            Inicio = s.Fecha,
+            PrestacionId = s.PrestacionId,
+            NombrePrestacion = s.Prestacion,
+            NombreProfesional = s.Profesional
+        };
+
+        var ultimo = respuesta.Valor.UltimoDelMismoServicio;
+        return new ServiciosAnterioresAgenda
+        {
+            Servicios = respuesta.Valor.Servicios.Where(s => s.TurnoId != turnoId).Select(ATurnoAnterior).ToList(),
+            Ultimo = ultimo == null || ultimo.TurnoId == turnoId ? null : ATurnoAnterior(ultimo)
+        };
+    }
+
     private async Task<List<Turno>> MisTurnosAsync(string vista)
     {
         var respuesta = await _api.GetAsync<PaginaApi<TurnoApi>>($"api/v1/turnos?vista={vista}&page=1&pageSize=50");

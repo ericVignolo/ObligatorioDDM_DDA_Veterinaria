@@ -293,6 +293,52 @@ public class AgendaService
     public virtual Task<ResultadoOperacion> CancelarAsync(int turnoId, int clienteId, string motivo)
         => Task.FromResult(Cancelar(turnoId, clienteId, motivo));
 
+    // ---- Recepción (tramo 5): agenda del día, llegada, ausencia, cancelación y turno por mostrador ----
+
+    public virtual Task<List<Turno>> TurnosDelDiaAsync(DateOnly fecha, int? profesionalId, string? estado)
+        => Task.FromResult(TurnosDelDia(fecha, profesionalId, estado));
+
+    public virtual Task<ResultadoOperacion> RegistrarLlegadaAsync(int turnoId) => Task.FromResult(RegistrarLlegada(turnoId));
+
+    public virtual Task<ResultadoOperacion> RegistrarAusenciaAsync(int turnoId) => Task.FromResult(RegistrarAusencia(turnoId));
+
+    public virtual Task<ResultadoOperacion> CancelarPorRecepcionAsync(int turnoId, string motivo)
+        => Task.FromResult(CancelarPorRecepcion(turnoId, motivo));
+
+    // Clientes para el turno por mostrador, con sus animales y ausencias. En memoria salen de las cuentas que
+    // pasa la página; con la API, de GET recepcion/clientes.
+    public virtual Task<List<ClienteMostrador>> ClientesMostradorAsync(IEnumerable<Cuenta> cuentas)
+    {
+        return Task.FromResult(cuentas.Select(c => new ClienteMostrador
+        {
+            Id = c.Id,
+            Nombre = $"{c.Nombre} {c.Apellido}",
+            Telefono = c.Telefono,
+            AusenciasRecientes = AusenciasRecientes(c.Id),
+            Animales = _animales.ObtenerDe(c.Id)
+        }).ToList());
+    }
+
+    public virtual Task<List<DateTime>> HorariosMostradorAsync(int clienteId, int profesionalId, int prestacionId, int animalId, DateOnly fecha)
+        => Task.FromResult(HorariosLibres(profesionalId, prestacionId, animalId, fecha));
+
+    public virtual Task<ResultadoTurno> ReservarPorMostradorAsync(int clienteId, int animalId, int prestacionId, int profesionalId, DateTime inicio,
+        bool sobreturno, string motivo, Personal? persona)
+    {
+        var resultado = ReservarPorMostrador(clienteId, animalId, prestacionId, profesionalId, inicio, sobreturno, motivo, persona, out var turno);
+        return Task.FromResult(new ResultadoTurno { Exito = resultado.Exito, Mensaje = resultado.Mensaje, Turno = turno });
+    }
+
+    // Servicios ya realizados del animal y el último del mismo servicio (RF-VET-01, RF-REC-01).
+    public virtual Task<ServiciosAnterioresAgenda> ServiciosAnterioresAsync(int animalId, int prestacionId, int turnoId, bool comoVeterinario)
+    {
+        return Task.FromResult(new ServiciosAnterioresAgenda
+        {
+            Servicios = ServiciosAnteriores(animalId).Where(t => t.Id != turnoId).ToList(),
+            Ultimo = prestacionId == 0 ? null : UltimoDelMismoServicio(animalId, prestacionId, turnoId)
+        });
+    }
+
     // Revalida todo al confirmar: el horario pudo ocuparse mientras el cliente elegía (CU-CLI-02, paso 5).
     public ResultadoOperacion Reservar(int clienteId, int animalId, int prestacionId, int profesionalId, DateTime inicio, out Turno? turno)
     {

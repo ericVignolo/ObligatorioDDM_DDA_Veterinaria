@@ -458,6 +458,78 @@ public class BlazorApiTests
         Assert.Equal((HttpMethod.Put, "/api/v1/turnos/40/horario"), (falsa.Pedidos[1].Metodo, falsa.Pedidos[1].Ruta));
     }
 
+    // ---------- Tramo 5: Recepción ----------
+
+    [Fact]
+    public async Task La_agenda_de_Recepcion_filtra_por_dia_profesional_y_estado()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (_, _) => Json(200, new[] { TurnoJson(40) });
+
+        var turnos = await agenda.TurnosDelDiaAsync(new DateOnly(2026, 12, 10), 1, "En espera");
+
+        Assert.Equal("Ana Pérez", Assert.Single(turnos).NombreCliente);
+        Assert.Equal("/api/v1/recepcion/turnos", falsa.Pedidos[0].Ruta);
+    }
+
+    [Fact]
+    public async Task Llegada_ausencia_y_cancelacion_de_Recepcion_usan_sus_rutas()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (_, _) => Json(200, TurnoJson(40, "En espera"));
+
+        Assert.True((await agenda.RegistrarLlegadaAsync(40)).Exito);
+        Assert.True((await agenda.RegistrarAusenciaAsync(41)).Exito);
+        Assert.True((await agenda.CancelarPorRecepcionAsync(42, "Llamó para avisar")).Exito);
+
+        Assert.Equal(new[] { "/api/v1/recepcion/turnos/40/llegada", "/api/v1/recepcion/turnos/41/ausencia", "/api/v1/recepcion/turnos/42/cancelacion" },
+            falsa.Pedidos.Select(p => p.Ruta));
+    }
+
+    [Fact]
+    public async Task Turno_por_mostrador_con_clientes_de_la_API_y_sobreturno()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.AbsolutePath switch
+        {
+            "/api/v1/recepcion/clientes" => Json(200, new { items = new[] { new { id = 6, nombre = "Ana Pérez", telefono = "+59899123456", ausenciasRecientes = 2, animales = new[] { new { id = 5, nombre = "Luna", especie = "Perro" } } } }, page = 1, pageSize = 50, totalItems = 1 }),
+            _ => Json(201, TurnoJson(50))
+        };
+
+        var clientes = await agenda.ClientesMostradorAsync(Array.Empty<Cuenta>());
+        var r = await agenda.ReservarPorMostradorAsync(6, 5, 1, 1, new DateTime(2026, 12, 10, 18, 0, 0), true, "Urgencia leve", null);
+
+        var ana = Assert.Single(clientes);
+        Assert.Equal((2, "Luna"), (ana.AusenciasRecientes, Assert.Single(ana.Animales).Nombre));
+        Assert.Equal("Sobreturno registrado.", r.Mensaje);
+        Assert.Contains("\"sobreturno\":true", falsa.Pedidos[1].Cuerpo);
+        Assert.Contains("\"clienteId\":6", falsa.Pedidos[1].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Servicios_anteriores_usan_la_ruta_del_rol_y_no_cuentan_el_turno_actual()
+    {
+        var (agenda, falsa) = Agenda();
+        falsa.Responder = (_, _) => Json(200, new
+        {
+            animalId = 5, animal = "Luna",
+            servicios = new[]
+            {
+                new { turnoId = 40, fecha = new DateTime(2026, 12, 10), prestacionId = 2, prestacion = "Vacunación", profesional = "Dra. Lucía Ferreira" },
+                new { turnoId = 12, fecha = new DateTime(2026, 1, 15), prestacionId = 2, prestacion = "Vacunación", profesional = "Dr. Martín Silveira" }
+            },
+            ultimoDelMismoServicio = new { turnoId = 12, fecha = new DateTime(2026, 1, 15), prestacionId = 2, prestacion = "Vacunación", profesional = "Dr. Martín Silveira" }
+        });
+
+        var recepcion = await agenda.ServiciosAnterioresAsync(5, 2, 40, comoVeterinario: false);
+        await agenda.ServiciosAnterioresAsync(5, 2, 40, comoVeterinario: true);
+
+        Assert.Equal(12, Assert.Single(recepcion.Servicios).Id);
+        Assert.Equal("Dr. Martín Silveira", recepcion.Ultimo!.NombreProfesional);
+        Assert.Equal("/api/v1/recepcion/animales/5/servicios-anteriores", falsa.Pedidos[0].Ruta);
+        Assert.Equal("/api/v1/veterinario/animales/5/servicios-anteriores", falsa.Pedidos[1].Ruta);
+    }
+
     // ---------- SesionApiService ----------
 
     private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)
