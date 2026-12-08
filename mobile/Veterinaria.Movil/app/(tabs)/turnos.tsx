@@ -11,7 +11,8 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { cancelar, HORAS_PARA_CANCELAR, historialDe, obtenerDe, proximosDe, puedeGestionar, resumen } from '../../services/agendaService';
+import { EstadoCarga } from '../../components/EstadoCarga';
+import { cancelar, cargarMisTurnos, HORAS_PARA_CANCELAR, historialDe, obtenerDe, proximosDe, puedeGestionar, resumen } from '../../services/agendaService';
 import { obtenerPorId as obtenerAnimal } from '../../services/animalService';
 import { llamar, obtenerClinica } from '../../services/clinicaService';
 import { estadoDe as estadoConsentimiento } from '../../services/consentimientoService';
@@ -33,16 +34,24 @@ export default function Turnos() {
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState('');
   const [ocultarConstancia, setOcultarConstancia] = useState(false);
+  const [listo, setListo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cancelando, setCancelando] = useState(false);
 
-  const cargar = useCallback(() => {
+  // C-033, tramo 5: los turnos vienen de la API cada vez que se entra a la pestaña.
+  const cargar = useCallback(async () => {
     if (clienteId === null) return;
+    setError(null);
+    const e = await cargarMisTurnos(clienteId);
+    setError(e);
+    setListo(e === null);
     setProximos(proximosDe(clienteId));
     setHistorial(historialDe(clienteId));
   }, [clienteId]);
 
   useFocusEffect(
     useCallback(() => {
-      cargar();
+      void cargar();
       setOcultarConstancia(false);
     }, [cargar]),
   );
@@ -55,17 +64,22 @@ export default function Turnos() {
     );
   }
 
+  if (!listo) return <EstadoCarga error={error} reintentar={() => void cargar()} />;
+
   const nombre = (t: Turno) => resumen(t, obtenerAnimal(t.animalId, clienteId));
   const idConstancia = Number(confirmado ?? reprogramado ?? 0);
   const constancia = !ocultarConstancia && idConstancia ? obtenerDe(idConstancia, clienteId) : undefined;
 
-  const confirmarCancelacion = (id: number) => {
+  const confirmarCancelacion = async (id: number) => {
+    if (cancelando) return;
     if (motivo.length > 200) return setErrorMotivo('El motivo puede tener hasta 200 caracteres.');
-    const r = cancelar(id, clienteId, motivo);
+    setCancelando(true);
+    const r = await cancelar(id, clienteId, motivo);
+    setCancelando(false);
     avisar(r.mensaje, r.exito ? 'exito' : 'error');
     setCancelandoId(0);
     setOcultarConstancia(true);
-    cargar();
+    await cargar();
   };
 
   return (
