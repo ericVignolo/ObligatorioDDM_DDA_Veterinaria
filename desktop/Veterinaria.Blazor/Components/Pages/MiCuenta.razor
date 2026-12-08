@@ -486,7 +486,7 @@
         }
 
         alertas = Vacunas.AlertasDe(cuenta.Id)
-            .Select(a => new AlertaVista(a.Animal.Id, a.Animal.Nombre, a.Item.Aplicacion.Producto, a.Item.Aplicacion.FechaRefuerzo, a.Item.Estado))
+            .Select(a => new AlertaVista(a.Animal.Id, a.Animal.Nombre, a.Item.Aplicacion.Producto, a.Item.Aplicacion.FechaRefuerzo.ToDateTime(TimeOnly.MinValue), a.Item.Estado))
             .ToList();
         misCargos = Cobro.CargosDe(cuenta.Id)
             .Select(c => new CargoVista(c.Descripcion, NombreAnimal(c.AnimalId), c.Fecha, c.Monto, Cobro.Estado(c), Cobro.Saldo(c),
