@@ -450,11 +450,11 @@ public class BlazorApiTests
         var (agenda, falsa) = Agenda();
         falsa.Responder = (_, _) => Json(200, TurnoJson(40));
 
-        Assert.True((await agenda.CancelarAsync(40, 6, " me surgió algo ")).Exito);
+        Assert.True((await agenda.CancelarAsync(40, 6, " no puedo ir ")).Exito);
         Assert.True((await agenda.ReprogramarAsync(40, 6, new DateTime(2026, 12, 11, 10, 0, 0))).Exito);
 
         Assert.Equal((HttpMethod.Post, "/api/v1/turnos/40/cancelacion"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
-        Assert.Contains("\"motivo\":\"me surgió algo\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Contains("\"motivo\":\"no puedo ir\"", falsa.Pedidos[0].Cuerpo);
         Assert.Equal((HttpMethod.Put, "/api/v1/turnos/40/horario"), (falsa.Pedidos[1].Metodo, falsa.Pedidos[1].Ruta));
     }
 
