@@ -530,6 +530,105 @@ public class BlazorApiTests
         Assert.Equal("/api/v1/veterinario/animales/5/servicios-anteriores", falsa.Pedidos[1].Ruta);
     }
 
+    // ---------- Tramo 6: consulta, historia y adjuntos ----------
+
+    private static (AtencionApiService Atencion, ApiFalsa Falsa) Atencion()
+    {
+        var (api, tokens, falsa) = Cliente();
+        tokens.Guardar("acceso", "refresco");
+        var configuracion = new Microsoft.Extensions.Configuration.ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Api:Url"] = "https://localhost:7191/" })
+            .Build();
+        return (new AtencionApiService(api, configuracion), falsa);
+    }
+
+    private static object ConsultaJson(int version = 3, string estado = "Borrador") => new
+    {
+        id = 7, turnoId = 40, animalId = 5, animal = "Luna", especie = "Perro", prestacion = "Consulta clínica general",
+        profesional = "Dra. Lucía Ferreira", estado, version, fechaInicio = new DateTime(2026, 12, 10, 9, 5, 0),
+        motivo = "Control", diagnostico = "Sano", tipoDiagnostico = "Definitivo", alergiasRegistradas = new[] { "penicilina" },
+        vacunas = new[] { new { id = 1, producto = "Antirrábica", laboratorio = "Lab", lote = "L-1", fechaAplicacion = "2026-12-10", fechaRefuerzo = "2027-12-10" } },
+        enmiendas = new[] { new { id = 2, fecha = new DateTime(2026, 12, 11), autor = "Dra. Lucía Ferreira", motivo = "Dato", texto = "Peso corregido" } }
+    };
+
+    [Fact]
+    public async Task Iniciar_o_retomar_y_guardar_mandan_la_version()
+    {
+        var (atencion, falsa) = Atencion();
+        falsa.Responder = (_, _) => Json(200, ConsultaJson());
+
+        var consulta = (await atencion.IniciarORetomarAsync(40)).Valor!;
+        var guardada = await atencion.GuardarAsync(consulta.Id, consulta.Version, AtencionApiService.AFormulario(consulta));
+
+        Assert.True(guardada.Exito);
+        Assert.Equal((HttpMethod.Post, "/api/v1/veterinario/turnos/40/consulta"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Equal((HttpMethod.Put, "/api/v1/veterinario/consultas/7"), (falsa.Pedidos[1].Metodo, falsa.Pedidos[1].Ruta));
+        Assert.Contains("\"version\":3", falsa.Pedidos[1].Cuerpo);
+        Assert.Contains("\"tipoDiagnostico\":\"Definitivo\"", falsa.Pedidos[1].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Firmar_con_alergia_sin_confirmar_devuelve_el_codigo_de_la_API()
+    {
+        var (atencion, falsa) = Atencion();
+        falsa.Responder = (_, cuerpo) => cuerpo.Contains("\"confirmaAlergia\":true")
+            ? Json(200, new { consulta = ConsultaJson(4, "Firmada"), cargoId = 9, monto = 1200m, mensaje = "Consulta firmada." })
+            : Problema(409, AtencionApiService.ConfirmarAlergia, "El tratamiento incluye penicilina, registrado como alergia.");
+        var formulario = new ConsultaFormulario { Motivo = "Control", Diagnostico = "Otitis", Tratamiento = "Penicilina" };
+
+        var primero = await atencion.FirmarAsync(7, 3, formulario, "Vitalia2026!");
+        formulario.ConfirmaAlergia = true;
+        var segundo = await atencion.FirmarAsync(7, 3, formulario, "Vitalia2026!");
+
+        Assert.Equal(AtencionApiService.ConfirmarAlergia, primero.Codigo);
+        Assert.Equal(("Firmada", "Consulta firmada."), (segundo.Valor!.Consulta.Estado, segundo.Valor.Mensaje));
+        Assert.Contains("\"contrasena\":\"Vitalia2026!\"", falsa.Pedidos[0].Cuerpo);
+    }
+
+    [Fact]
+    public async Task La_consulta_de_la_API_se_muestra_con_sus_enmiendas_y_vacunas()
+    {
+        var (atencion, falsa) = Atencion();
+        falsa.Responder = (_, _) => Json(200, new { animalId = 5, animal = "Luna", especie = "Perro", alergias = new[] { "penicilina" }, consultas = new[] { ConsultaJson(4, "Firmada") }, vacunas = Array.Empty<object>() });
+
+        var historia = (await atencion.HistoriaVeterinarioAsync(5, "control de rutina")).Valor!;
+        var consulta = AtencionApiService.AConsulta(historia.Consultas[0]);
+
+        Assert.Equal(("Dra. Lucía Ferreira", "Definitivo"), (consulta.AutorNombre, consulta.TipoDiagnostico));
+        Assert.Equal("Peso corregido", Assert.Single(consulta.Enmiendas).Texto);
+        Assert.Equal("Antirrábica · Lab · lote L-1 · refuerzo 10/12/2027", AtencionApiService.DescribirVacuna(historia.Consultas[0].Vacunas[0]));
+        Assert.Equal("/api/v1/veterinario/animales/5/historia", falsa.Pedidos[0].Ruta);
+    }
+
+    [Fact]
+    public async Task Sin_turno_activo_la_historia_pide_motivo()
+    {
+        var (atencion, falsa) = Atencion();
+        falsa.Responder = (_, _) => Problema(400, "MOTIVO_REQUERIDO", "Este animal no tiene un turno activo: indicá el motivo del acceso.");
+
+        var r = await atencion.HistoriaVeterinarioAsync(5, "");
+
+        Assert.Equal("MOTIVO_REQUERIDO", r.Codigo);
+    }
+
+    [Fact]
+    public async Task Adjuntos_del_veterinario_y_enlace_del_cliente()
+    {
+        var (atencion, falsa) = Atencion();
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.AbsolutePath.EndsWith("/enlace")
+            ? Json(200, new { url = "/api/v1/archivos/descarga?t=abc", vence = new DateTime(2026, 12, 10, 9, 10, 0) })
+            : Json(201, new { id = 3, consultaId = 7, nombreArchivo = "lab.pdf", tipoContenido = "application/pdf", tamano = 9 });
+
+        var subido = await atencion.SubirAdjuntoAsync(7, "%PDF-1.7\n"u8.ToArray(), "lab.pdf", "application/pdf");
+        var enlace = await atencion.EnlaceAdjuntoAsync(5, 3);
+
+        Assert.Equal("lab.pdf", subido.Valor!.NombreArchivo);
+        Assert.Contains("name=archivo", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("/api/v1/veterinario/consultas/7/adjuntos", falsa.Pedidos[0].Ruta);
+        Assert.Equal("https://localhost:7191/api/v1/archivos/descarga?t=abc", enlace.Valor);
+        Assert.Equal("/api/v1/animales/5/adjuntos/3/enlace", falsa.Pedidos[1].Ruta);
+    }
+
     // ---------- SesionApiService ----------
 
     private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)
