@@ -18,7 +18,7 @@ import type { SolicitudAsistencia } from '../../types/Asistencia';
 import { cargarMisTurnos } from '../../services/agendaService';
 import { cargarPendientes, estadoDe as estadoConsentimiento, pendientesDe } from '../../services/consentimientoService';
 import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
-import { alertasDe, DIAS_AVISO_REFUERZO, servicioPara, textoAlerta } from '../../services/vacunaService';
+import { alertasDe, cargarAlertas, DIAS_AVISO_REFUERZO, servicioPara, textoAlerta } from '../../services/vacunaService';
 import type { Turno } from '../../types/Turno';
 import { diaCorto, hora } from '../../utils/fechas';
 
@@ -43,7 +43,8 @@ export default function Avisos() {
         setPendientes([]);
       }
       setReevaluar(clienteId === null ? [] : reevaluacionesPendientes(clienteId));
-      setAlertas(clienteId === null ? [] : alertasDe(clienteId));
+      setAlertas([]);
+      if (clienteId !== null) void cargarAlertas().then(() => setAlertas(alertasDe(clienteId)));
     }, [clienteId]),
   );
 

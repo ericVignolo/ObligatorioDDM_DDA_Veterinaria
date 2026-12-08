@@ -77,6 +77,7 @@ export default function RootLayout() {
             <Stack.Screen name="recuperar" options={{ title: 'Recuperar contraseña' }} />
             <Stack.Screen name="mi-cuenta" options={{ title: 'Mi cuenta' }} />
             <Stack.Screen name="preferencias" options={{ title: 'Preferencias y privacidad' }} />
+            <Stack.Screen name="cuenta-corriente" options={{ title: 'Cuenta corriente' }} />
             <Stack.Screen name="consentimiento/[turnoId]" options={{ title: 'Consentimiento' }} />
             <Stack.Screen name="reservar" options={{ title: 'Reservar turno' }} />
             <Stack.Screen name="asistencia/index" options={{ title: 'Asistencia' }} />

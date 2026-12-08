@@ -13,6 +13,8 @@ import { useSesion } from '../../../context/SesionContext';
 import { EstadoCarga } from '../../../components/EstadoCarga';
 import { useCarga } from '../../../hooks/useCarga';
 import { cargarAnimal, mostrarFecha, obtenerPorId } from '../../../services/animalService';
+import { cargarInternaciones } from '../../../services/internacionService';
+import { cargarCarnet } from '../../../services/vacunaService';
 import type { Animal } from '../../../types/Animal';
 
 // Ficha del animal (B-007, RF-CLI-01). Si no existe o no es del Cliente, no se distingue el caso (RN-18).
@@ -22,7 +24,7 @@ export default function FichaAnimal() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const cuentaId = usuario?.rol === 'Cliente' ? usuario.id : null;
   // Se vuelve a leer de la API al volver de «Editar» para mostrar los datos nuevos.
-  const carga = useCarga(async () => (cuentaId === null ? null : cargarAnimal(Number(id), cuentaId)), [id, cuentaId]);
+  const carga = useCarga(async () => (cuentaId === null ? null : ((await cargarAnimal(Number(id), cuentaId)) ?? (await cargarCarnet(Number(id))) ?? (await cargarInternaciones()))), [id, cuentaId]);
   const animal: Animal | undefined = cuentaId === null ? undefined : obtenerPorId(Number(id), cuentaId);
 
   if (cuentaId !== null && !carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
