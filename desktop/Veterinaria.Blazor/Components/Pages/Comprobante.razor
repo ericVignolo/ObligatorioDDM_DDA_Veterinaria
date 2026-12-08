@@ -16,7 +16,7 @@
     }
     else if (pago is null || cargo is null)
     {
-        <div class="alert alert-warning">@(string.IsNullOrEmpty(error) ? "Ese comprobante no existe." : error)</div>
+        <div class="alert alert-warning" role="alert">@(string.IsNullOrEmpty(error) ? "Ese comprobante no existe." : error)</div>
         <a href="panel/cobros">← Volver a Cobros</a>
     }
     else
