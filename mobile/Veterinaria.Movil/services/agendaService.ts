@@ -47,7 +47,7 @@ function profesionalPorId(id: number): Profesional | undefined {
   return obtenerPublicos().find((p) => p.id === id);
 }
 
-type TurnoApi = {
+export type TurnoApi = {
   id: number;
   estado: EstadoTurno;
   inicio: string;
@@ -94,6 +94,9 @@ export function aTurno(t: TurnoApi): Turno {
     horaLlegada: desdeApi(t.horaLlegada),
   };
 }
+
+// Un turno ya leído de la API (por ejemplo, de la agenda del veterinario).
+export const turnoGuardado = (turnoId: number) => turnos.find((t) => t.id === turnoId);
 
 // Guarda (o reemplaza) turnos leídos de la API.
 export function recordarTurnos(lista: Turno[]): void {

@@ -15,7 +15,8 @@ import { useSesion } from '../../context/SesionContext';
 import { obtenerPorId as obtenerAnimal } from '../../services/animalService';
 import { reevaluacionesPendientes } from '../../services/asistenciaService';
 import type { SolicitudAsistencia } from '../../types/Asistencia';
-import { estadoDe as estadoConsentimiento, pendientesDe } from '../../services/consentimientoService';
+import { cargarMisTurnos } from '../../services/agendaService';
+import { cargarPendientes, estadoDe as estadoConsentimiento, pendientesDe } from '../../services/consentimientoService';
 import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
 import { alertasDe, DIAS_AVISO_REFUERZO, servicioPara, textoAlerta } from '../../services/vacunaService';
 import type { Turno } from '../../types/Turno';
@@ -35,7 +36,12 @@ export default function Avisos() {
 
   useFocusEffect(
     useCallback(() => {
-      setPendientes(clienteId === null ? [] : pendientesDe(clienteId));
+      // C-033: los consentimientos sin firmar salen de la API (turnos y su estado).
+      if (clienteId !== null) {
+        void Promise.all([cargarMisTurnos(clienteId), cargarPendientes()]).then(() => setPendientes(pendientesDe(clienteId)));
+      } else {
+        setPendientes([]);
+      }
       setReevaluar(clienteId === null ? [] : reevaluacionesPendientes(clienteId));
       setAlertas(clienteId === null ? [] : alertasDe(clienteId));
     }, [clienteId]),
@@ -70,7 +76,7 @@ export default function Avisos() {
       {pendientes.map((t) => (
         <Tarjeta key={`consentimiento-${t.id}`}>
           <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">
-            {obtenerAnimal(t.animalId, clienteId)?.nombre} · {obtenerPrestacion(t.prestacionId)?.nombre}
+            {obtenerAnimal(t.animalId, clienteId)?.nombre ?? t.nombreAnimal} · {t.nombrePrestacion || obtenerPrestacion(t.prestacionId)?.nombre}
           </Text>
           <EstadoConsentimiento estado={estadoConsentimiento(t)} />
           <Parrafo>

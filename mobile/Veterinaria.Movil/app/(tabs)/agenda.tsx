@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { EstadoConsentimiento } from '../../components/EstadoConsentimiento';
+import { EstadoCarga } from '../../components/EstadoCarga';
 import { EstadoTurno } from '../../components/EstadoTurno';
 import { Icono } from '../../components/Icono';
 import { Pantalla } from '../../components/Pantalla';
@@ -9,12 +9,10 @@ import { Tarjeta } from '../../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
-import { ocupa, turnosDelDia, ultimoDelMismoServicio } from '../../services/agendaService';
-import { obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
+import { aTurno, ocupa, recordarTurnos } from '../../services/agendaService';
+import { agendaDelDia, consultasAbiertas, type ConsultaApi } from '../../services/api/atencionApi';
 import { deVeterinario } from '../../services/asistenciaService';
-import { estadoDe as estadoConsentimiento } from '../../services/consentimientoService';
-import { abiertasDe } from '../../services/consultaService';
-import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
+import { desdeApi } from '../../utils/fechasApi';
 import type { Turno } from '../../types/Turno';
 import { diaCorto, diaLargo, hora, inicioDelDia, mismoDia, sumarDias } from '../../utils/fechas';
 
@@ -23,20 +21,42 @@ import { diaCorto, diaLargo, hora, inicioDelDia, mismoDia, sumarDias } from '../
 export default function Agenda() {
   const router = useRouter();
   const { usuario } = useSesion();
-  const profesionalId = usuario?.rol === 'Veterinario' ? usuario.profesionalId : undefined;
+  const esVeterinario = usuario?.rol === 'Veterinario';
   const [dia, setDia] = useState(() => inicioDelDia(new Date()));
   const [turnos, setTurnos] = useState<Turno[]>([]);
+  const [abiertas, setAbiertas] = useState<ConsultaApi[]>([]);
   const [ofrecidas, setOfrecidas] = useState(0);
+  const [listo, setListo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Se vuelve a leer al entrar, para ver lo que cambió en el detalle (llegadas, asistencias aceptadas).
-  useFocusEffect(
-    useCallback(() => {
-      setTurnos(profesionalId === undefined ? [] : turnosDelDia(dia, profesionalId));
-      setOfrecidas(usuario?.rol === 'Veterinario' ? deVeterinario(usuario.id).filter((s) => s.estado === 'Ofrecida').length : 0);
-    }, [dia, profesionalId, usuario]),
+  // C-033, tramo 6: la API devuelve solo los turnos del profesional de la cuenta.
+  const cargar = useCallback(
+    async (elegido: Date) => {
+      if (!esVeterinario) return;
+      setError(null);
+      const [agenda, sinCerrar] = await Promise.all([agendaDelDia(elegido), consultasAbiertas()]);
+      if (!agenda.exito || !agenda.valor) {
+        setError(agenda.mensaje);
+        return;
+      }
+      const lista = agenda.valor.map(aTurno).sort((a, b) => a.inicio - b.inicio);
+      recordarTurnos(lista);
+      setTurnos(lista);
+      setAbiertas(sinCerrar.exito && sinCerrar.valor ? sinCerrar.valor : []);
+      setListo(true);
+    },
+    [esVeterinario],
   );
 
-  if (profesionalId === undefined) {
+  // Se vuelve a leer al entrar, para ver lo que cambió (llegadas que registró Recepción, consultas firmadas).
+  useFocusEffect(
+    useCallback(() => {
+      void cargar(dia);
+      setOfrecidas(usuario?.rol === 'Veterinario' ? deVeterinario(usuario.id).filter((s) => s.estado === 'Ofrecida').length : 0);
+    }, [cargar, dia, usuario]),
+  );
+
+  if (!esVeterinario) {
     return (
       <Pantalla>
         <Vacio icono="today-outline" titulo="La agenda es para veterinarios" accion={{ texto: 'Ir al inicio', onPress: () => router.navigate('/') }} />
@@ -44,23 +64,21 @@ export default function Agenda() {
     );
   }
 
+  if (!listo) return <EstadoCarga error={error} reintentar={() => void cargar(dia)} />;
+
   const cambiarDia = (dias: number) => {
-    const nuevo = sumarDias(dia, dias);
-    setDia(nuevo);
-    setTurnos(turnosDelDia(nuevo, profesionalId));
+    setDia(sumarDias(dia, dias));
   };
 
   const hoy = inicioDelDia(new Date());
-  const abiertas = abiertasDe(usuario);
   const enEspera = turnos.filter((t) => t.estado === 'En espera').length;
   const porAtender = turnos.filter(ocupa);
   const terminados = turnos.filter((t) => !ocupa(t));
   const etiquetaDia = mismoDia(dia, hoy) ? 'Hoy' : mismoDia(dia, sumarDias(hoy, 1)) ? 'Mañana' : mismoDia(dia, sumarDias(hoy, -1)) ? 'Ayer' : '';
 
   const tarjeta = (t: Turno) => {
-    const animal = obtenerAnimal(t.animalId);
-    const servicio = obtenerPrestacion(t.prestacionId)?.nombre ?? 'Servicio';
-    const ultimo = ultimoDelMismoServicio(t.animalId, t.prestacionId, t.id);
+    const animal = { nombre: t.nombreAnimal || 'Paciente', especie: t.especie ?? '' };
+    const servicio = t.nombrePrestacion || 'Servicio';
     return (
       <Tarjeta
         key={t.id}
@@ -80,9 +98,8 @@ export default function Agenda() {
         </View>
         <View className="flex-row flex-wrap gap-2">
           <EstadoTurno estado={t.estado} />
-          <EstadoConsentimiento estado={estadoConsentimiento(t)} />
+          {t.esSobreturno ? <Nota>Sobreturno</Nota> : null}
         </View>
-        {ultimo ? <Nota>Ya tuvo este servicio el {diaCorto(ultimo.inicio)}.</Nota> : null}
       </Tarjeta>
     );
   };
@@ -136,7 +153,7 @@ export default function Agenda() {
         >
           <Icono nombre="document-text-outline" color="aviso" />
           <Text className="flex-1 font-nunito-semi text-base text-texto dark:text-texto-oscuro">
-            Consulta abierta de {obtenerAnimal(c.animalId)?.nombre ?? 'un paciente'} ({hora(c.fechaInicio)}): firmala o cancelala.
+            Consulta abierta de {c.animal || 'un paciente'} ({hora(desdeApi(c.fechaInicio) ?? 0)}): firmala o cancelala.
           </Text>
           <Icono nombre="chevron-forward-outline" color="texto-suave" tamano={18} />
         </Pressable>
@@ -150,6 +167,7 @@ export default function Agenda() {
         </View>
       ) : null}
 
+      {error ? <Nota>{error}</Nota> : null}
       {turnos.length === 0 ? (
         <Vacio icono="today-outline" titulo="No tenés turnos este día" />
       ) : (

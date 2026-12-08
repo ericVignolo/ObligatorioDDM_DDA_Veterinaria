@@ -15,7 +15,7 @@ import { EstadoCarga } from '../../components/EstadoCarga';
 import { cancelar, cargarMisTurnos, HORAS_PARA_CANCELAR, historialDe, obtenerDe, proximosDe, puedeGestionar, resumen } from '../../services/agendaService';
 import { obtenerPorId as obtenerAnimal } from '../../services/animalService';
 import { llamar, obtenerClinica } from '../../services/clinicaService';
-import { estadoDe as estadoConsentimiento } from '../../services/consentimientoService';
+import { cargarPendientes, estadoDe as estadoConsentimiento } from '../../services/consentimientoService';
 import type { Turno } from '../../types/Turno';
 import { diaCorto, diaLargo, hora } from '../../utils/fechas';
 
@@ -42,7 +42,7 @@ export default function Turnos() {
   const cargar = useCallback(async () => {
     if (clienteId === null) return;
     setError(null);
-    const e = await cargarMisTurnos(clienteId);
+    const [e] = await Promise.all([cargarMisTurnos(clienteId), cargarPendientes()]);
     setError(e);
     setListo(e === null);
     setProximos(proximosDe(clienteId));

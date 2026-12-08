@@ -4,6 +4,7 @@ import { Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import { Casilla } from '../../components/Casilla';
+import { EstadoCarga } from '../../components/EstadoCarga';
 import { FilaAcciones } from '../../components/FilaAcciones';
 import { Opcion } from '../../components/Opcion';
 import { Pantalla } from '../../components/Pantalla';
@@ -14,56 +15,87 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { obtenerParaVeterinario, ultimoDelMismoServicio } from '../../services/agendaService';
-import { obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
+import { useCarga } from '../../hooks/useCarga';
+import { turnoGuardado } from '../../services/agendaService';
 import {
-  LARGOS,
-  MINIMO_JUSTIFICACION,
-  adelantoDe,
-  alergiasDe,
-  alergiasEnTratamiento,
+  aConsulta,
+  adjuntosDeConsulta,
+  aFormulario,
   cancelarSinAtencion,
+  describirVacuna,
   enmendar,
-  firmadaDeTurno,
   firmar,
   guardar,
-  obtenerPorTurno,
-  paraEditar,
+  iniciarORetomar,
   productosPara,
-  puedeEditar,
   quitarVacuna,
   registrarVacuna,
-  validar,
-} from '../../services/consultaService';
-import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
-import { deConsulta } from '../../services/vacunaService';
+  type AdjuntoApi,
+  type ConsultaApi,
+  type ProductoApi,
+} from '../../services/api/atencionApi';
+import { LARGOS, MINIMO_JUSTIFICACION, validar } from '../../services/consultaService';
 import type { ConsultaFormulario } from '../../types/Consulta';
 import { diaCorto, hora } from '../../utils/fechas';
+import { desdeApi } from '../../utils/fechasApi';
 
 type Seccion = 'vacuna' | 'firma' | 'cancelar' | 'enmienda';
 
-// Consulta del Veterinario (B-016, CU-VET-01), como AtencionConsulta.razor: borrador que se guarda incompleto,
-// vacunas y antiparasitarios, firma con la contraseña (RN-13, RN-17), cancelación sin atención (P-RC-04)
-// y, ya firmada, enmiendas (RN-12). Los insumos de inventario se siguen registrando en el escritorio.
+const normalizar = (t: string) => (t ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const escapar = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+// RN-17: alergias registradas (más las que se están escribiendo) que aparecen en el tratamiento o las indicaciones.
+function alergiasEnTratamiento(registradas: string[], d: ConsultaFormulario): string[] {
+  const todas = [...registradas, ...d.alergias.split(',')].map((a) => a.trim()).filter(Boolean);
+  const unicas = todas.filter((a, i) => todas.findIndex((b) => normalizar(b) === normalizar(a)) === i);
+  const t = normalizar(`${d.tratamiento} ${d.indicaciones}`);
+  return unicas.filter((a) => new RegExp(`\\b${escapar(normalizar(a))}\\b`).test(t));
+}
+
+// Consulta del Veterinario (B-016, CU-VET-01) con la API (C-033, tramo 6), como AtencionConsulta.razor: borrador que
+// se guarda incompleto, vacunas y antiparasitarios, firma con la contraseña (RN-13, RN-17), cancelación sin atención
+// (P-RC-04) y, ya firmada, enmiendas (RN-12). Los insumos y los adjuntos se registran en el escritorio.
 export default function ConsultaVeterinario() {
-  const router = useRouter();
-  const avisar = useAviso();
   const { usuario } = useSesion();
   const { turnoId } = useLocalSearchParams<{ turnoId: string }>();
-  const profesionalId = usuario?.rol === 'Veterinario' ? usuario.profesionalId : undefined;
-  const turno = profesionalId === undefined ? undefined : obtenerParaVeterinario(Number(turnoId), profesionalId);
-  const consulta = turno ? obtenerPorTurno(turno.id) : undefined;
+  const [consulta, setConsulta] = useState<ConsultaApi | null>(null);
+  const [productos, setProductos] = useState<ProductoApi[]>([]);
+  const [adjuntos, setAdjuntos] = useState<AdjuntoApi[]>([]);
 
-  const [datos, setDatos] = useState<ConsultaFormulario | null>(() => (consulta ? paraEditar(consulta) : null));
-  const [version, setVersion] = useState(consulta?.version ?? 0);
+  // La API devuelve la consulta del turno (la crea si el paciente está En espera). Solo la ve quien la atiende.
+  const carga = useCarga(async () => {
+    if (usuario?.rol !== 'Veterinario') return null;
+    const r = await iniciarORetomar(Number(turnoId));
+    if (r.estado === 403 || r.estado === 404 || r.estado === 409) {
+      setConsulta(null);
+      return null;
+    }
+    if (!r.exito || !r.valor) return r.mensaje;
+    const [p, a] = await Promise.all([productosPara(r.valor.animalId), adjuntosDeConsulta(r.valor.id)]);
+    setProductos(p.exito && p.valor ? p.valor : []);
+    setAdjuntos(a.exito && a.valor ? a.valor : []);
+    setConsulta(r.valor);
+    return null;
+  }, [turnoId, usuario?.rol]);
+
+  if (!carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
+  return <Contenido key={consulta?.id ?? 0} inicial={consulta} productos={productos} adjuntos={adjuntos} turnoId={Number(turnoId)} />;
+}
+
+function Contenido({ inicial, productos, adjuntos, turnoId }: { inicial: ConsultaApi | null; productos: ProductoApi[]; adjuntos: AdjuntoApi[]; turnoId: number }) {
+  const router = useRouter();
+  const avisar = useAviso();
+  const [consulta, setConsulta] = useState<ConsultaApi | null>(inicial);
+  const [datos, setDatos] = useState<ConsultaFormulario | null>(() => (inicial ? aFormulario(inicial) : null));
   const [contrasena, setContrasena] = useState('');
   const [producto, setProducto] = useState('');
   const [justificacion, setJustificacion] = useState('');
+  const [pideJustificacion, setPideJustificacion] = useState(false);
+  const [pideConfirmarAlergia, setPideConfirmarAlergia] = useState(false);
   const [motivoCancelacion, setMotivoCancelacion] = useState('');
   const [enmienda, setEnmienda] = useState({ motivo: '', texto: '', contrasena: '' });
   const [error, setError] = useState<{ seccion: Seccion; texto: string } | null>(null);
-  const [, setCambio] = useState(0);
-  const refrescar = () => setCambio((v) => v + 1);
+  const [enviando, setEnviando] = useState(false);
   const errorDe = (s: Seccion) =>
     error?.seccion === s ? (
       <View accessibilityRole="alert" className="rounded-boton bg-peligro-suave p-3 dark:bg-peligro-suave-oscuro">
@@ -71,8 +103,8 @@ export default function ConsultaVeterinario() {
       </View>
     ) : null;
 
-  // Solo quien la atiende ve su consulta; un turno ajeno no se distingue de uno que no existe.
-  if (!turno || !consulta || !datos || consulta.autorId !== usuario?.id) {
+  // Un turno ajeno no se distingue de uno que no existe.
+  if (!consulta || !datos) {
     return (
       <Pantalla>
         <Vacio
@@ -85,31 +117,46 @@ export default function ConsultaVeterinario() {
     );
   }
 
-  const animal = obtenerAnimal(consulta.animalId);
-  const servicio = obtenerPrestacion(turno.prestacionId)?.nombre ?? 'Servicio';
+  const turno = turnoGuardado(turnoId);
+  const inicio = turno?.inicio ?? desdeApi(consulta.fechaInicio) ?? 0;
   const encabezado = (
     <>
-      <Titulo>{animal?.nombre ?? 'Paciente'}</Titulo>
+      <Titulo>{consulta.animal || 'Paciente'}</Titulo>
       <Nota>
-        {animal?.especie} · {servicio} · {diaCorto(turno.inicio)} a las {hora(turno.inicio)}
+        {consulta.especie} · {consulta.prestacion || 'Servicio'} · {diaCorto(inicio)} a las {hora(inicio)}
       </Nota>
     </>
   );
 
+  // Envía a la API y, si sale bien, toma la consulta que devuelve (con la versión nueva).
+  const enviar = async (seccion: Seccion, pedido: () => Promise<{ exito: boolean; valor?: ConsultaApi; mensaje: string; codigo: string }>, exito: string) => {
+    if (enviando) return false;
+    setEnviando(true);
+    const r = await pedido();
+    setEnviando(false);
+    if (!r.exito) {
+      setError({ seccion, texto: r.mensaje });
+      if (r.codigo === 'FALTA_JUSTIFICACION') setPideJustificacion(true);
+      if (r.codigo === 'CONFIRMAR_ALERGIA') setPideConfirmarAlergia(true);
+      return false;
+    }
+    setError(null);
+    if (r.valor) setConsulta(r.valor);
+    avisar(exito, 'exito');
+    return true;
+  };
+
   // ---------- Firmada: lectura y enmiendas ----------
-  const firmada = firmadaDeTurno(turno.id);
-  if (firmada) {
-    const enmendarAhora = () => {
-      const r = enmendar(firmada.id, enmienda.motivo, enmienda.texto, enmienda.contrasena, usuario);
-      if (!r.exito) return setError({ seccion: 'enmienda', texto: r.mensaje });
-      setError(null);
-      setEnmienda({ motivo: '', texto: '', contrasena: '' });
-      avisar(r.mensaje, 'exito');
+  if (consulta.estado === 'Firmada') {
+    const enmendarAhora = async () => {
+      if (await enviar('enmienda', () => enmendar(consulta.id, enmienda.motivo, enmienda.texto, enmienda.contrasena), 'La enmienda quedó firmada.')) {
+        setEnmienda({ motivo: '', texto: '', contrasena: '' });
+      }
     };
     return (
       <Pantalla>
         {encabezado}
-        <RegistroClinico consulta={firmada} onAbrirAdjunto={() => undefined} />
+        <RegistroClinico consulta={aConsulta(consulta, adjuntos)} onAbrirAdjunto={() => avisar('Los adjuntos se abren desde el escritorio.', 'info')} />
         <Subtitulo punto="acento">Enmendar</Subtitulo>
         <Tarjeta>
           <Nota>El original no cambia: la enmienda queda fechada y firmada debajo (RN-12).</Nota>
@@ -124,15 +171,15 @@ export default function ConsultaVeterinario() {
           <Campo etiqueta="Tu contraseña, para firmar" value={enmienda.contrasena} secureTextEntry autoComplete="current-password" onChangeText={(t) => setEnmienda({ ...enmienda, contrasena: t })} />
           {errorDe('enmienda')}
           <FilaAcciones>
-            <Boton texto="Firmar la enmienda" icono="create-outline" variante="acento" onPress={enmendarAhora} />
+            <Boton texto="Firmar la enmienda" icono="create-outline" variante="acento" cargando={enviando} onPress={() => void enmendarAhora()} />
           </FilaAcciones>
         </Tarjeta>
       </Pantalla>
     );
   }
 
-  // ---------- Borrador de un turno que ya no está En consulta (cancelado sin atención) ----------
-  if (!puedeEditar(consulta, usuario)) {
+  // ---------- Borrador de un turno que ya no está En curso (cancelado sin atención) ----------
+  if (turno && turno.estado !== 'En curso') {
     return (
       <Pantalla>
         {encabezado}
@@ -144,45 +191,46 @@ export default function ConsultaVeterinario() {
   // ---------- Borrador abierto ----------
   const errores = validar(datos);
   const cambiar = (campo: keyof ConsultaFormulario) => (valor: string) => setDatos({ ...datos, [campo]: valor });
-  const alergias = alergiasDe(consulta.animalId);
-  const choques = alergiasEnTratamiento(consulta.animalId, datos);
-  const ultimo = ultimoDelMismoServicio(turno.animalId, turno.prestacionId, turno.id);
-  const aplicadas = deConsulta(consulta.id);
-  const disponibles = productosPara(consulta.id);
+  const alergias = consulta.alergiasRegistradas ?? [];
+  const choques = alergiasEnTratamiento(alergias, datos);
+  const aplicadas = consulta.vacunas ?? [];
+  const disponibles = productos;
   const elegido = disponibles.find((p) => p.nombre === producto);
-  const adelanto = elegido ? adelantoDe(consulta.id, elegido.id) : undefined;
 
-  const guardarAhora = () => {
-    const r = guardar(consulta.id, version, datos, usuario);
-    if (!r.exito) return setError({ seccion: 'firma', texto: r.mensaje });
-    setError(null);
-    setVersion(consulta.version);
-    avisar(r.mensaje, 'exito');
-  };
+  const guardarAhora = () => enviar('firma', () => guardar(consulta.id, consulta.version, datos), 'Borrador guardado.');
 
-  const firmarAhora = () => {
-    const r = firmar(consulta.id, version, datos, contrasena, usuario);
+  const firmarAhora = async () => {
+    if (enviando) return;
+    setEnviando(true);
+    const r = await firmar(consulta.id, consulta.version, datos, contrasena);
+    setEnviando(false);
     setContrasena('');
-    if (!r.exito) return setError({ seccion: 'firma', texto: r.mensaje });
+    if (!r.exito || !r.valor) {
+      setError({ seccion: 'firma', texto: r.mensaje });
+      if (r.codigo === 'CONFIRMAR_ALERGIA') setPideConfirmarAlergia(true);
+      return;
+    }
     setError(null);
-    avisar(r.mensaje, 'exito');
-    refrescar();
+    if (turno) turno.estado = 'Finalizado';
+    setConsulta(r.valor.consulta);
+    avisar(r.valor.mensaje || 'Consulta firmada.', 'exito');
   };
 
-  const registrarAhora = () => {
-    const r = registrarVacuna(consulta.id, elegido?.id ?? 0, justificacion, usuario);
-    if (!r.exito) return setError({ seccion: 'vacuna', texto: r.mensaje });
-    setError(null);
-    setProducto('');
-    setJustificacion('');
-    avisar(r.mensaje, 'exito');
+  const registrarAhora = async () => {
+    if (await enviar('vacuna', () => registrarVacuna(consulta.id, elegido?.id ?? 0, justificacion), 'Aplicación registrada.')) {
+      setProducto('');
+      setJustificacion('');
+      setPideJustificacion(false);
+    }
   };
 
-  const cancelarAhora = () => {
-    const r = cancelarSinAtencion(consulta.id, motivoCancelacion, usuario);
-    if (!r.exito) return setError({ seccion: 'cancelar', texto: r.mensaje });
-    avisar(r.mensaje, 'info');
-    router.navigate('/agenda');
+  const quitarAhora = (aplicacionId: number) => enviar('vacuna', () => quitarVacuna(consulta.id, aplicacionId), 'Aplicación quitada.');
+
+  const cancelarAhora = async () => {
+    if (await enviar('cancelar', () => cancelarSinAtencion(consulta.id, motivoCancelacion), 'El turno quedó cancelado sin atención.')) {
+      if (turno) turno.estado = 'Cancelado';
+      router.navigate('/agenda');
+    }
   };
 
   const numero = (campo: 'temperaturaC' | 'frecuenciaCardiaca' | 'frecuenciaRespiratoria' | 'pesoKg', etiqueta: string, entero: boolean) => (
@@ -207,13 +255,12 @@ export default function ConsultaVeterinario() {
           <Text className="font-nunito-semi text-base text-texto dark:text-texto-oscuro">Alergias registradas: {alergias.join(', ')}</Text>
         </View>
       ) : null}
-      {ultimo ? <Nota>Ya tuvo este servicio el {diaCorto(ultimo.inicio)}.</Nota> : null}
       <FilaAcciones>
         <Boton
           texto="Ver historia clínica"
           icono="folder-open-outline"
           variante="terciario"
-          onPress={() => router.push({ pathname: '/paciente/[animalId]', params: { animalId: String(consulta.animalId) } })}
+          onPress={() => router.push({ pathname: '/paciente/[animalId]', params: { animalId: String(consulta.animalId), nombre: consulta.animal } })}
         />
       </FilaAcciones>
 
@@ -273,18 +320,8 @@ export default function ConsultaVeterinario() {
         {aplicadas.length === 0 ? <Parrafo suave>Todavía no registraste ninguna en esta consulta.</Parrafo> : null}
         {aplicadas.map((a) => (
           <View key={a.id} className="flex-row flex-wrap items-center justify-between gap-2">
-            <Parrafo>
-              {a.producto} · lote {a.lote} · refuerzo {diaCorto(a.fechaRefuerzo)}
-            </Parrafo>
-            <Boton
-              texto="Quitar"
-              variante="terciarioPeligro"
-              onPress={() => {
-                const r = quitarVacuna(a, usuario);
-                avisar(r.mensaje, r.exito ? 'info' : 'error');
-                refrescar();
-              }}
-            />
+            <Parrafo>{describirVacuna(a)}</Parrafo>
+            <Boton texto="Quitar" variante="terciarioPeligro" onPress={() => void quitarAhora(a.id)} />
           </View>
         ))}
         <Selector
@@ -295,15 +332,12 @@ export default function ConsultaVeterinario() {
           onCambio={(v) => {
             setProducto(v);
             setJustificacion('');
+            setPideJustificacion(false);
           }}
         />
-        {adelanto && elegido ? (
+        {elegido && elegido.loteQueSeUsara ? <Nota>Se usará el lote {elegido.loteQueSeUsara} ({elegido.disponible} disponibles).</Nota> : null}
+        {pideJustificacion && elegido ? (
           <>
-            <View accessibilityRole="alert" className="rounded-boton bg-aviso-suave p-3 dark:bg-aviso-suave-oscuro">
-              <Text className="font-nunito text-base text-texto dark:text-texto-oscuro">
-                Se aplicó el {diaCorto(adelanto.fechaAplicacion)}: el intervalo mínimo es de {elegido.intervaloMinimoDias} días (RN-16).
-              </Text>
-            </View>
             <Campo
               etiqueta="Justificación de la dosis adelantada"
               ayuda={`Al menos ${MINIMO_JUSTIFICACION} caracteres. Queda en la aplicación.`}
@@ -316,20 +350,22 @@ export default function ConsultaVeterinario() {
         ) : null}
         {errorDe('vacuna')}
         <FilaAcciones>
-          <Boton texto="Registrar aplicación" icono="medkit-outline" variante="secundario" deshabilitado={!elegido} onPress={registrarAhora} />
+          <Boton texto="Registrar aplicación" icono="medkit-outline" variante="secundario" deshabilitado={!elegido} cargando={enviando} onPress={() => void registrarAhora()} />
         </FilaAcciones>
         <Nota>Los insumos del inventario se registran en el escritorio.</Nota>
       </Tarjeta>
 
       <Subtitulo punto="primario">Guardar y firmar</Subtitulo>
       <Tarjeta>
-        {choques.length > 0 ? (
+        {choques.length > 0 || pideConfirmarAlergia ? (
           <Casilla
             etiqueta="Confirmo la indicación pese a la alergia"
             marcada={datos.confirmaAlergia}
             onCambio={(m) => setDatos({ ...datos, confirmaAlergia: m })}
           >
-            <Parrafo>El tratamiento o las indicaciones incluyen {choques.join(', ')}, registrado como alergia. Lo indico igual (RN-17).</Parrafo>
+            <Parrafo>
+              El tratamiento o las indicaciones incluyen {choques.length > 0 ? choques.join(', ') : 'algo'} registrado como alergia. Lo indico igual (RN-17).
+            </Parrafo>
           </Casilla>
         ) : null}
         <Campo
@@ -342,8 +378,8 @@ export default function ConsultaVeterinario() {
         />
         {errorDe('firma')}
         <FilaAcciones>
-          <Boton texto="Guardar borrador" icono="save-outline" variante="secundario" onPress={guardarAhora} />
-          <Boton texto="Firmar" icono="checkmark-done-outline" onPress={firmarAhora} />
+          <Boton texto="Guardar borrador" icono="save-outline" variante="secundario" cargando={enviando} onPress={() => void guardarAhora()} />
+          <Boton texto="Firmar" icono="checkmark-done-outline" cargando={enviando} onPress={() => void firmarAhora()} />
         </FilaAcciones>
       </Tarjeta>
 
@@ -353,7 +389,7 @@ export default function ConsultaVeterinario() {
         <Campo etiqueta="Motivo" value={motivoCancelacion} maxLength={LARGOS.motivoCancelacion} onChangeText={setMotivoCancelacion} />
         {errorDe('cancelar')}
         <FilaAcciones>
-          <Boton texto="Cancelar sin atención" icono="close-circle-outline" variante="terciarioPeligro" onPress={cancelarAhora} />
+          <Boton texto="Cancelar sin atención" icono="close-circle-outline" variante="terciarioPeligro" cargando={enviando} onPress={() => void cancelarAhora()} />
         </FilaAcciones>
       </Tarjeta>
     </Pantalla>
