@@ -120,6 +120,17 @@ public class AtencionApiService
         return Convertir(r, e => baseApi + e.Url);
     }
 
+    // ---------- Consentimiento informado (cliente, A-025, RN-10) ----------
+
+    public Task<RespuestaApi<List<ConsentimientoEstadoApi>>> ConsentimientosPendientesAsync()
+        => _api.GetAsync<List<ConsentimientoEstadoApi>>("api/v1/turnos/consentimientos-pendientes");
+
+    public Task<RespuestaApi<ConsentimientoEstadoApi>> ConsentimientoAsync(int turnoId)
+        => _api.GetAsync<ConsentimientoEstadoApi>($"api/v1/turnos/{turnoId}/consentimiento");
+
+    public Task<RespuestaApi<ConsentimientoEstadoApi>> ResponderConsentimientoAsync(int turnoId, bool acepta, string nombreCompleto)
+        => _api.PostAsync<ConsentimientoEstadoApi>($"api/v1/turnos/{turnoId}/consentimiento", new { acepta, nombreCompleto = (nombreCompleto ?? "").Trim() });
+
     // ---------- Conversión para RegistroClinico ----------
 
     public static Consulta AConsulta(ConsultaApi c) => new()

@@ -630,6 +630,24 @@ public class BlazorApiTests
         Assert.Equal("/api/v1/animales/5/adjuntos/3/enlace", falsa.Pedidos[1].Ruta);
     }
 
+    [Fact]
+    public async Task El_consentimiento_se_lee_y_se_firma_con_el_nombre()
+    {
+        var (atencion, falsa) = Atencion();
+        falsa.Responder = (pedido, _) => pedido.Method == HttpMethod.Post
+            ? Json(200, new { turnoId = 40, estado = "Firmado", mensaje = "Consentimiento firmado." })
+            : Json(200, new[] { new { turnoId = 40, estado = "Pendiente", titulo = "Castración", texto = "t" } });
+
+        var pendientes = (await atencion.ConsentimientosPendientesAsync()).Valor!;
+        var firmado = await atencion.ResponderConsentimientoAsync(40, true, " Ana Pérez ");
+
+        Assert.Equal((40, "Pendiente"), (Assert.Single(pendientes).TurnoId, pendientes[0].Estado));
+        Assert.Equal("Consentimiento firmado.", firmado.Valor!.Mensaje);
+        Assert.Equal("/api/v1/turnos/40/consentimiento", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"acepta\":true", falsa.Pedidos[1].Cuerpo);
+        Assert.Contains("\"nombreCompleto\":\"Ana P", falsa.Pedidos[1].Cuerpo);
+    }
+
     // ---------- SesionApiService ----------
 
     private static (SesionApiService Sesion, TokensApi Tokens, ApiFalsa Falsa) Sesion(params string[] roles)

@@ -117,3 +117,20 @@ public class EnlaceAdjuntoApi
     public string Url { get; set; } = "";
     public DateTime Vence { get; set; }
 }
+
+// Consentimiento informado de un turno (A-025, RF-CLI-11, RN-10).
+public class ConsentimientoEstadoApi
+{
+    public int TurnoId { get; set; }
+    public string Animal { get; set; } = "";
+    public string Prestacion { get; set; } = "";
+    public DateTime Inicio { get; set; }
+
+    // "No requiere", "Pendiente", "Firmado", "Rechazado" o "Versión nueva".
+    public string Estado { get; set; } = "";
+    public int? DocumentoId { get; set; }
+    public string Version { get; set; } = "";
+    public string Titulo { get; set; } = "";
+    public string Texto { get; set; } = "";
+    public string Mensaje { get; set; } = "";
+}

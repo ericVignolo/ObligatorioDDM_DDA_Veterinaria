@@ -8,6 +8,7 @@
 @inject ClinicaService ClinicaService
 @inject SesionService Sesion
 @inject ConsentimientoService Consentimientos
+@inject AtencionApiService Atencion
 
 <PageTitle>Mis turnos — VITALIA</PageTitle>
 
@@ -65,8 +66,8 @@
                 <div class="card mb-3">
                     <div class="card-body">
                         <h2 class="h5 card-title">@turno.Inicio.ToString("dddd d 'de' MMMM, HH:mm")</h2>
-                        <p class="card-text mb-2">@Resumen(turno) <EstadoTurno Estado="@turno.Estado" /> <EstadoConsentimiento Turno="turno" /></p>
-                        @if (Consentimientos.Requiere(turno) && !Consentimientos.EsValido(turno.Id))
+                        <p class="card-text mb-2">@Resumen(turno) <EstadoTurno Estado="@turno.Estado" /> <EstadoConsentimiento Turno="turno" EstadoApi="@EstadoConsentimientoDe(turno)" /></p>
+                        @if (FaltaConsentimiento(turno))
                         {
                             <a class="btn btn-warning btn-sm mb-2" href="@($"consentimiento/{turno.Id}")">Leer y firmar el consentimiento</a>
                         }
@@ -165,6 +166,9 @@
 
     private bool cargando = true;
 
+    // Con la API: los turnos con el consentimiento sin firmar (GET turnos/consentimientos-pendientes).
+    private Dictionary<int, string> consentimientosPendientes = new();
+
     protected override async Task OnParametersSetAsync()
     {
         await CargarAsync();
@@ -182,6 +186,12 @@
         cargando = true;
         proximos = await Agenda.ProximosDeAsync(Sesion.CuentaActual.Id);
         historial = await Agenda.HistorialDeAsync(Sesion.CuentaActual.Id);
+        if (Agenda.UsaApi)
+        {
+            var pendientes = (await Atencion.ConsentimientosPendientesAsync()).Valor ?? new();
+            consentimientosPendientes = pendientes.ToDictionary(c => c.TurnoId, c => c.Estado);
+        }
+
         cargando = false;
     }
 
@@ -205,6 +215,24 @@
         cancelandoId = 0;
         confirmado = null;
         await CargarAsync();
+    }
+
+    private bool FaltaConsentimiento(Turno turno)
+        => Agenda.UsaApi
+            ? consentimientosPendientes.ContainsKey(turno.Id)
+            : Consentimientos.Requiere(turno) && !Consentimientos.EsValido(turno.Id);
+
+    // Con la API: el estado de los pendientes; los demás que lo requieren ya están firmados.
+    private string? EstadoConsentimientoDe(Turno turno)
+    {
+        if (!Agenda.UsaApi)
+        {
+            return null;
+        }
+
+        return consentimientosPendientes.TryGetValue(turno.Id, out var estado)
+            ? estado
+            : Consentimientos.Requiere(turno) ? "Firmado" : null;
     }
 
     // Con la API el turno trae los nombres; en memoria se buscan en los servicios.
