@@ -10,10 +10,12 @@
 @inject VacunaService Vacunas
 @inject CobroService Cobro
 @inject ConsentimientoService Consentimientos
+@inject CobroApiService CobroApi
+@inject AtencionApiService Atencion
 @inject NavigationManager Navegacion
 
 @* Perfil del Cliente (A-009): datos personales con quién ve cada uno, animales con su historia,
-   turnos y servicios usados con «Reservar de nuevo». Los datos son de demostración. *@
+   turnos y servicios usados con «Reservar de nuevo». Con la API (tramo 13) todo sale de la API. *@
 <PageTitle>Mi cuenta — VITALIA</PageTitle>
 
 <h1>Mi cuenta</h1>
@@ -35,9 +37,12 @@
             <div class="alert @(exito ? "alert-success" : "alert-danger")" role="@(exito ? "status" : "alert")">@mensaje</div>
         }
 
-        <div class="alert alert-secondary small">
-            Demostración: los cambios se guardan solo mientras la aplicación está abierta. En la versión final los guarda la API.
-        </div>
+        @if (!Agenda.UsaApi)
+        {
+            <div class="alert alert-secondary small">
+                Demostración: los cambios se guardan solo mientras la aplicación está abierta. En la versión final los guarda la API.
+            </div>
+        }
 
         @* Datos personales *@
         <section class="card mb-4">
@@ -57,7 +62,7 @@
                         <dd class="col-sm-9">@cuenta.Nombre @cuenta.Apellido <span class="d-block small text-muted">Lo ven: vos y el personal de la clínica.</span></dd>
 
                         <dt class="col-sm-3">Correo</dt>
-                        <dd class="col-sm-9">@cuenta.Correo <span class="d-block small text-muted">Lo ven: vos, Recepción y Administración. Identifica tu cuenta: se cambia en «Seguridad de la cuenta», con un código.</span></dd>
+                        <dd class="col-sm-9">@cuenta.Correo <span class="d-block small text-muted">Lo ven: vos, Recepción y Administración. @(CuentaService.PermiteCambioCorreo ? "Identifica tu cuenta: se cambia en «Seguridad de la cuenta», con un código." : "Identifica tu cuenta: para cambiarlo, consultá en Recepción.")</span></dd>
 
                         <dt class="col-sm-3">Teléfono</dt>
                         <dd class="col-sm-9">@MostrarTelefono(cuenta.Telefono) <span class="d-block small text-muted">Lo ven: vos, Recepción y el veterinario asignado a una asistencia.</span></dd>
@@ -137,7 +142,7 @@
 
                         <p class="small text-muted">El correo se cambia en «Seguridad de la cuenta». El documento identifica al titular de los animales y se corrige en Recepción.</p>
 
-                        <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                        <button type="submit" class="btn btn-primary" disabled="@enviando">Guardar cambios</button>
                         <button type="button" class="btn btn-link" @onclick="CancelarEdicion">Cancelar</button>
                     </EditForm>
                 }
@@ -217,13 +222,16 @@
                             </div>
                         </div>
                         <p class="small text-muted">Entre 8 y 64 caracteres. Al cambiarla cerramos la sesión y ingresás con la nueva.</p>
-                        <button type="submit" class="btn btn-primary">Cambiar contraseña</button>
+                        <button type="submit" class="btn btn-primary" disabled="@enviando">Cambiar contraseña</button>
                         <button type="button" class="btn btn-link" @onclick="CerrarFormulario">Cancelar</button>
                     </EditForm>
                 }
                 else
                 {
-                    <button class="btn btn-outline-primary btn-sm me-2" @onclick="@(() => AbrirFormulario("correo"))">Cambiar correo</button>
+                    @if (CuentaService.PermiteCambioCorreo)
+                    {
+                        <button class="btn btn-outline-primary btn-sm me-2" @onclick="@(() => AbrirFormulario("correo"))">Cambiar correo</button>
+                    }
                     <button class="btn btn-outline-primary btn-sm" @onclick="@(() => AbrirFormulario("contrasena"))">Cambiar contraseña</button>
                 }
             </div>
@@ -236,11 +244,11 @@
                 <strong>Tenés @consentimientosPendientes.Count @(consentimientosPendientes.Count == 1 ? "consentimiento" : "consentimientos") para firmar.</strong>
                 Sin firmarlo, la clínica no puede hacer el procedimiento.
                 <ul class="mb-0 mt-1">
-                    @foreach (var turno in consentimientosPendientes)
+                    @foreach (var pendiente in consentimientosPendientes)
                     {
                         <li>
-                            @NombreServicio(turno.PrestacionId) de @NombreAnimal(turno.AnimalId), @turno.Inicio.ToString("dddd d 'de' MMMM, HH:mm") ·
-                            <a class="alert-link" href="@($"consentimiento/{turno.Id}")">Leer y firmar</a>
+                            @pendiente.Servicio de @pendiente.Animal, @pendiente.Inicio.ToString("dddd d 'de' MMMM, HH:mm") ·
+                            <a class="alert-link" href="@($"consentimiento/{pendiente.TurnoId}")">Leer y firmar</a>
                         </li>
                     }
                 </ul>
@@ -257,12 +265,12 @@
                     {
                         <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
                             <span>
-                                <strong>@alerta.Animal.Nombre</strong> · @alerta.Item.Aplicacion.Producto
-                                <span class="d-block small text-muted">Refuerzo @alerta.Item.Aplicacion.FechaRefuerzo.ToString("dd/MM/yyyy")</span>
+                                <strong>@alerta.Animal</strong> · @alerta.Producto
+                                <span class="d-block small text-muted">Refuerzo @alerta.FechaRefuerzo.ToString("dd/MM/yyyy")</span>
                             </span>
                             <span>
-                                <EstadoRefuerzo Estado="@alerta.Item.Estado" />
-                                <a class="btn btn-outline-primary btn-sm ms-2" href="@($"animales/{alerta.Animal.Id}")">Ver carnet</a>
+                                <EstadoRefuerzo Estado="@alerta.Estado" />
+                                <a class="btn btn-outline-primary btn-sm ms-2" href="@($"animales/{alerta.AnimalId}")">Ver carnet</a>
                             </span>
                         </li>
                     }
@@ -309,7 +317,7 @@
                 var siguiente = proximos[0];
                 <p>
                     Próximo: <strong>@siguiente.Inicio.ToString("dddd d 'de' MMMM, HH:mm")</strong>,
-                    @NombreServicio(siguiente.PrestacionId) para @NombreAnimal(siguiente.AnimalId).
+                    @NombreServicio(siguiente) para @NombreAnimal(siguiente).
                     @if (proximos.Count > 1)
                     {
                         <span>Tenés @(proximos.Count - 1) más.</span>
@@ -334,22 +342,22 @@
                         <li class="list-group-item">
                             <div class="d-flex flex-wrap justify-content-between gap-2">
                                 <span>
-                                    <strong>@cargo.Descripcion</strong> · @NombreAnimal(cargo.AnimalId)
+                                    <strong>@cargo.Descripcion</strong> · @cargo.Animal
                                     <span class="d-block small text-muted">Atención del @cargo.Fecha.ToString("d 'de' MMMM 'de' yyyy") · $ @cargo.Monto.ToString("N0")</span>
                                 </span>
                                 <span class="text-end">
-                                    <span class="badge @(Cobro.Estado(cargo) == "Pagado" ? "bg-success" : "bg-secondary")">@Cobro.Estado(cargo)</span>
-                                    @if (Cobro.Saldo(cargo) > 0)
+                                    <span class="badge @(cargo.Estado == "Pagado" ? "bg-success" : "bg-secondary")">@cargo.Estado</span>
+                                    @if (cargo.Saldo > 0)
                                     {
-                                        <span class="d-block small">Saldo: $ @Cobro.Saldo(cargo).ToString("N0")</span>
+                                        <span class="d-block small">Saldo: $ @cargo.Saldo.ToString("N0")</span>
                                     }
                                 </span>
                             </div>
-                            @foreach (var pago in Cobro.PagosDe(cargo.Id))
+                            @foreach (var pago in cargo.Pagos)
                             {
                                 <div class="small text-muted">
                                     Comprobante @pago.Numero · @pago.Fecha.ToString("dd/MM/yyyy") · $ @pago.Monto.ToString("N0") · @pago.Medio
-                                    @if (Cobro.EstaAnulado(pago.Id))
+                                    @if (pago.Anulado)
                                     {
                                         <span>(anulado)</span>
                                     }
@@ -378,8 +386,8 @@
                     @foreach (var uso in usados)
                     {
                         <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
-                            <span><strong>@NombreServicio(uso.PrestacionId)</strong>
-                                <span class="d-block small text-muted">Última vez: @uso.Inicio.ToString("d 'de' MMMM 'de' yyyy") · @NombreAnimal(uso.AnimalId)</span></span>
+                            <span><strong>@NombreServicio(uso)</strong>
+                                <span class="d-block small text-muted">Última vez: @uso.Inicio.ToString("d 'de' MMMM 'de' yyyy") · @NombreAnimal(uso)</span></span>
                             @if (reservables.Contains(uso.PrestacionId))
                             {
                                 <a class="btn btn-primary btn-sm" href="@($"reservar?servicio={uso.PrestacionId}")">Reservar de nuevo</a>
@@ -416,19 +424,26 @@
     private bool exito;
 
     private List<Animal> animales = new();
-    private List<(Animal Animal, ItemCarnet Item)> alertas = new();
+    private List<AlertaVista> alertas = new();
     private List<Turno> proximos = new();
     private List<Turno> usados = new();
-    private List<Cargo> misCargos = new();
-    private List<Turno> consentimientosPendientes = new();
+    private List<CargoVista> misCargos = new();
+    private List<PendienteVista> consentimientosPendientes = new();
+    private bool enviando;
+
+    // Lo que muestra la página, igual en memoria y con la API.
+    private record AlertaVista(int AnimalId, string Animal, string Producto, DateTime FechaRefuerzo, string Estado);
+    private record PendienteVista(int TurnoId, string Servicio, string Animal, DateTime Inicio);
+    private record PagoVista(string Numero, DateTime Fecha, decimal Monto, string Medio, bool Anulado);
+    private record CargoVista(string Descripcion, string Animal, DateTime Fecha, decimal Monto, string Estado, decimal Saldo, List<PagoVista> Pagos);
     private HashSet<int> reservables = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        Cargar();
+        await CargarAsync();
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
         cuenta = Sesion.CuentaActual;
         if (cuenta is null)
@@ -436,21 +451,50 @@
             return;
         }
 
-        animales = AnimalService.ObtenerDe(cuenta.Id);
-        alertas = Vacunas.AlertasDe(cuenta.Id);
-        proximos = Agenda.ProximosDe(cuenta.Id);
-        misCargos = Cobro.CargosDe(cuenta.Id);
-        consentimientosPendientes = Consentimientos.PendientesDe(cuenta.Id);
+        animales = await AnimalService.ObtenerDeAsync(cuenta.Id);
+        proximos = await Agenda.ProximosDeAsync(cuenta.Id);
 
         // Un servicio por fila, con la última atención terminada (Finalizado).
-        usados = Agenda.HistorialDe(cuenta.Id)
+        usados = (await Agenda.HistorialDeAsync(cuenta.Id))
             .Where(t => t.Estado == "Finalizado")
             .GroupBy(t => t.PrestacionId)
             .Select(g => g.OrderByDescending(t => t.Inicio).First())
             .OrderByDescending(t => t.Inicio)
             .ToList();
 
-        reservables = PrestacionService.ObtenerReservables().Select(p => p.Id).ToHashSet();
+        reservables = (await PrestacionService.ObtenerReservablesAsync()).Select(p => p.Id).ToHashSet();
+
+        if (Agenda.UsaApi)
+        {
+            // Tramo 13: alertas, cargos y consentimientos pendientes de la API.
+            var alertasApi = await Atencion.AlertasSanitariasAsync();
+            alertas = (alertasApi.Valor ?? new())
+                .Select(a => new AlertaVista(a.AnimalId, a.Animal, a.Producto, a.FechaRefuerzo.ToDateTime(TimeOnly.MinValue), a.Estado))
+                .ToList();
+
+            var cargosApi = await CobroApi.MisCargosAsync();
+            misCargos = (cargosApi.Valor ?? new())
+                .Select(c => new CargoVista(c.Descripcion, c.Animal, c.Fecha, c.Monto, c.Estado, c.Saldo,
+                    c.Pagos.Select(p => new PagoVista(p.Numero, p.Fecha, p.Monto, p.Medio, p.Anulado)).ToList()))
+                .ToList();
+
+            var pendientesApi = await Atencion.ConsentimientosPendientesAsync();
+            consentimientosPendientes = (pendientesApi.Valor ?? new())
+                .Select(p => new PendienteVista(p.TurnoId, p.Prestacion, p.Animal, p.Inicio))
+                .ToList();
+            return;
+        }
+
+        alertas = Vacunas.AlertasDe(cuenta.Id)
+            .Select(a => new AlertaVista(a.Animal.Id, a.Animal.Nombre, a.Item.Aplicacion.Producto, a.Item.Aplicacion.FechaRefuerzo, a.Item.Estado))
+            .ToList();
+        misCargos = Cobro.CargosDe(cuenta.Id)
+            .Select(c => new CargoVista(c.Descripcion, NombreAnimal(c.AnimalId), c.Fecha, c.Monto, Cobro.Estado(c), Cobro.Saldo(c),
+                Cobro.PagosDe(c.Id).Select(p => new PagoVista(p.Numero, p.Fecha, p.Monto, p.Medio, Cobro.EstaAnulado(p.Id))).ToList()))
+            .ToList();
+        consentimientosPendientes = Consentimientos.PendientesDe(cuenta.Id)
+            .Select(t => new PendienteVista(t.Id, NombreServicio(t), NombreAnimal(t), t.Inicio))
+            .ToList();
     }
 
     private void EmpezarEdicion()
@@ -471,14 +515,16 @@
         mensaje = "";
     }
 
-    private void Guardar()
+    private async Task Guardar()
     {
-        if (cuenta is null)
+        if (cuenta is null || enviando)
         {
             return;
         }
 
-        var resultado = CuentaService.ActualizarPerfil(cuenta.Id, perfil);
+        enviando = true;
+        var resultado = await CuentaService.ActualizarPerfilAsync(cuenta, perfil);
+        enviando = false;
         exito = resultado.Exito;
         mensaje = resultado.Mensaje;
         if (resultado.Exito)
@@ -551,14 +597,16 @@
         mensajeSeguridad = "Cancelaste el cambio. Tu correo sigue siendo el mismo.";
     }
 
-    private void CambiarContrasena()
+    private async Task CambiarContrasena()
     {
-        if (cuenta is null)
+        if (cuenta is null || enviando)
         {
             return;
         }
 
-        var resultado = CuentaService.CambiarContrasena(cuenta.Id, cambioContrasena);
+        enviando = true;
+        var resultado = await CuentaService.CambiarContrasenaAsync(cuenta.Id, cambioContrasena);
+        enviando = false;
         cambioContrasena = new();
         if (resultado.Exito)
         {
@@ -594,6 +642,12 @@
 
     private string TextoConsultas(Animal animal)
     {
+        // Con la API la cantidad se ve en la historia del animal.
+        if (Agenda.UsaApi)
+        {
+            return "";
+        }
+
         var cantidad = Consultas.HistoriaDe(animal.Id).Count;
         return cantidad switch
         {
@@ -603,12 +657,17 @@
         };
     }
 
-    private string NombreServicio(int prestacionId)
+    private string NombreServicio(Turno turno)
     {
-        return PrestacionService.ObtenerPorId(prestacionId)?.Nombre ?? "Servicio";
+        return !string.IsNullOrEmpty(turno.NombrePrestacion) ? turno.NombrePrestacion : PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre ?? "Servicio";
     }
 
-    private string NombreAnimal(int animalId)
+    private string NombreAnimal(Turno turno)
+    {
+        return !string.IsNullOrEmpty(turno.NombreAnimal) ? turno.NombreAnimal : NombreAnimal(turno.AnimalId);
+    }
+
+    private string NombreAnimal(int? animalId)
     {
         return animales.FirstOrDefault(a => a.Id == animalId)?.Nombre ?? "tu animal";
     }

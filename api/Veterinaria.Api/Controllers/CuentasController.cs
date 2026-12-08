@@ -87,4 +87,36 @@ public class CuentasController : ControllerBase
 
         return Problemas.Desde(await _service.ObtenerPerfilAsync(cuentaId));
     }
+
+    // PUT /api/v1/cuentas/yo { nombre, apellido, telefono, calle, numeroPuerta, apartamento, localidad, departamento, referencias }
+    [HttpPut("yo")]
+    [Authorize]
+    [ProducesResponseType(typeof(CuentaReadDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> ActualizarYo(PerfilUpdateDto datos)
+    {
+        if (!int.TryParse(User.FindFirst(TokenService.ClaimId)?.Value, out var cuentaId))
+        {
+            return Unauthorized();
+        }
+
+        return Problemas.Desde(await _service.ActualizarPerfilAsync(cuentaId, datos));
+    }
+
+    // PUT /api/v1/cuentas/yo/contrasena { contrasenaActual, contrasena } → cierra todas las sesiones (D-PER-05)
+    [HttpPut("yo/contrasena")]
+    [Authorize]
+    [ProducesResponseType(typeof(MensajeDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    public async Task<ActionResult> CambiarContrasena(CambioContrasenaDto datos)
+    {
+        if (!int.TryParse(User.FindFirst(TokenService.ClaimId)?.Value, out var cuentaId))
+        {
+            return Unauthorized();
+        }
+
+        return Problemas.Desde(await _service.CambiarContrasenaAsync(cuentaId, datos));
+    }
 }

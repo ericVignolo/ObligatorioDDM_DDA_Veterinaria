@@ -651,4 +651,75 @@ public class ApiCuentasTests
     {
         Assert.True(Seguridad.ContrasenaCoincide("Vitalia2026!", Veterinaria.Api.Data.ConfiguracionModulos.HashContrasenaDemo));
     }
+
+    // ---------- «Mi cuenta» (tramo 13): PUT /api/v1/cuentas/yo y /yo/contrasena ----------
+
+    private static PerfilUpdateDto Perfil(string telefono = "099 123 456") => new()
+    {
+        Nombre = " Ana María ",
+        Apellido = "Rodríguez",
+        Telefono = telefono,
+        Calle = "Rivera",
+        NumeroPuerta = "1234",
+        Apartamento = "",
+        Localidad = "Montevideo",
+        Departamento = "Montevideo",
+        Referencias = "Portón verde"
+    };
+
+    [Fact]
+    public async Task Mi_cuenta_guarda_los_datos_sin_tocar_correo_ni_documento()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+        var documento = cuenta.NumeroDocumento;
+
+        var r = await e.Cuentas.ActualizarPerfilAsync(cuenta.Id, Perfil());
+
+        Assert.True(r.Exito);
+        Assert.Equal("Ana María", r.Valor!.Nombre);
+        Assert.Equal("Portón verde", r.Valor.Referencias);
+        Assert.Equal("ana@correo.uy", r.Valor.Correo);
+        Assert.Equal(documento, cuenta.NumeroDocumento);
+    }
+
+    [Fact]
+    public async Task Mi_cuenta_rechaza_un_telefono_invalido()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+
+        Assert.Contains(Validar(Perfil("12")), v => v.MemberNames.Contains(nameof(PerfilUpdateDto.Telefono)));
+        var r = await e.Cuentas.ActualizarPerfilAsync(cuenta.Id, Perfil("12"));
+        Assert.Equal("TELEFONO_INVALIDO", r.Codigo);
+    }
+
+    [Fact]
+    public async Task Cambiar_contrasena_exige_la_actual_y_que_sea_distinta()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+
+        var mala = await e.Cuentas.CambiarContrasenaAsync(cuenta.Id, new CambioContrasenaDto { ContrasenaActual = "Otra1234", Contrasena = "Nueva12345" });
+        var igual = await e.Cuentas.CambiarContrasenaAsync(cuenta.Id, new CambioContrasenaDto { ContrasenaActual = "Secreta123", Contrasena = "Secreta123" });
+
+        Assert.Equal("CONTRASENA_ACTUAL_INCORRECTA", mala.Codigo);
+        Assert.Equal("CONTRASENA_REPETIDA", igual.Codigo);
+        Assert.True(Seguridad.ContrasenaCoincide("Secreta123", cuenta.HashContrasena));
+    }
+
+    [Fact]
+    public async Task Cambiar_contrasena_cierra_todas_las_sesiones()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+        await e.Sesiones.IniciarAsync(new InicioSesionDto { Correo = "ana@correo.uy", Contrasena = "Secreta123" }, "127.0.0.1");
+        await e.Sesiones.IniciarAsync(new InicioSesionDto { Correo = "ana@correo.uy", Contrasena = "Secreta123" }, "127.0.0.1");
+
+        var r = await e.Cuentas.CambiarContrasenaAsync(cuenta.Id, new CambioContrasenaDto { ContrasenaActual = "Secreta123", Contrasena = "Nueva12345" });
+
+        Assert.True(r.Exito);
+        Assert.True(Seguridad.ContrasenaCoincide("Nueva12345", cuenta.HashContrasena));
+        Assert.All(e.Repo.Sesiones.Where(s => s.CuentaId == cuenta.Id), s => Assert.NotNull(s.RevocadaEn));
+    }
 }

@@ -44,6 +44,13 @@ public class CobroApiService
         return new() { Exito = true, Estado = 200, Valor = todos };
     }
 
+    // Cuenta corriente del cliente (RF-CLI-12, solo lectura): GET /api/v1/cobros.
+    public async Task<RespuestaApi<List<CargoApi>>> MisCargosAsync()
+    {
+        var r = await _api.GetAsync<PaginaApi<CargoApi>>($"api/v1/cobros?page=1&pageSize={TamanoPagina}");
+        return new() { Exito = r.Exito, Estado = r.Estado, Codigo = r.Codigo, Mensaje = r.Mensaje, Valor = r.Valor?.Items };
+    }
+
     public Task<RespuestaApi<CargoApi>> CargoAsync(int id) => _api.GetAsync<CargoApi>($"api/v1/recepcion/cobros/cargos/{id}");
 
     public Task<RespuestaApi<List<PagoApi>>> ComprobantesAsync(DateOnly fecha)

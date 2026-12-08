@@ -138,6 +138,20 @@ public class CuentaService
         return Task.FromResult(Restablecer(correo, codigo, nuevaContrasena));
     }
 
+    // «Mi cuenta» (tramo 13). Con la API, CuentaApiService manda los cambios a PUT cuentas/yo y cuentas/yo/contrasena.
+    // El cambio de correo todavía no está en la API: ahí se hace en Recepción.
+    public virtual bool PermiteCambioCorreo => true;
+
+    public virtual Task<ResultadoOperacion> ActualizarPerfilAsync(Cuenta cuenta, PerfilFormulario datos)
+    {
+        return Task.FromResult(ActualizarPerfil(cuenta.Id, datos));
+    }
+
+    public virtual Task<ResultadoOperacion> CambiarContrasenaAsync(int cuentaId, CambioContrasenaFormulario datos)
+    {
+        return Task.FromResult(CambiarContrasena(cuentaId, datos));
+    }
+
     public Cuenta? ObtenerPorCorreo(string correo)
     {
         return _cuentas.FirstOrDefault(c => c.Correo == NormalizarCorreo(correo));

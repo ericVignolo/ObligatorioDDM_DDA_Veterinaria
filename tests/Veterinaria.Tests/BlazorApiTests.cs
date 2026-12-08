@@ -881,4 +881,52 @@ public class BlazorApiTests
         Assert.Equal("Simulado", r.Valor!.Estado);
         Assert.Equal((HttpMethod.Post, "/api/v1/recepcion/comunicaciones/comprobantes/3"), (falsa.Pedidos.Single().Metodo, falsa.Pedidos.Single().Ruta));
     }
+
+    // ---------- Tramo 13: Mi cuenta ----------
+
+    [Fact]
+    public async Task Mi_cuenta_guarda_con_la_API_y_actualiza_la_cuenta_de_la_sesion()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { id = 10, nombre = "Ana María", apellido = "Pérez", telefono = "+59899123456", calle = "Rivera", numeroPuerta = "12", localidad = "Montevideo", departamento = "Montevideo" });
+        var cuentas = new CuentaApiService(new DocumentoLegalService(), api);
+        var cuenta = new Cuenta { Id = 10, Nombre = "Ana", Correo = "ana@correo.uy" };
+
+        var r = await cuentas.ActualizarPerfilAsync(cuenta, new PerfilFormulario { Nombre = " Ana María ", Apellido = "Pérez", Telefono = "099123456", Calle = "Rivera", NumeroPuerta = "12", Localidad = "Montevideo", Departamento = "Montevideo" });
+
+        Assert.True(r.Exito);
+        Assert.Equal("Ana María", cuenta.Nombre);
+        Assert.Equal("+59899123456", cuenta.Telefono);
+        var pedido = falsa.Pedidos.Single();
+        Assert.Equal((HttpMethod.Put, "/api/v1/cuentas/yo"), (pedido.Metodo, pedido.Ruta));
+        Assert.Contains("\"nombre\":\"Ana Mar", pedido.Cuerpo);
+        Assert.False(cuentas.PermiteCambioCorreo);
+    }
+
+    [Fact]
+    public async Task Cambiar_contrasena_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(400, "CONTRASENA_ACTUAL_INCORRECTA", "La contraseña actual no es correcta.");
+        var cuentas = new CuentaApiService(new DocumentoLegalService(), api);
+
+        var r = await cuentas.CambiarContrasenaAsync(10, new CambioContrasenaFormulario { ContrasenaActual = "x", Contrasena = "Nueva12345", RepetirContrasena = "Nueva12345" });
+
+        Assert.False(r.Exito);
+        Assert.Equal("CONTRASENA_ACTUAL_INCORRECTA", r.Codigo);
+        Assert.Equal("/api/v1/cuentas/yo/contrasena", falsa.Pedidos.Single().Ruta);
+    }
+
+    [Fact]
+    public async Task Mis_cargos_del_cliente_vienen_de_la_cuenta_corriente()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { items = new[] { new { id = 7, descripcion = "Consulta", saldo = 500m, estado = "Pago parcial", pagos = new[] { new { id = 1, numero = "C-000001", anulado = false } } } }, totalItems = 1 });
+
+        var r = await new CobroApiService(api).MisCargosAsync();
+
+        Assert.Equal("Pago parcial", r.Valor!.Single().Estado);
+        Assert.Equal("C-000001", r.Valor.Single().Pagos.Single().Numero);
+        Assert.Equal("/api/v1/cobros", falsa.Pedidos.Single().Ruta);
+    }
 }

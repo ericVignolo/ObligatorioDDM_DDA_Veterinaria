@@ -4,7 +4,7 @@ namespace Veterinaria.Blazor.Services;
 
 // Registro, verificación y recuperación con la API (sección C, tramo 3): POST /api/v1/cuentas, /verificacion,
 // /verificacion/reenvio, /recuperacion y /recuperacion/confirmar. La API vuelve a validar todo y decide.
-// Hereda de CuentaService y se registra en su lugar; lo de «Mi cuenta» sigue en memoria hasta su tramo.
+// Hereda de CuentaService y se registra en su lugar. «Mi cuenta» (tramo 13): PUT cuentas/yo y cuentas/yo/contrasena.
 public class CuentaApiService : CuentaService
 {
     private readonly ApiCliente _api;
@@ -96,6 +96,50 @@ public class CuentaApiService : CuentaService
         CorreoRecuperacion = "";
         CodigoDesarrollo = "";
         return new ResultadoOperacion { Exito = true, Mensaje = respuesta.Valor?.Mensaje ?? "" };
+    }
+
+    public override bool PermiteCambioCorreo => false;
+
+    public override async Task<ResultadoOperacion> ActualizarPerfilAsync(Cuenta cuenta, PerfilFormulario datos)
+    {
+        var respuesta = await _api.PutAsync<CuentaApi>("api/v1/cuentas/yo", new
+        {
+            nombre = datos.Nombre?.Trim() ?? "",
+            apellido = datos.Apellido?.Trim() ?? "",
+            telefono = datos.Telefono?.Trim() ?? "",
+            calle = datos.Calle?.Trim() ?? "",
+            numeroPuerta = datos.NumeroPuerta?.Trim() ?? "",
+            apartamento = (datos.Apartamento ?? "").Trim(),
+            localidad = datos.Localidad?.Trim() ?? "",
+            departamento = datos.Departamento ?? "",
+            referencias = (datos.Referencias ?? "").Trim()
+        });
+        if (!respuesta.Exito || respuesta.Valor == null)
+        {
+            return Error(respuesta);
+        }
+
+        // Se actualiza la cuenta de la sesión con lo que guardó la API.
+        var c = respuesta.Valor;
+        cuenta.Nombre = c.Nombre;
+        cuenta.Apellido = c.Apellido;
+        cuenta.Telefono = c.Telefono;
+        cuenta.Calle = c.Calle;
+        cuenta.NumeroPuerta = c.NumeroPuerta;
+        cuenta.Apartamento = c.Apartamento;
+        cuenta.Localidad = c.Localidad;
+        cuenta.Departamento = c.Departamento;
+        cuenta.Referencias = c.Referencias;
+        return new ResultadoOperacion { Exito = true, Mensaje = "Guardamos los cambios de tu cuenta." };
+    }
+
+    public override async Task<ResultadoOperacion> CambiarContrasenaAsync(int cuentaId, CambioContrasenaFormulario datos)
+    {
+        var respuesta = await _api.PutAsync<MensajeApi>("api/v1/cuentas/yo/contrasena",
+            new { contrasenaActual = datos.ContrasenaActual ?? "", contrasena = datos.Contrasena ?? "" });
+        return respuesta.Exito
+            ? new ResultadoOperacion { Exito = true, Mensaje = respuesta.Valor?.Mensaje ?? "Tu contraseña cambió. Ingresá con la contraseña nueva." }
+            : Error(respuesta);
     }
 
     private static ResultadoOperacion Error<T>(RespuestaApi<T> respuesta)
