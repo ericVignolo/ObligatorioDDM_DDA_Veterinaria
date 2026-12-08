@@ -24,11 +24,13 @@
     "movil": {
       "commandName": "Project",
       "dotnetRunMessages": true,
-      "launchBrowser": false,
-      "applicationUrl": "http://0.0.0.0:5191",
+      "launchBrowser": true,
+      "applicationUrl": "https://localhost:7191;http://0.0.0.0:5191",
       "environmentVariables": {
-        "ASPNETCORE_ENVIRONMENT": "Development"
-      }
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "Movil__SinRedireccionHttps": "true"
+      },
+      "launchUrl": "openapi/v1.json"
     }
   }
 }

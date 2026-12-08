@@ -9,9 +9,9 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/app/paciente/[animalId].tsx` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Historia clínica de un paciente para el Veterinario (B-015, «paciente autorizado»), como HistoriaClinica.razor.
+Historia clínica de un paciente para el Veterinario (B-015, «paciente autorizado») con la API (C-033, tramo 6),
 
-**Tareas:** B-015, B-016
+**Tareas:** B-015, C-033
 
 **Requisitos y decisiones:** RN-40
 
@@ -21,12 +21,13 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[AvisoContext (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
-- [[FotoAnimal (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[Pantalla (Móvil)]]
 - [[RegistroClinico (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[Tarjeta (Móvil)]]
 - [[Textos (Móvil)]]
 - [[Vacio (Móvil)]]
-- [[animalService (Móvil)]]
+- [[atencionApi (Móvil)]]
 - [[historiaService (Móvil)]]
+- [[useCarga (Móvil)]]

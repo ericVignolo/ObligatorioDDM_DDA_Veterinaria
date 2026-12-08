@@ -17,6 +17,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[clinica (Móvil)]]
+- [[clinicaService (Móvil)]]
 
 ## En las otras aplicaciones
 - [[Clinica]]

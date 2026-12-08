@@ -11,7 +11,7 @@ generado: true
 
 Servicio del catálogo público (RF-VIS-01). Solo datos públicos: sin costos internos ni datos de clientes.
 
-**Requisitos y decisiones:** D-CAT-01, RF-VIS-01, RN-33
+**Requisitos y decisiones:** D-CAT-01, RF-VIS-01, RN-10, RN-33, RN-35
 
 Parte de [[Mapa Código]] · [[Carpeta api]]
 

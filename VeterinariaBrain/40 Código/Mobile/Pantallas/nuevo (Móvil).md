@@ -19,9 +19,11 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[AvisoContext (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[FormularioAnimal (Móvil)]]
 - [[Pantalla (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[Textos (Móvil)]]
 - [[Vacio (Móvil)]]
 - [[animalService (Móvil)]]
+- [[useCarga (Móvil)]]

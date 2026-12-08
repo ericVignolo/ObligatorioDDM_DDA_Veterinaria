@@ -15,6 +15,3 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Consentimiento (Móvil)]]
-
-## Usado por (si cambia, revisar estos)
-- [[consentimientoService (Móvil)]]

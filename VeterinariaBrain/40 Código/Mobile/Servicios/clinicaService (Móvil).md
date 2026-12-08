@@ -9,11 +9,15 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/services/clinicaService.ts` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Igual que EnlaceTelefono de Blazor: "+598 4544 0000" → "tel:+59845440000".
+Datos de la clínica desde la API (C-033, tramo 2): GET /api/v1/clinica. Mientras no llega la respuesta
+
+**Tareas:** C-033
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
+- [[Clinica (Móvil)]]
+- [[apiCliente (Móvil)]]
 - [[clinica (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
@@ -23,3 +27,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[[id] (Móvil)]]
 - [[turnos (Móvil)]]
 - [[urgencias (Móvil)]]
+- [[useCatalogo (Móvil)]]

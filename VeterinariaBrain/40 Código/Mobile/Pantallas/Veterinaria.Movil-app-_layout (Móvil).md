@@ -11,7 +11,7 @@ generado: true
 
 Si se abre un detalle directamente (enlace), las pestañas quedan debajo para poder volver.
 
-**Tareas:** B-019
+**Tareas:** B-019, C-033
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
@@ -21,7 +21,9 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[CierrePorInactividad (Móvil)]]
 - [[Consentimiento (Móvil)]]
 - [[Consulta (Móvil)]]
+- [[Cuenta (Móvil)]]
 - [[ErrorPantalla (Móvil)]]
 - [[Profesional (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[Turno (Móvil)]]
+- [[useCatalogo (Móvil)]]

@@ -12,3 +12,7 @@ generado: true
 Esqueleto de carga (S6): se usa cuando la espera pasa de unos 300 ms. Pulsa suave, sin girar.
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
+
+## Usado por (si cambia, revisar estos)
+- [[EstadoCarga (Móvil)]]
+- [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]

@@ -21,4 +21,3 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[historiaService (Móvil)]]
-- [[internacionService (Móvil)]]

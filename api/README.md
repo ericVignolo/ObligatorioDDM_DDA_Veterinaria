@@ -301,6 +301,10 @@ Decisiones del esquema:
   - al descargar se vuelve a comprobar que la cuenta siga siendo responsable del animal.
 - **Pruebas:** sección 20 del `.http`, con archivos de ejemplo en `pruebas-http/`.
 
+## Perfil «movil» para probar desde el celular (Diego, 2026-12-08)
+
+`Properties/launchSettings.json` tiene un tercer perfil, **`movil`**. Escucha en `https://localhost:7191` (Blazor, igual que siempre) y además en `http://0.0.0.0:5191`, en toda la red local, para que la app de Expo llegue a la API desde el celular. Con la variable `Movil__SinRedireccionHttps=true`, que solo vale en Development, `UseHttpsRedirection` no manda el celular a https (el certificado de desarrollo es de la PC). Los perfiles `http` y `https` no cambian. Así Blazor y el celular se prueban a la vez. Los pasos para el móvil están en `mobile/README.md`.
+
 ## Usuario de MySQL para la API (Diego, 2026-12-07)
 
 La API no usa `root`: se conecta con `vitalia_api`, que solo lee y escribe datos.
