@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Veterinaria.Api.DTOs;
 using Veterinaria.Api.Services;
@@ -6,6 +7,7 @@ namespace Veterinaria.Api.Controllers;
 
 // Datos públicos de la clínica: lectura anónima (RF-VIS-03, RF-VIS-06).
 [ApiController]
+[AllowAnonymous]
 [Route("api/v1/clinica")]
 public class ClinicaController : ControllerBase
 {

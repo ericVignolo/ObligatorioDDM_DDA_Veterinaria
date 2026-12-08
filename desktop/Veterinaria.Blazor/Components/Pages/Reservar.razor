@@ -25,10 +25,10 @@
     <PasosReserva Actual="paso" />
 
     @* RN-08: aviso desde la 2.ª ausencia sin aviso; desde el límite, la reserva la hace Recepción. *@
-    @if (reprogramando is null && !string.IsNullOrEmpty(Agenda.MensajeAusencias(Sesion.CuentaActual!.Id)))
+    @if (reprogramando is null && !string.IsNullOrEmpty(avisoAusencias))
     {
-        <div class="alert @(Agenda.BloqueadoPorAusencias(Sesion.CuentaActual.Id) ? "alert-danger" : "alert-warning")" role="status">
-            @Agenda.MensajeAusencias(Sesion.CuentaActual.Id)
+        <div class="alert alert-warning" role="status">
+            @avisoAusencias
         </div>
     }
 
@@ -111,7 +111,7 @@
         {
             <p>Horario actual: <strong>@reprogramando.Inicio.ToString("dddd d 'de' MMMM, HH:mm")</strong>. Elegí el nuevo.</p>
         }
-        <p class="text-muted small">Disponibilidad de demostración: la confirma la clínica cuando exista la API. Mínimo @AgendaService.HorasDeAnticipacion h de anticipación y hasta @AgendaService.DiasHaciaAdelante días.</p>
+        <p class="text-muted small">Mínimo @AgendaService.HorasDeAnticipacion h de anticipación y hasta @AgendaService.DiasHaciaAdelante días. El horario se confirma al reservar.</p>
 
         <div class="mb-3" style="max-width: 16rem;">
             <label class="form-label" for="fecha">Día</label>
@@ -128,7 +128,15 @@
             <div class="alert alert-info" role="status">@avisoSalto</div>
         }
 
-        @if (horarios.Count == 0)
+        @if (cargandoHorarios)
+        {
+            <p role="status">Buscando horarios libres…</p>
+        }
+        else if (Agenda.UltimoError != "")
+        {
+            <div class="alert alert-warning" role="alert">@Agenda.UltimoError</div>
+        }
+        else if (horarios.Count == 0)
         {
             <div class="alert alert-info">@MotivoSinHorarios()</div>
             @if (proximoDia is not null)
@@ -204,10 +212,13 @@
         <button class="btn btn-outline-secondary me-2" @onclick="() => IrAPaso(3)">Volver</button>
         <button class="btn btn-primary" disabled="@confirmando" @onclick="Confirmar">@(reprogramando is null ? "Confirmar turno" : "Confirmar cambio")</button>
 
-        @* SOLO DEMOSTRACIÓN: permite probar qué pasa si otro cliente toma el horario mientras confirmás. *@
-        <p class="mt-3 small">
-            <button type="button" class="btn btn-link btn-sm p-0" @onclick="SimularOcupado">Demostración: simular que otro cliente reservó este horario</button>
-        </p>
+        @* SOLO DEMOSTRACIÓN en memoria: permite probar qué pasa si otro cliente toma el horario mientras confirmás. *@
+        @if (!Agenda.UsaApi)
+        {
+            <p class="mt-3 small">
+                <button type="button" class="btn btn-link btn-sm p-0" @onclick="SimularOcupado">Demostración: simular que otro cliente reservó este horario</button>
+            </p>
+        }
     }
     </div>
     }
@@ -230,6 +241,8 @@
     private string avisoSalto = "";
     private DateOnly? proximoDia;
     private bool confirmando;
+    private bool cargandoHorarios;
+    private string avisoAusencias = "";
 
     private List<Animal> animales = new();
     private List<Prestacion> reservables = new();
@@ -248,9 +261,9 @@
 
     private string EnlaceDeVuelta => Servicio is null ? "reservar" : $"reservar?servicio={Servicio}";
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        reservables = PrestacionService.ObtenerReservables();
+        reservables = await PrestacionService.ObtenerReservablesAsync();
         fecha = Agenda.PrimerDia;
 
         if (Sesion.CuentaActual is null)
@@ -258,7 +271,7 @@
             return;
         }
 
-        animales = AnimalService.ObtenerDe(Sesion.CuentaActual.Id);
+        animales = await AnimalService.ObtenerDeAsync(Sesion.CuentaActual.Id);
 
         // P-RC-01: con un solo animal, el paso 1 ya viene elegido.
         if (animales.Count == 1)
@@ -273,13 +286,13 @@
 
         if (Reprogramar is not null)
         {
-            PrepararReprogramacion(Reprogramar.Value);
+            await PrepararReprogramacionAsync(Reprogramar.Value);
         }
     }
 
-    private void PrepararReprogramacion(int turnoId)
+    private async Task PrepararReprogramacionAsync(int turnoId)
     {
-        var turno = Agenda.ObtenerDe(turnoId, Sesion.CuentaActual!.Id);
+        var turno = await Agenda.ObtenerDeAsync(turnoId, Sesion.CuentaActual!.Id);
         if (turno is null || !Agenda.PuedeGestionar(turno))
         {
             errorReprogramar = $"Este turno ya no se puede reprogramar desde la web. Si faltan menos de {AgendaService.HorasParaCancelar} horas, consultá en Recepción.";
@@ -289,7 +302,21 @@
         reprogramando = turno;
         animalId = turno.AnimalId;
         prestacionId = turno.PrestacionId;
-        CargarProfesionales();
+
+        // El animal y el servicio del turno, aunque ya no estén en las listas (por ejemplo, un servicio que
+        // dejó de reservarse en línea).
+        if (!animales.Any(a => a.Id == turno.AnimalId))
+        {
+            animales.Add(new Animal { Id = turno.AnimalId, Nombre = turno.NombreAnimal, Especie = turno.Especie });
+        }
+
+        if (!reservables.Any(p => p.Id == turno.PrestacionId))
+        {
+            reservables.Add(await PrestacionService.ObtenerPorIdAsync(turno.PrestacionId)
+                ?? new Prestacion { Id = turno.PrestacionId, Nombre = turno.NombrePrestacion, DuracionMinutos = (int)(turno.Fin - turno.Inicio).TotalMinutes });
+        }
+
+        await CargarProfesionalesAsync();
         profesionalId = turno.ProfesionalId;
         fecha = DateOnly.FromDateTime(turno.Inicio);
         if (fecha < Agenda.PrimerDia)
@@ -297,7 +324,7 @@
             fecha = Agenda.PrimerDia;
         }
 
-        CargarHorarios(saltarSiNoHay: true);
+        await CargarHorariosAsync(saltarSiNoHay: true);
         paso = 3;
     }
 
@@ -311,34 +338,34 @@
         animalId = id;
     }
 
-    private void IrAPaso(int numero)
+    private async Task IrAPaso(int numero)
     {
         aviso = "";
 
         if (numero == 2)
         {
-            CargarProfesionales();
+            await CargarProfesionalesAsync();
         }
 
         if (numero == 3)
         {
-            CargarHorarios(saltarSiNoHay: true);
+            await CargarHorariosAsync(saltarSiNoHay: true);
         }
 
         paso = numero;
     }
 
-    private void CambiarServicio(ChangeEventArgs e)
+    private async Task CambiarServicio(ChangeEventArgs e)
     {
         prestacionId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
-        CargarProfesionales();
+        await CargarProfesionalesAsync();
     }
 
-    private void CargarProfesionales()
+    private async Task CargarProfesionalesAsync()
     {
         profesionales = animalElegido is null || prestacionId == 0
             ? new()
-            : ProfesionalService.ObtenerPara(prestacionId, animalElegido.Especie);
+            : await ProfesionalService.ObtenerParaAsync(prestacionId, animalElegido.Especie);
 
         // Si el profesional elegido ya no corresponde, se quita; si hay uno solo, se elige.
         if (!profesionales.Any(p => p.Id == profesionalId))
@@ -349,38 +376,38 @@
         inicio = null;
     }
 
-    private void CambiarFecha(ChangeEventArgs e)
+    private async Task CambiarFecha(ChangeEventArgs e)
     {
         if (DateOnly.TryParse(e.Value?.ToString(), out var nueva))
         {
             fecha = nueva;
-            CargarHorarios();
+            await CargarHorariosAsync();
         }
     }
 
-    private void CargarHorarios(bool saltarSiNoHay = false)
+    private async Task CargarHorariosAsync(bool saltarSiNoHay = false)
     {
         var excluir = reprogramando?.Id ?? 0;
-        horarios = Agenda.HorariosLibres(profesionalId, prestacionId, animalId, fecha, excluir);
+        var clienteId = Sesion.CuentaActual?.Id ?? 0;
+        cargandoHorarios = true;
+        var disponibilidad = await Agenda.DisponibilidadAsync(clienteId, profesionalId, prestacionId, animalId, fecha, excluir);
+        horarios = disponibilidad.Horarios;
+        avisoAusencias = disponibilidad.AvisoAusencias;
         avisoSalto = "";
 
         // Al entrar al paso 3, si el primer día no tiene lugar (por ejemplo, una cirugía de 90 min), se pasa al
         // primer día con horarios y se avisa, así nadie se queda mirando una pantalla vacía.
-        if (horarios.Count == 0 && saltarSiNoHay)
+        if (horarios.Count == 0 && saltarSiNoHay && disponibilidad.ProximoDiaConHorarios is not null)
         {
-            var siguiente = Agenda.ProximoDiaConHorarios(profesionalId, prestacionId, animalId, fecha, excluir);
-            if (siguiente is not null)
-            {
-                var anterior = fecha;
-                fecha = siguiente.Value;
-                horarios = Agenda.HorariosLibres(profesionalId, prestacionId, animalId, fecha, excluir);
-                avisoSalto = $"El {anterior.ToString("dddd d 'de' MMMM")} no queda lugar para este servicio. Te mostramos el primer día con horarios libres.";
-            }
+            var anterior = fecha;
+            fecha = disponibilidad.ProximoDiaConHorarios.Value;
+            disponibilidad = await Agenda.DisponibilidadAsync(clienteId, profesionalId, prestacionId, animalId, fecha, excluir);
+            horarios = disponibilidad.Horarios;
+            avisoSalto = $"El {anterior.ToString("dddd d 'de' MMMM")} no queda lugar para este servicio. Te mostramos el primer día con horarios libres.";
         }
 
-        proximoDia = horarios.Count == 0
-            ? Agenda.ProximoDiaConHorarios(profesionalId, prestacionId, animalId, fecha.AddDays(1), excluir)
-            : null;
+        proximoDia = horarios.Count == 0 ? disponibilidad.ProximoDiaConHorarios : null;
+        cargandoHorarios = false;
 
         if (inicio is not null && !horarios.Contains(inicio.Value))
         {
@@ -388,7 +415,7 @@
         }
     }
 
-    private void IrAlProximoDia()
+    private async Task IrAlProximoDia()
     {
         if (proximoDia is null)
         {
@@ -396,7 +423,7 @@
         }
 
         fecha = proximoDia.Value;
-        CargarHorarios();
+        await CargarHorariosAsync();
     }
 
     private string MotivoSinHorarios()
@@ -417,7 +444,8 @@
             return $"{profesionalElegido!.Nombre} no está disponible ese día. Elegí otro día.";
         }
 
-        if (profesionalElegido is not null && !profesionalElegido.Jornada.Any(f => f.Dia == fecha.DayOfWeek))
+        // Con la API la lista de profesionales no trae la jornada: solo se usa si está cargada.
+        if (profesionalElegido is not null && profesionalElegido.Jornada.Count > 0 && !profesionalElegido.Jornada.Any(f => f.Dia == fecha.DayOfWeek))
         {
             return $"{profesionalElegido.Nombre} no atiende los {fecha.ToString("dddd")}. Elegí otro día.";
         }
@@ -425,7 +453,7 @@
         return "No quedan horarios libres ese día. Probá con otro.";
     }
 
-    private void Confirmar()
+    private async Task Confirmar()
     {
         if (Sesion.CuentaActual is null || inicio is null)
         {
@@ -434,36 +462,42 @@
 
         if (reprogramando is not null)
         {
-            ConfirmarReprogramacion();
+            await ConfirmarReprogramacionAsync();
             return;
         }
 
         confirmando = true;
-        var resultado = Agenda.Reservar(Sesion.CuentaActual.Id, animalId, prestacionId, profesionalId, inicio.Value, out var turno);
+        var resultado = await Agenda.ReservarAsync(Sesion.CuentaActual.Id, animalId, prestacionId, profesionalId, inicio.Value);
         confirmando = false;
+        var turno = resultado.Turno;
 
         if (!resultado.Exito || turno is null)
         {
             // Se mantiene lo elegido y se muestran los horarios actualizados (solapamiento concurrente).
-            CargarHorarios();
+            await CargarHorariosAsync();
             inicio = null;
             paso = 3;
             aviso = resultado.Mensaje;
             return;
         }
 
-        Cobros.GenerarSena(turno);
+        // Con la API la seña la genera la API al reservar (RN-35); en memoria, el servicio de cobros.
+        if (!Agenda.UsaApi)
+        {
+            Cobros.GenerarSena(turno);
+        }
+
         Navegacion.NavigateTo($"turnos?confirmado={turno.Id}");
     }
 
-    private void ConfirmarReprogramacion()
+    private async Task ConfirmarReprogramacionAsync()
     {
-        var resultado = Agenda.Reprogramar(reprogramando!.Id, Sesion.CuentaActual!.Id, inicio!.Value);
+        var resultado = await Agenda.ReprogramarAsync(reprogramando!.Id, Sesion.CuentaActual!.Id, inicio!.Value);
 
         if (!resultado.Exito)
         {
             // El turno sigue como estaba; se muestran los horarios actualizados.
-            CargarHorarios();
+            await CargarHorariosAsync();
             inicio = null;
             paso = 3;
             aviso = resultado.Mensaje;

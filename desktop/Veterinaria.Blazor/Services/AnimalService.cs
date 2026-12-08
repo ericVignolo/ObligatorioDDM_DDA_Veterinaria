@@ -46,6 +46,26 @@ public class AnimalService
 
     public List<string> Sexos { get; } = new() { "Macho", "Hembra", "Sin determinar" };
 
+    // ---- Versiones asincrónicas: las páginas de «Mis animales» usan estas; AnimalApiService las manda a la
+    // API (sección C, tramo 4). Acá, las mismas reglas en memoria. ----
+
+    // Mensaje del último error al leer de la API (vacío si salió bien).
+    public string UltimoError { get; protected set; } = "";
+
+    // «Cargar ejemplos» (A-013) es solo de la demostración en memoria.
+    public virtual bool PermiteEjemplos => true;
+
+    // Con la API, las especies salen de GET especies (las mismas de esta lista).
+    public virtual Task CargarEspeciesAsync() => Task.CompletedTask;
+
+    public virtual Task<List<Animal>> ObtenerDeAsync(int cuentaId) => Task.FromResult(ObtenerDe(cuentaId));
+
+    public virtual Task<Animal?> ObtenerPorIdAsync(int id, int cuentaId) => Task.FromResult(ObtenerPorId(id, cuentaId));
+
+    public virtual Task<ResultadoOperacion> CrearAsync(AnimalFormulario datos, int cuentaId) => Task.FromResult(Crear(datos, cuentaId));
+
+    public virtual Task<ResultadoOperacion> EditarAsync(int id, AnimalFormulario datos, int cuentaId) => Task.FromResult(Editar(id, datos, cuentaId));
+
     // RN-18: solo los animales del responsable.
     public List<Animal> ObtenerDe(int cuentaId)
     {

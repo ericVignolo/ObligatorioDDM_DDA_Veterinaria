@@ -35,4 +35,13 @@ public class Turno
 
     // Quién lo dio en el mostrador; vacío si lo reservó el cliente.
     public string CreadoPor { get; set; } = "";
+
+    // Sección C (tramo 5): con la API el turno llega con los nombres y con «se puede gestionar» ya calculado.
+    // En memoria quedan vacíos y las páginas los buscan en los servicios.
+    public string NombreCliente { get; set; } = "";
+    public string NombreAnimal { get; set; } = "";
+    public string Especie { get; set; } = "";
+    public string NombrePrestacion { get; set; } = "";
+    public string NombreProfesional { get; set; } = "";
+    public bool? PuedeGestionarSegunApi { get; set; }
 }

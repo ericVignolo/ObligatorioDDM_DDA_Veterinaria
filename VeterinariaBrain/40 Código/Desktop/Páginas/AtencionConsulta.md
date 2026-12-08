@@ -11,37 +11,27 @@ generado: true
 
 **Ruta:** `/panel/consulta/{TurnoId:int}`
 
-La foto ayuda a confirmar que es el paciente correcto (RF-CLI-01).
+Atención clínica con la API (sección C, tramo 6, CU-VET-01): inicia o retoma la consulta del turno, guarda borradores con control de versión (RNF-CON-05), registra vacunas, insumos y adjuntos, y firma con la contraseña (RN-12, RN-13, RN-20). Las reglas las aplica la API.
 
 **Tareas:** A-021, A-022
 
-**Requisitos y decisiones:** CU-VET-01, RF-CLI-01, RF-VET-03, RF-VET-04, RF-VET-06, RN-15, RN-16, RN-17, RN-27, RN-40
+**Requisitos y decisiones:** CU-VET-01, RF-VET-03, RF-VET-04, RF-VET-06, RN-12, RN-13, RN-15, RN-16, RN-17, RN-20, RN-27, RN-40, RNF-CON-05
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[AgendaService]]
 - [[Animal]]
-- [[AnimalService]]
 - [[AplicacionFormulario]]
-- [[AplicacionSanitaria]]
 - [[Articulo]]
+- [[AtencionApiService]]
 - [[Consulta]]
+- [[ConsultaApi]]
 - [[ConsultaFormulario]]
-- [[ConsultaService]]
 - [[ConsumoFormulario]]
-- [[CuentaService]]
-- [[EstadoTurno]]
 - [[FirmaConsulta]]
-- [[FotoAnimal]]
-- [[InventarioService]]
 - [[MotivoFormulario]]
-- [[PrestacionService]]
-- [[ProductoSanitario]]
+- [[Prestacion]]
 - [[RegistroClinico]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
 - [[ServiciosAnteriores]]
 - [[SesionService]]
-- [[Turno]]
-- [[VacunaService]]

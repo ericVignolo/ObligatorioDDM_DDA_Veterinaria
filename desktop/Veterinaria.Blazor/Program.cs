@@ -9,16 +9,27 @@ CultureInfo.DefaultThreadCurrentUICulture = culturaUruguay;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddScoped<PrestacionService>();
-builder.Services.AddScoped<ClinicaService>();
-builder.Services.AddScoped<ProfesionalService>();
+// Tramo 2 (sección C): catálogo, equipo y clínica desde la API. Cada XxxApiService hereda del servicio en
+// memoria y se registra en su lugar (ver SesionApiService más abajo).
+builder.Services.AddScoped<PrestacionService, PrestacionApiService>();
+builder.Services.AddScoped<ClinicaService, ClinicaApiService>();
+builder.Services.AddScoped<ProfesionalService, ProfesionalApiService>();
 builder.Services.AddScoped<DocumentoLegalService>();
-builder.Services.AddScoped<CuentaService>();
+builder.Services.AddScoped<CuentaService, CuentaApiService>(); // tramo 3: registro, verificación y recuperación
 builder.Services.AddScoped<PersonalService>();
-builder.Services.AddScoped<SesionService>();
+// Sección C (C-032): la sesión ingresa con la API. SesionApiService hereda de SesionService, así que las
+// páginas que piden SesionService reciben esta. Los servicios en memoria que siguen registrados son de los
+// módulos que todavía no se conectaron (ver docs/sesiones).
+builder.Services.AddScoped<TokensApi>();
+builder.Services.AddHttpClient<ApiCliente>(cliente =>
+{
+    cliente.BaseAddress = new Uri(builder.Configuration["Api:Url"] ?? "https://localhost:7191/");
+    cliente.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<SesionService, SesionApiService>();
 builder.Services.AddScoped<IntencionService>();
-builder.Services.AddScoped<AnimalService>();
-builder.Services.AddScoped<AgendaService>();
+builder.Services.AddScoped<AnimalService, AnimalApiService>(); // tramo 4: «Mis animales» y la foto
+builder.Services.AddScoped<AgendaService, AgendaApiService>(); // tramo 5: reserva y «Mis turnos»
 builder.Services.AddScoped<InventarioService>();
 builder.Services.AddScoped<CobroService>();
 builder.Services.AddScoped<ConsentimientoService>();
@@ -30,6 +41,8 @@ builder.Services.AddScoped<BitacoraService>();
 builder.Services.AddScoped<IndicadoresService>();
 builder.Services.AddScoped<ComunicacionesService>();
 builder.Services.AddScoped<ConsultaService>();
+builder.Services.AddScoped<AtencionApiService>(); // tramo 6: consulta, historia y adjuntos con la API
+builder.Services.AddScoped<CobroApiService>(); // tramo 7: cargos, comprobantes y notas de crédito con la API
 builder.Services.AddScoped<ConjuntoDemoService>();
 builder.Services.AddScoped<VacunaService>();
 builder.Services.AddScoped<AvisosRefuerzoService>();

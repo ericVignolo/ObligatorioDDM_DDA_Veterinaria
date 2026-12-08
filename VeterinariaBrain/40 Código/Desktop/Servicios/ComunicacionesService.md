@@ -32,7 +32,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AvisosRefuerzoService]]
-- [[Comprobante]]
 - [[Comunicaciones]]
 - [[ConsultaService]]
 - [[DerechosService]]

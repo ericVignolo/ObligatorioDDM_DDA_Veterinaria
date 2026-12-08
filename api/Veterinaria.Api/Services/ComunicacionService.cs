@@ -18,6 +18,9 @@ public class ComunicacionService : IComunicacionService
     public const string Pendiente = "Pendiente";
     public const string Enviado = "Enviado";
     public const string Fallido = "Fallido";
+
+    // C-03: sin servidor de correo (modo desarrollo) no sale nada; no se presenta como enviado.
+    public const string Simulado = "Simulado";
     public const int MaxIntentos = 3;
 
     // Tipos de la semilla.
@@ -139,6 +142,10 @@ public class ComunicacionService : IComunicacionService
             {
                 resultado.Enviados++;
             }
+            else if (comunicacion.Estado == Simulado)
+            {
+                resultado.Simulados++;
+            }
             else if (comunicacion.Estado == Fallido)
             {
                 resultado.Fallidos++;
@@ -164,7 +171,7 @@ public class ComunicacionService : IComunicacionService
         Auditar(personaId, rol, "Reintento de envío", comunicacion.Id, $"Comunicación {comunicacion.Id} ({comunicacion.TipoComunicacion?.Nombre}).");
         await _repository.GuardarAsync();
 
-        return comunicacion.Estado == Enviado
+        return comunicacion.Estado is Enviado or Simulado
             ? Resultado<ComunicacionReadDto>.Ok(ADto(comunicacion, paraPersonal: true))
             : Error(502, "ENVIO_FALLIDO", "Sigue sin poder enviarse; quedó en la cola para otro intento.");
     }
@@ -336,7 +343,7 @@ public class ComunicacionService : IComunicacionService
 
         if (error == null)
         {
-            comunicacion.Estado = Enviado;
+            comunicacion.Estado = _envio.EsSimulado ? Simulado : Enviado;
             comunicacion.FechaEnvio = Ahora;
             comunicacion.UltimoError = "";
         }

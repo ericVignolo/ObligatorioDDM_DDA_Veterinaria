@@ -8,7 +8,15 @@
 <h1>Nuestro equipo</h1>
 <p class="text-muted">Conocé al equipo de la clínica, su área de trabajo y sus horarios.</p>
 
-@if (profesionales.Count == 0)
+@if (cargando)
+{
+    <p role="status">Cargando el equipo…</p>
+}
+else if (ProfesionalService.UltimoError != "")
+{
+    <div class="alert alert-warning" role="alert">@ProfesionalService.UltimoError</div>
+}
+else if (profesionales.Count == 0)
 {
     <p>Por ahora no hay profesionales publicados.</p>
 }
@@ -26,9 +34,11 @@ else
 
 @code {
     private List<Profesional> profesionales = new();
+    private bool cargando = true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        profesionales = ProfesionalService.ObtenerPublicos();
+        profesionales = await ProfesionalService.ObtenerPublicosAsync();
+        cargando = false;
     }
 }
