@@ -19,6 +19,24 @@ public class AsistenciaApiService
 
     public async Task<RespuestaApi<List<SolicitudAsistencia>>> ColaAsync() => Lista(await _api.GetAsync<List<SolicitudAsistenciaApi>>("api/v1/recepcion/asistencias"));
 
+    // Cobertura, escalado y tarifas vigentes (Recepción y Administrador). Los copia en el servicio en memoria,
+    // que es el que usa la página para el encabezado y el costo estimado.
+    public async Task<bool> CargarParametrosAsync(AsistenciaService destino)
+    {
+        var r = await _api.GetAsync<ParametrosAsistenciaApi>("api/v1/recepcion/asistencias/parametros");
+        if (!r.Exito || r.Valor is null)
+        {
+            return false;
+        }
+
+        destino.Cobertura = r.Valor.CoberturaKm;
+        destino.MinutosEscalarRojo = r.Valor.MinutosEscaladoRojo;
+        destino.Base = r.Valor.TarifaBase;
+        destino.PorKm = r.Valor.TarifaKm;
+        destino.PorAnimalExtra = r.Valor.TarifaAnimalExtra;
+        return true;
+    }
+
     public async Task<RespuestaApi<List<SolicitudAsistencia>>> CerradasAsync() => Lista(await _api.GetAsync<List<SolicitudAsistenciaApi>>("api/v1/recepcion/asistencias/cerradas"));
 
     public async Task<RespuestaApi<SolicitudAsistencia>> ObtenerAsync(int id, bool comoVeterinario)

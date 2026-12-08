@@ -1177,4 +1177,19 @@ public class BlazorApiTests
         Assert.Equal("/api/v1/admin/derechos/3/resolucion", falsa.Pedidos[1].Ruta);
         Assert.Contains("\"motivo\":\"tiene deuda\"", falsa.Pedidos[1].Cuerpo);
     }
+
+    [Fact]
+    public async Task Asistencia_copia_la_cobertura_y_las_tarifas_vigentes_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { coberturaKm = 45, minutosEscaladoRojo = 12, tarifaBase = 2000, tarifaKm = 50, tarifaAnimalExtra = 400 });
+        var memoria = new Fabrica().Asistencias;
+
+        var ok = await new AsistenciaApiService(api).CargarParametrosAsync(memoria);
+
+        Assert.True(ok);
+        Assert.Equal("/api/v1/recepcion/asistencias/parametros", falsa.Pedidos[0].Ruta);
+        Assert.Equal((45, 12), (memoria.Cobertura, memoria.MinutosEscalarRojo));
+        Assert.Equal(2000m + 50m * 10 + 400m, memoria.Costo(AsistenciaService.Visita, 10, 2));
+    }
 }

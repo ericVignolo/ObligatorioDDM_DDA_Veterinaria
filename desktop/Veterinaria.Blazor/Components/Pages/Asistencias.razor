@@ -16,7 +16,10 @@
     <h1>Asistencia a domicilio</h1>
     <p class="text-muted">
         Orden: rojo → naranja → amarillo → verde y, dentro de cada nivel, por antigüedad.
-        Cobertura @Servicio.Cobertura km · un rojo sin aceptar en @Servicio.MinutosEscalarRojo minutos pasa a Recepción.
+        @if (parametrosCargados)
+        {
+            <text>Cobertura @Servicio.Cobertura km · un rojo sin aceptar en @Servicio.MinutosEscalarRojo minutos pasa a Recepción.</text>
+        }
         @if (!AsistenciaService.EnHorarioClinica(DateTime.Now))
         {
             <strong>Fuera del horario de la clínica: lo que no es rojo queda para el próximo día de atención.</strong>
@@ -245,6 +248,8 @@
     private bool exito;
     private bool enviando;
 
+    private bool parametrosCargados;
+
     private bool EsRecepcion => Sesion.TieneRol(PersonalService.Recepcion);
     private bool EsVeterinario => Sesion.TieneRol(PersonalService.Veterinario);
 
@@ -253,6 +258,12 @@
         if (Sesion.PersonalActual is null)
         {
             return;
+        }
+
+        // Cobertura y tarifas vigentes de la API (las cambia el Administrador en Parámetros).
+        if (EsRecepcion || Sesion.TieneRol(PersonalService.Administrador))
+        {
+            parametrosCargados = await AsistenciaApi.CargarParametrosAsync(Servicio);
         }
 
         if (EsRecepcion)

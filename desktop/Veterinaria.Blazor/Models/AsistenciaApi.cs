@@ -57,3 +57,12 @@ public class VeterinarioElegibleApi
     public string Nombre { get; set; } = "";
     public bool DeGuardia { get; set; }
 }
+
+public class ParametrosAsistenciaApi
+{
+    public int CoberturaKm { get; set; }
+    public int MinutosEscaladoRojo { get; set; }
+    public decimal TarifaBase { get; set; }
+    public decimal TarifaKm { get; set; }
+    public decimal TarifaAnimalExtra { get; set; }
+}
