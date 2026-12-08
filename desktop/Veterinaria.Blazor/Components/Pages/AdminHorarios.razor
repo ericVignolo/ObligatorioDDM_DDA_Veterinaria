@@ -1,14 +1,14 @@
 @page "/panel/admin/horarios"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject AdministracionService Admin
+@inject AdministracionApiService Admin
 @inject ProfesionalService Profesionales
-@inject AgendaService Agenda
-@inject SesionService Sesion
 
 <PageTitle>Horarios del personal — VITALIA</PageTitle>
 
-@* A-027, RF-ADM-04: jornadas (consulta), licencias y feriados. No se cargan sobre turnos activos. *@
+@* A-027, RF-ADM-04: jornadas (consulta), licencias y feriados. No se cargan sobre turnos activos.
+   Sección C, tramo 12: ausencias y feriados con la API. Las jornadas se consultan; editarlas queda para más
+   adelante (decisión de Diego, 2026-12-08). *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Horarios del personal</h1>
 
@@ -22,6 +22,7 @@
         <div class="row g-3">
             @foreach (var profesional in Profesionales.ObtenerPublicos())
             {
+                var suyas = ausencias.Where(a => a.ProfesionalId == profesional.Id).OrderBy(a => a.Desde).ToList();
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
@@ -32,15 +33,16 @@
                                     <li>@linea</li>
                                 }
                             </ul>
-                            @if (profesional.Ausencias.Count == 0)
+                            @if (suyas.Count == 0)
                             {
-                                <p class="small text-muted mb-0">Sin ausencias cargadas.</p>
+                                <p class="small text-muted mb-0">Sin ausencias de hoy en adelante.</p>
                             }
-                            @foreach (var licencia in profesional.Ausencias.OrderBy(a => a.Desde))
+                            @foreach (var licencia in suyas)
                             {
+                                var id = licencia.Id;
                                 <div class="small d-flex justify-content-between align-items-center">
                                     <span>@licencia.Desde.ToString("dd/MM/yyyy") – @licencia.Hasta.ToString("dd/MM/yyyy") · @licencia.Motivo</span>
-                                    <button type="button" class="btn btn-link btn-sm text-danger" @onclick="() => QuitarAusencia(profesional.Id, licencia.Desde)">Quitar</button>
+                                    <button type="button" class="btn btn-link btn-sm text-danger" disabled="@enviando" @onclick="() => QuitarAusencia(id)">Quitar</button>
                                 </div>
                             }
                         </div>
@@ -48,7 +50,7 @@
                 </div>
             }
         </div>
-        <p class="small text-muted mt-2">Editar las franjas de la jornada llega con la API (sección C); en la demostración se consultan.</p>
+        <p class="small text-muted mt-2">Las franjas de la jornada se consultan acá; por ahora no se editan desde la pantalla.</p>
     </section>
 
     <section class="mb-4 border rounded p-3" aria-labelledby="titulo-ausencia">
@@ -79,29 +81,43 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label" for="motivoAus">Motivo</label>
-                    <InputText id="motivoAus" class="form-control" maxlength="100" @bind-Value="ausencia.Motivo" />
+                    <InputText id="motivoAus" class="form-control" maxlength="120" @bind-Value="ausencia.Motivo" />
                     <ValidationMessage For="() => ausencia.Motivo" />
                 </div>
             </div>
-            <button type="submit" class="btn btn-primary mt-2">Agregar</button>
+            <p class="small text-muted mt-2 mb-1">No se puede cargar sobre días con turnos activos: primero hay que reprogramarlos.</p>
+            <button type="submit" class="btn btn-primary" disabled="@enviando">Agregar</button>
         </EditForm>
     </section>
 
     <section class="mb-4 border rounded p-3" aria-labelledby="titulo-feriados">
         <h2 class="h5" id="titulo-feriados">Feriados de la clínica</h2>
+        @if (feriados.Count == 0)
+        {
+            <p class="small text-muted">No hay feriados cargados de hoy en adelante.</p>
+        }
         <ul class="small">
-            @foreach (var dia in Agenda.Feriados())
+            @foreach (var dia in feriados)
             {
+                var fecha = dia.Fecha;
                 <li>
-                    @dia.ToString("dddd d 'de' MMMM 'de' yyyy")
-                    <button type="button" class="btn btn-link btn-sm text-danger" @onclick="() => QuitarFeriado(dia)">Quitar</button>
+                    @fecha.ToString("dddd d 'de' MMMM 'de' yyyy")@(string.IsNullOrEmpty(dia.Motivo) ? "" : $" · {dia.Motivo}")
+                    <button type="button" class="btn btn-link btn-sm text-danger" disabled="@enviando" @onclick="() => QuitarFeriado(fecha)">Quitar</button>
                 </li>
             }
         </ul>
-        <div class="input-group" style="max-width: 22rem;">
-            <label class="visually-hidden" for="nuevoFeriado">Fecha</label>
-            <input id="nuevoFeriado" type="date" class="form-control" @bind="feriado" />
-            <button type="button" class="btn btn-primary" @onclick="AgregarFeriado">Agregar feriado</button>
+        <div class="row g-2 align-items-end" style="max-width: 40rem;">
+            <div class="col-sm-5">
+                <label class="form-label" for="nuevoFeriado">Fecha</label>
+                <input id="nuevoFeriado" type="date" class="form-control" @bind="feriado" />
+            </div>
+            <div class="col-sm-4">
+                <label class="form-label" for="motivoFeriado">Motivo</label>
+                <input id="motivoFeriado" class="form-control" maxlength="120" @bind="motivoFeriado" />
+            </div>
+            <div class="col-sm-3">
+                <button type="button" class="btn btn-primary w-100" disabled="@enviando" @onclick="AgregarFeriado">Agregar feriado</button>
+            </div>
         </div>
     </section>
 
@@ -109,42 +125,80 @@
 </RequierePersonal>
 
 @code {
+    private List<AusenciaApi> ausencias = new();
+    private List<FeriadoApi> feriados = new();
     private AusenciaFormulario ausencia = new();
     private DateOnly? feriado;
+    private string motivoFeriado = "";
     private string mensaje = "";
     private bool exito;
+    private bool enviando;
 
-    private void AgregarAusencia()
+    protected override async Task OnInitializedAsync()
     {
-        Mostrar(Admin.AgregarAusencia(ausencia, Sesion.PersonalActual));
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        var r = await Admin.AusenciasAsync();
+        ausencias = r.Valor ?? new();
+        feriados = ((await Admin.FeriadosAsync()).Valor ?? new()).OrderBy(f => f.Fecha).ToList();
+        if (!r.Exito)
+        {
+            exito = false;
+            mensaje = r.Mensaje;
+        }
+    }
+
+    private async Task AgregarAusencia()
+    {
+        enviando = true;
+        var r = await Admin.AgregarAusenciaAsync(ausencia);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Ausencia de {r.Valor?.Profesional} agregada." : r.Mensaje);
         if (exito)
         {
             ausencia = new();
         }
     }
 
-    private void QuitarAusencia(int profesionalId, DateOnly desde)
+    private async Task QuitarAusencia(int id)
     {
-        Mostrar(Admin.QuitarAusencia(profesionalId, desde, Sesion.PersonalActual));
+        enviando = true;
+        var r = await Admin.QuitarAusenciaAsync(id);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? r.Valor?.Mensaje ?? "Ausencia quitada." : r.Mensaje);
     }
 
-    private void AgregarFeriado()
+    private async Task AgregarFeriado()
     {
-        Mostrar(Admin.AgregarFeriado(feriado, Sesion.PersonalActual));
+        enviando = true;
+        var r = await Admin.AgregarFeriadoAsync(feriado, motivoFeriado);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Feriado del {r.Valor?.Fecha:dd/MM/yyyy} agregado." : r.Mensaje);
         if (exito)
         {
             feriado = null;
+            motivoFeriado = "";
         }
     }
 
-    private void QuitarFeriado(DateOnly fecha)
+    private async Task QuitarFeriado(DateOnly fecha)
     {
-        Mostrar(Admin.QuitarFeriado(fecha, Sesion.PersonalActual));
+        enviando = true;
+        var r = await Admin.QuitarFeriadoAsync(fecha);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? r.Valor?.Mensaje ?? "Feriado quitado." : r.Mensaje);
     }
 
-    private void Mostrar(ResultadoOperacion r)
+    private async Task MostrarAsync(bool ok, string texto)
     {
-        exito = r.Exito;
-        mensaje = r.Mensaje;
+        exito = ok;
+        mensaje = texto;
+        if (ok)
+        {
+            await CargarAsync();
+        }
     }
 }

@@ -47,6 +47,7 @@ builder.Services.AddScoped<InternacionApiService>(); // tramo 8: internación co
 builder.Services.AddScoped<AsistenciaApiService>(); // tramo 9: asistencia con la API
 builder.Services.AddScoped<ComunicacionesApiService>(); // tramo 10: comunicaciones con la API
 builder.Services.AddScoped<InventarioApiService>(); // tramo 11: inventario con la API
+builder.Services.AddScoped<AdministracionApiService>(); // tramo 12: administración y derechos con la API
 builder.Services.AddScoped<ConjuntoDemoService>();
 builder.Services.AddScoped<VacunaService>();
 builder.Services.AddScoped<AvisosRefuerzoService>();

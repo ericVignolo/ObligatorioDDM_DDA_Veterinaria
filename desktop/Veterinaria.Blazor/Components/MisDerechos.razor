@@ -1,8 +1,9 @@
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject DerechosService Servicio
+@inject AdministracionApiService Privacidad
 
-@* A-028, RF-CLI-19, RNF-LEG-01, RNF-LEG-02, RNF-LEG-06: exportar y eliminar los datos personales, y qué se conserva. *@
+@* A-028, RF-CLI-19, RNF-LEG-01, RNF-LEG-02, RNF-LEG-06: exportar y eliminar los datos personales, y qué se conserva.
+   Sección C, tramo 12: con la API (/api/v1/privacidad). La exportación queda registrada. *@
 <section class="mb-4" aria-labelledby="titulo-derechos">
     <h2 class="h4" id="titulo-derechos">Mis datos personales</h2>
     <p>Tenés derecho a acceder a tus datos, a pedir que se eliminen y a saber qué guardamos y por cuánto tiempo (Ley 18.331).</p>
@@ -16,7 +17,7 @@
         <div class="card-body">
             <h3 class="h6 card-title">Descargar mis datos</h3>
             <p class="card-text small">Un archivo en formato abierto (JSON) con tus datos, tus animales, turnos, cargos, consentimientos y comunicaciones. No incluye el texto de las consultas: la historia clínica la ves en esta misma página.</p>
-            <button type="button" class="btn btn-primary btn-sm" @onclick="Exportar">Preparar mis datos</button>
+            <button type="button" class="btn btn-primary btn-sm" disabled="@enviando" @onclick="Exportar">Preparar mis datos</button>
             @if (!string.IsNullOrEmpty(enlace))
             {
                 <a class="btn btn-outline-primary btn-sm ms-2" href="@enlace" download="vitalia-mis-datos.json">Descargar archivo</a>
@@ -44,7 +45,7 @@
                 <input id="confirmaEliminar" type="checkbox" class="form-check-input" @bind="confirmo" />
                 <label class="form-check-label" for="confirmaEliminar">Entiendo que la eliminación no se puede deshacer.</label>
             </div>
-            <button type="button" class="btn btn-outline-danger btn-sm" disabled="@(!confirmo)" @onclick="PedirEliminacion">Pedir la eliminación de mi cuenta</button>
+            <button type="button" class="btn btn-outline-danger btn-sm" disabled="@(!confirmo || enviando)" @onclick="PedirEliminacion">Pedir la eliminación de mi cuenta</button>
         </div>
     </div>
 
@@ -62,7 +63,7 @@
                     </span>
                     @if (solicitud.Estado == DerechosService.Recibida)
                     {
-                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => CancelarPedido(id)">Cancelar pedido</button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@enviando" @onclick="() => CancelarPedido(id)">Cancelar pedido</button>
                     }
                 </li>
             }
@@ -104,49 +105,57 @@
     [Parameter]
     public Cuenta Cuenta { get; set; } = new();
 
-    private List<SolicitudDerecho> solicitudes = new();
+    private List<SolicitudDerechoApi> solicitudes = new();
     private List<PoliticaConservacion> politicas = new();
     private List<string> obstaculos = new();
     private string enlace = "";
     private string mensaje = "";
     private bool exito;
     private bool confirmo;
+    private bool enviando;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        Cargar();
+        politicas = (await Privacidad.PoliticasAsync()).Valor ?? new();
+        await CargarAsync();
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        solicitudes = Servicio.DeCuenta(Cuenta.Id);
-        politicas = Servicio.Politicas();
-        obstaculos = Servicio.ObstaculosEliminacion(Cuenta.Id);
+        solicitudes = ((await Privacidad.MisSolicitudesAsync()).Valor ?? new()).OrderByDescending(s => s.Fecha).ToList();
+        var r = await Privacidad.ObstaculosAsync();
+        obstaculos = r.Valor?.Obstaculos ?? new();
     }
 
-    private void Exportar()
+    private async Task Exportar()
     {
-        var resultado = Servicio.SolicitarExportacion(Cuenta);
-        mensaje = resultado.Mensaje;
-        exito = resultado.Exito;
-        enlace = resultado.Exito ? "data:application/json;charset=utf-8," + Uri.EscapeDataString(Servicio.Exportar(Cuenta)) : "";
-        Cargar();
+        enviando = true;
+        var r = await Privacidad.ExportarMisDatosAsync();
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? "Tu archivo está listo. Tocá «Descargar archivo»." : r.Mensaje;
+        enlace = r.Exito ? r.Valor!.ComoDataUrl() : "";
+        await CargarAsync();
     }
 
-    private void PedirEliminacion()
+    private async Task PedirEliminacion()
     {
-        var resultado = Servicio.SolicitarEliminacion(Cuenta, confirmo);
-        mensaje = resultado.Mensaje;
-        exito = resultado.Exito;
+        enviando = true;
+        var r = await Privacidad.PedirEliminacionAsync(confirmo);
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? (string.IsNullOrEmpty(r.Valor?.Mensaje) ? "Recibimos tu pedido. Te avisamos cuando se resuelva." : r.Valor!.Mensaje) : r.Mensaje;
         confirmo = false;
-        Cargar();
+        await CargarAsync();
     }
 
-    private void CancelarPedido(int id)
+    private async Task CancelarPedido(int id)
     {
-        var resultado = Servicio.Cancelar(id, Cuenta.Id);
-        mensaje = resultado.Mensaje;
-        exito = resultado.Exito;
-        Cargar();
+        enviando = true;
+        var r = await Privacidad.CancelarSolicitudAsync(id);
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? "Cancelaste el pedido." : r.Mensaje;
+        await CargarAsync();
     }
 }

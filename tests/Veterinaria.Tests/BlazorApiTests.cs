@@ -1110,4 +1110,71 @@ public class BlazorApiTests
 
         Assert.Equal(("STOCK_INSUFICIENTE", "El stock no puede quedar negativo."), (r.Codigo, r.Mensaje));
     }
+
+    // ---------- Tramo 12: administración y derechos ----------
+
+    [Fact]
+    public async Task El_alta_de_personal_manda_apellido_contrasena_y_el_rol_con_el_nombre_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 12, nombre = "Ana", apellido = "Pérez", rol = "Recepcionista", activa = true });
+        var admin = new AdministracionApiService(api);
+
+        var r = await admin.CrearPersonalAsync(new PersonalApiFormulario { Nombre = " Ana ", Apellido = "Pérez", Correo = "ana@vitalia.uy", Rol = AdministracionApiService.Roles[0], Contrasena = "Segura123" });
+
+        Assert.True(r.Exito);
+        Assert.Equal("/api/v1/admin/personal", falsa.Pedidos[0].Ruta);
+        Assert.Contains("\"rol\":\"Recepcionista\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Contains("\"profesionalId\":null", falsa.Pedidos[0].Cuerpo);
+        Assert.Contains("\"nombre\":\"Ana\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("Recepción", AdministracionApiService.Etiqueta(r.Valor!.Rol));
+    }
+
+    [Fact]
+    public async Task Ausencias_feriados_y_parametros_usan_sus_rutas_de_administracion()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { mensaje = "Listo." });
+        var admin = new AdministracionApiService(api);
+
+        await admin.QuitarAusenciaAsync(4);
+        await admin.QuitarFeriadoAsync(new DateOnly(2026, 12, 25));
+        await admin.CambiarParametroAsync("cobro.porcentaje_sena", " 40 ");
+        await admin.CambiarGuardiaAsync(7);
+
+        Assert.Equal((HttpMethod.Delete, "/api/v1/admin/ausencias/4"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Equal((HttpMethod.Delete, "/api/v1/admin/feriados/2026-12-25"), (falsa.Pedidos[1].Metodo, falsa.Pedidos[1].Ruta));
+        Assert.Equal("/api/v1/admin/parametros/cobro.porcentaje_sena", falsa.Pedidos[2].Ruta);
+        Assert.Contains("\"valor\":\"40\"", falsa.Pedidos[2].Cuerpo);
+        Assert.Contains("\"cuentaId\":7", falsa.Pedidos[3].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Una_ausencia_sobre_turnos_activos_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "TURNOS_ACTIVOS", "Hay turnos activos en esas fechas.");
+
+        var r = await new AdministracionApiService(api).AgregarAusenciaAsync(new AusenciaFormulario { ProfesionalId = 1, Desde = new DateOnly(2026, 12, 10), Hasta = new DateOnly(2026, 12, 11), Motivo = "Licencia" });
+
+        Assert.False(r.Exito);
+        Assert.Equal("Hay turnos activos en esas fechas.", r.Mensaje);
+    }
+
+    [Fact]
+    public async Task Pedir_la_eliminacion_y_resolverla_van_a_privacidad_y_a_derechos()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 3, tipo = "Eliminación", estado = "Recibida" });
+        var admin = new AdministracionApiService(api);
+
+        var pedido = await admin.PedirEliminacionAsync(true);
+        await admin.ResolverSolicitudAsync(3, false, " tiene deuda ");
+
+        Assert.Equal("Recibida", pedido.Valor!.Estado);
+        Assert.Equal("/api/v1/privacidad/eliminacion", falsa.Pedidos[0].Ruta);
+        Assert.Contains("\"confirmado\":true", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("/api/v1/admin/derechos/3/resolucion", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"motivo\":\"tiene deuda\"", falsa.Pedidos[1].Cuerpo);
+    }
 }
