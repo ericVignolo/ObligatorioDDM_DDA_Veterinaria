@@ -8,7 +8,11 @@
 <PageTitle>Editar animal — VITALIA</PageTitle>
 
 <RequiereSesion>
-    @if (datos is null)
+    @if (cargando)
+    {
+        <p role="status">Cargando…</p>
+    }
+    else if (datos is null)
     {
         <h1>Animal no disponible</h1>
         <p>No encontramos ese animal entre los tuyos.</p>
@@ -34,22 +38,25 @@
     private AnimalFormulario? datos;
     private string nombre = "";
     private string error = "";
+    private bool cargando = true;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        var animal = Sesion.CuentaActual is null ? null : AnimalService.ObtenerPorId(Id, Sesion.CuentaActual.Id);
+        cargando = true;
+        var animal = Sesion.CuentaActual is null ? null : await AnimalService.ObtenerPorIdAsync(Id, Sesion.CuentaActual.Id);
         datos = animal is null ? null : AnimalService.ParaEditar(animal);
         nombre = animal?.Nombre ?? "";
+        cargando = false;
     }
 
-    private void Guardar(AnimalFormulario formulario)
+    private async Task Guardar(AnimalFormulario formulario)
     {
         if (Sesion.CuentaActual is null)
         {
             return;
         }
 
-        var resultado = AnimalService.Editar(Id, formulario, Sesion.CuentaActual.Id);
+        var resultado = await AnimalService.EditarAsync(Id, formulario, Sesion.CuentaActual.Id);
         if (!resultado.Exito)
         {
             error = resultado.Mensaje;

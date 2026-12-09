@@ -1,10 +1,12 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using MySql.EntityFrameworkCore.Extensions;
 using Veterinaria.Api.Data;
 
 namespace Veterinaria.Tests;
 
-// API — modelo de la base (migraciones Inicial y ModulosClinicos). No se conecta a MySQL:
+// API — modelo de la base (migraciones Inicial, ModulosClinicos, Sesiones, SegundoFactor y Archivos). No se conecta a MySQL:
 // arma el modelo de EF Core con el proveedor de Oracle y genera el script CREATE, como haría Update-Database.
 // Si una relación, un índice o un dato de la semilla está mal, falla acá y no en la PC de quien migra.
 public class ApiBaseDeDatosTests
@@ -18,14 +20,14 @@ public class ApiBaseDeDatosTests
     }
 
     [Fact]
-    public void El_modelo_tiene_las_52_tablas()
+    public void El_modelo_tiene_las_54_tablas()
     {
         using var db = Contexto();
 
         var tablas = db.Model.GetEntityTypes().Select(e => e.GetTableName()).Distinct().ToList();
 
-        Assert.Equal(52, tablas.Count);
-        foreach (var tabla in new[] { "Consultas", "Enmiendas", "Lotes", "MovimientosStock", "AplicacionesSanitarias", "Cargos", "Pagos", "NotasCredito", "Internaciones", "SolicitudesAsistencia", "Comunicaciones", "Numeradores", "SesionesRefresco" })
+        Assert.Equal(54, tablas.Count);
+        foreach (var tabla in new[] { "Consultas", "Enmiendas", "Lotes", "MovimientosStock", "AplicacionesSanitarias", "Cargos", "Pagos", "NotasCredito", "Internaciones", "SolicitudesAsistencia", "Comunicaciones", "Numeradores", "SesionesRefresco", "FotosAnimal", "AdjuntosConsulta" })
         {
             Assert.Contains(tabla, tablas);
         }
@@ -67,6 +69,47 @@ public class ApiBaseDeDatosTests
             .ToList();
 
         Assert.Empty(cascadas);
+    }
+
+    [Fact]
+    public void A04_el_documento_es_opcional_y_unico()
+    {
+        // Diego, 2026-12-07: sin documento queda NULL; MySQL admite varios NULL en un índice único.
+        using var db = Contexto();
+        // La semilla solo está en el modelo de diseño (el de ejecución no la guarda).
+        var cuenta = db.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Veterinaria.Api.Models.Cuenta))!;
+
+        Assert.True(cuenta.FindProperty("TipoDocumento")!.IsNullable);
+        Assert.True(cuenta.FindProperty("NumeroDocumento")!.IsNullable);
+        var indice = cuenta.GetIndexes().Single(i => i.Properties.Select(p => p.Name).SequenceEqual(new[] { "TipoDocumento", "NumeroDocumento" }));
+        Assert.True(indice.IsUnique);
+
+        // El personal de la semilla no tiene documento: NULL, no vacío.
+        Assert.All(cuenta.GetSeedData(), fila => Assert.False(fila.ContainsKey("NumeroDocumento") && fila["NumeroDocumento"] is string));
+    }
+
+    [Fact]
+    public void Archivos_en_la_base_con_una_foto_por_animal()
+    {
+        using var db = Contexto();
+
+        var foto = db.Model.FindEntityType(typeof(Veterinaria.Api.Models.FotoAnimal))!;
+        Assert.True(foto.GetIndexes().Single(i => i.Properties.Single().Name == "AnimalId").IsUnique);
+        Assert.Equal("longblob", foto.FindProperty("Contenido")!.GetColumnType());
+        var adjunto = db.Model.FindEntityType(typeof(Veterinaria.Api.Models.AdjuntoConsulta))!;
+        Assert.Equal("longblob", adjunto.FindProperty("Contenido")!.GetColumnType());
+    }
+
+    [Fact]
+    public void DCAT05_Silveira_atiende_ovinos_y_bovinos_y_Acosta_rehabilitacion_equina()
+    {
+        using var db = Contexto();
+
+        var filas = db.GetService<IDesignTimeModel>().Model.FindEntityType(typeof(Veterinaria.Api.Models.ProfesionalPrestacion))!.GetSeedData()
+            .Select(f => ((int)f["ProfesionalId"]!, (int)f["PrestacionId"]!)).ToList();
+
+        Assert.Contains((2, 4), filas);
+        Assert.Contains((3, 5), filas);
     }
 
     [Fact]

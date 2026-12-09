@@ -10,7 +10,11 @@
 <p>Escribí el correo de tu cuenta y te enviamos un código para crear una contraseña nueva.</p>
 
 @* Recuperación con código por correo (A-007, D-REG-03). *@
-<EditForm Model="solicitud" OnValidSubmit="Pedir" FormName="recuperar">
+@if (!string.IsNullOrEmpty(error))
+{
+    <div class="alert alert-danger" role="alert">@error</div>
+}
+<EditForm Model="solicitud" OnValidSubmit="PedirAsync" FormName="recuperar">
     <DataAnnotationsValidator />
     <div style="max-width: 24rem;">
         <div class="mb-3">
@@ -26,9 +30,19 @@
 @code {
     private SolicitudRecuperacion solicitud = new();
 
-    private void Pedir()
+    private string error = "";
+
+    private async Task PedirAsync()
     {
-        CuentaService.SolicitarRecuperacion(solicitud.Correo);
+        // La respuesta es siempre la misma, exista o no la cuenta (D-REG-03). Solo falla sin conexión
+        // o por demasiados pedidos.
+        var resultado = await CuentaService.SolicitarRecuperacionAsync(solicitud.Correo);
+        if (!resultado.Exito)
+        {
+            error = resultado.Mensaje;
+            return;
+        }
+
         Navegacion.NavigateTo("restablecer");
     }
 }

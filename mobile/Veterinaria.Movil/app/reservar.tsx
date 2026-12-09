@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter, Stack } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Boton } from '../components/Boton';
 import { FotoAnimal } from '../components/FotoAnimal';
@@ -10,34 +10,52 @@ import { Tarjeta } from '../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../components/Textos';
 import { Vacio } from '../components/Vacio';
 import { useSesion } from '../context/SesionContext';
+import { EstadoCarga } from '../components/EstadoCarga';
+import { useCarga } from '../hooks/useCarga';
+import { useCatalogo } from '../hooks/useCatalogo';
 import {
   bloqueadoPorAusencias,
+  cargarMisTurnos,
   DIAS_HACIA_ADELANTE,
+  disponibilidad,
   HORAS_DE_ANTICIPACION,
   HORAS_PARA_CANCELAR,
-  horariosLibres,
   mensajeAusencias,
   motivoSinHorarios,
   obtenerDe,
-  ocuparComoOtroCliente,
   PORCENTAJE_SENA,
   primerDia,
   profesionalesPara,
-  proximoDiaConHorarios,
   puedeGestionar,
   reprogramar as reprogramarTurno,
   reservables,
   reservar,
   ultimoDia,
 } from '../services/agendaService';
-import { obtenerDe as animalesDe } from '../services/animalService';
+import { obtenerDe as animalesDe, cargarMisAnimales } from '../services/animalService';
 import { descartarIntencion } from '../services/intencionService';
 import { formatearPrecio } from '../services/prestacionService';
 import { chipDia, diaLargo, hora, inicioDelDia, mismoDia, sumarDias } from '../utils/fechas';
 
 // Reserva en cuatro pasos (B-008, CU-CLI-02, FLUJO_RESERVA_CONSULTA): animal, servicio y profesional, fecha y hora, confirmación.
 // Con ?reprogramar=<turno> se conservan animal, servicio y profesional y solo se elige el nuevo horario (A-016).
+// C-033, tramo 5: primero se leen de la API el catálogo, los animales y los turnos del cliente; después se arma el formulario.
 export default function Reservar() {
+  const { usuario } = useSesion();
+  const clienteId = usuario?.rol === 'Cliente' ? usuario.id : null;
+  const catalogo = useCatalogo();
+  const carga = useCarga(async () => {
+    if (clienteId === null) return null;
+    return (await cargarMisAnimales(clienteId)) ?? (await cargarMisTurnos(clienteId));
+  }, [clienteId]);
+
+  if (clienteId !== null && (!catalogo.listo || !carga.listo)) {
+    return <EstadoCarga error={catalogo.error ?? carga.error} reintentar={catalogo.error ? catalogo.recargar : carga.recargar} />;
+  }
+  return <FormularioReserva />;
+}
+
+function FormularioReserva() {
   const router = useRouter();
   const { usuario } = useSesion();
   const params = useLocalSearchParams<{ servicio?: string; animal?: string; reprogramar?: string }>();
@@ -71,7 +89,15 @@ export default function Reservar() {
   const [inicio, setInicio] = useState<number | null>(null);
   const [aviso, setAviso] = useState('');
   const [avisoSalto, setAvisoSalto] = useState('');
-  const [version, setVersion] = useState(0); // fuerza a recalcular horarios tras un cambio de agenda
+  const [version, setVersion] = useState(0); // fuerza a volver a pedir los horarios tras un cambio de agenda
+  const [horarios, setHorarios] = useState<number[]>([]);
+  const [proximo, setProximo] = useState<Date | null>(null);
+  const [cargandoHorarios, setCargandoHorarios] = useState(false);
+  const [errorHorarios, setErrorHorarios] = useState('');
+  const [avisoAusenciasApi, setAvisoAusenciasApi] = useState('');
+  // Al entrar al paso 3, si el día no tiene lugar se salta una vez al primero con horarios.
+  const [saltarSiVacio, setSaltarSiVacio] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   const animal = animales.find((a) => a.id === animalId);
   const servicio = servicios.find((s) => s.id === prestacionId);
@@ -79,17 +105,41 @@ export default function Reservar() {
   const profesional = profesionales.find((p) => p.id === profesionalId);
   const excluir = reprogramando?.id ?? 0;
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  const horarios = useMemo(() => (profesional && animal ? horariosLibres(profesional.id, prestacionId, animal.id, dia, excluir) : []), [profesionalId, prestacionId, animalId, dia, excluir, version]);
+  // Los horarios libres del día los calcula la API (RN-01, RN-02, RN-05, RN-07).
+  useEffect(() => {
+    if (paso !== 3 || !profesional || !animal) return;
+    let vigente = true;
+    setCargandoHorarios(true);
+    setErrorHorarios('');
+    void disponibilidad(profesional.id, prestacionId, animal.id, dia).then((d) => {
+      if (!vigente) return;
+      setCargandoHorarios(false);
+      setErrorHorarios(d.error ?? '');
+      setAvisoAusenciasApi(d.avisoAusencias);
+      // Al reprogramar, el horario actual del propio turno no se ofrece.
+      setHorarios(reprogramando ? d.horarios.filter((h) => h !== reprogramando.inicio) : d.horarios);
+      setProximo(d.proximo && !mismoDia(d.proximo, dia) ? d.proximo : null);
+      if (saltarSiVacio) {
+        setSaltarSiVacio(false);
+        if (!d.error && d.horarios.length === 0 && d.proximo && !mismoDia(d.proximo, dia)) {
+          setAvisoSalto(`El ${diaLargo(dia)} no queda lugar para este servicio. Te mostramos el primer día con horarios libres.`);
+          setDia(d.proximo);
+          setInicio(null);
+        }
+      }
+    });
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paso, profesionalId, prestacionId, animalId, dia, version]);
 
-  // Días del horizonte con su cantidad de horarios libres, para las fichas de días.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // Días del horizonte para las fichas de días (los horarios de cada uno se piden al elegirlo).
   const dias = useMemo(() => {
-    if (!profesional || !animal) return [];
-    const lista: { dia: Date; libres: number }[] = [];
-    for (let d = primerDia(); d <= ultimoDia(); d = sumarDias(d, 1)) lista.push({ dia: d, libres: horariosLibres(profesional.id, prestacionId, animal.id, d, excluir).length });
+    const lista: { dia: Date }[] = [];
+    for (let d = primerDia(); d <= ultimoDia(); d = sumarDias(d, 1)) lista.push({ dia: d });
     return lista;
-  }, [profesionalId, prestacionId, animalId, excluir, version]);
+  }, []);
 
   if (clienteId === null) {
     return (
@@ -121,14 +171,7 @@ export default function Reservar() {
   // Al entrar al paso 3, si el día no tiene lugar (por ejemplo, una cirugía de 90 min), se salta al primero con horarios.
   const entrarAFecha = () => {
     setAvisoSalto('');
-    if (!profesional || !animal) return;
-    if (horariosLibres(profesional.id, prestacionId, animal.id, dia, excluir).length > 0) return;
-    const siguiente = proximoDiaConHorarios(profesional.id, prestacionId, animal.id, dia, excluir);
-    if (siguiente) {
-      setAvisoSalto(`El ${diaLargo(dia)} no queda lugar para este servicio. Te mostramos el primer día con horarios libres.`);
-      setDia(siguiente);
-      setInicio(null);
-    }
+    setSaltarSiVacio(true);
   };
 
   const elegirServicio = (id: number) => {
@@ -145,17 +188,19 @@ export default function Reservar() {
     setInicio(null);
   };
 
-  const confirmar = () => {
-    if (!inicio || !animal || !profesional) return;
+  const confirmar = async () => {
+    if (!inicio || !animal || !profesional || confirmando) return;
     let id = reprogramando?.id ?? 0;
     let r;
+    setConfirmando(true);
     if (reprogramando) {
-      r = reprogramarTurno(reprogramando.id, clienteId, inicio);
+      r = await reprogramarTurno(reprogramando.id, clienteId, inicio);
     } else {
-      const reserva = reservar(clienteId, animal.id, prestacionId, profesional.id, inicio);
+      const reserva = await reservar(clienteId, animal.id, prestacionId, profesional.id, inicio);
       id = reserva.turno?.id ?? 0;
       r = reserva;
     }
+    setConfirmando(false);
     if (!r.exito) {
       // Se mantiene lo elegido y se muestran los horarios actualizados.
       setInicio(null);
@@ -168,7 +213,7 @@ export default function Reservar() {
     router.replace({ pathname: '/turnos', params: reprogramando ? { reprogramado: String(id) } : { confirmado: String(id) } });
   };
 
-  const alertaAusencias = !reprogramando ? mensajeAusencias(clienteId) : '';
+  const alertaAusencias = !reprogramando ? avisoAusenciasApi || mensajeAusencias(clienteId) : '';
   const titulo = reprogramando ? 'Reprogramar turno' : 'Reservar turno';
 
   return (
@@ -267,10 +312,10 @@ export default function Reservar() {
             </Parrafo>
           ) : null}
           <Nota>
-            Disponibilidad de demostración. Mínimo {HORAS_DE_ANTICIPACION} h de anticipación y hasta {DIAS_HACIA_ADELANTE} días.
+            Mínimo {HORAS_DE_ANTICIPACION} h de anticipación y hasta {DIAS_HACIA_ADELANTE} días.
           </Nota>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2 py-1" accessibilityLabel="Días">
-            {dias.map(({ dia: d, libres }) => {
+            {dias.map(({ dia: d }) => {
               const elegido = mismoDia(d, dia);
               const { semana, fecha } = chipDia(d);
               return (
@@ -280,10 +325,10 @@ export default function Reservar() {
                   accessibilityRole="button"
                   accessibilityState={{ selected: elegido }}
                   aria-selected={elegido}
-                  accessibilityLabel={`${diaLargo(d)}, ${libres === 0 ? 'sin horarios' : `${libres} horarios libres`}`}
+                  accessibilityLabel={diaLargo(d)}
                   className={`min-h-16 w-16 items-center justify-center rounded-boton border ${
                     elegido ? 'border-primario bg-primario dark:border-primario-oscuro dark:bg-primario-oscuro' : 'border-borde bg-superficie dark:border-borde-oscuro dark:bg-superficie-oscuro'
-                  } ${libres === 0 && !elegido ? 'opacity-40' : ''}`}
+                  }`}
                 >
                   <Text className={`font-nunito-semi text-xs ${elegido ? 'text-sobre-primario dark:text-sobre-primario-oscuro' : 'text-texto-suave dark:text-texto-suave-oscuro'}`}>{semana}</Text>
                   <Text className={`font-nunito-negrita text-sm ${elegido ? 'text-sobre-primario dark:text-sobre-primario-oscuro' : 'text-texto dark:text-texto-oscuro'}`}>{fecha}</Text>
@@ -297,13 +342,17 @@ export default function Reservar() {
               <Text className="font-nunito text-base text-info dark:text-info-oscuro">{avisoSalto}</Text>
             </View>
           ) : null}
-          {horarios.length === 0 ? (
+          {cargandoHorarios ? (
+            <Nota>Buscando horarios libres…</Nota>
+          ) : errorHorarios ? (
+            <Tarjeta>
+              <Parrafo>{errorHorarios}</Parrafo>
+              <Boton texto="Reintentar" variante="secundario" onPress={() => setVersion((v) => v + 1)} />
+            </Tarjeta>
+          ) : horarios.length === 0 ? (
             <Tarjeta>
               <Parrafo>{motivoSinHorarios(profesional.id, dia)}</Parrafo>
-              {(() => {
-                const proximo = proximoDiaConHorarios(profesional.id, prestacionId, animal.id, sumarDias(dia, 1), excluir);
-                return proximo ? <Boton texto={`Ir al ${diaLargo(proximo)}`} variante="secundario" onPress={() => { setDia(proximo); setInicio(null); }} /> : null;
-              })()}
+              {proximo ? <Boton texto={`Ir al ${diaLargo(proximo)}`} variante="secundario" onPress={() => { setDia(proximo); setInicio(null); }} /> : null}
             </Tarjeta>
           ) : (
             <>
@@ -360,12 +409,8 @@ export default function Reservar() {
           ) : null}
           <View className="flex-row gap-2">
             <View className="flex-1"><Boton texto="Volver" variante="terciario" onPress={() => irAPaso(3)} /></View>
-            <View className="flex-1"><Boton texto={reprogramando ? 'Confirmar cambio' : 'Confirmar turno'} onPress={confirmar} /></View>
+            <View className="flex-1"><Boton texto={confirmando ? 'Confirmando…' : reprogramando ? 'Confirmar cambio' : 'Confirmar turno'} onPress={confirmar} /></View>
           </View>
-          {/* SOLO DEMOSTRACIÓN: permite probar qué pasa si otro cliente toma el horario mientras confirmás. */}
-          <Pressable accessibilityRole="button" onPress={() => profesional && ocuparComoOtroCliente(profesional.id, prestacionId, inicio)} className="min-h-12 justify-center active:opacity-70">
-            <Text className="font-nunito text-sm text-primario underline dark:text-primario-oscuro">Demostración: simular que otro cliente reservó este horario</Text>
-          </Pressable>
         </>
       ) : null}
     </Pantalla>

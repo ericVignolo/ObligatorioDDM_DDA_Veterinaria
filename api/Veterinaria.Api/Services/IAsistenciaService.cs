@@ -21,6 +21,7 @@ public interface IAsistenciaService
     Task<Resultado<SolicitudAsistenciaReadDto>> EmpeoramientoTelefonicoAsync(int personaId, int id, CambioNivelDto datos);
     Task<Resultado<SolicitudAsistenciaReadDto>> CerrarAsync(int personaId, int id, CierreAsistenciaDto datos);
     Task<PlazosRevisadosDto> RevisarPlazosAsync();
+    Task<ParametrosAsistenciaDto> ParametrosAsync();
 
     // Veterinario
     Task<List<SolicitudAsistenciaReadDto>> DeVeterinarioAsync(int cuentaId);

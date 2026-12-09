@@ -61,6 +61,22 @@ public class ApiCuentasTests
         public Task<List<CodigoCuenta>> ObtenerCodigosSinUsarAsync(int cuentaId, string tipo)
             => Task.FromResult(Codigos.Where(c => c.CuentaId == cuentaId && c.Tipo == tipo && !c.Usado).ToList());
         public Task<SesionRefresco?> ObtenerSesionAsync(string hashToken) => Task.FromResult(Sesiones.FirstOrDefault(s => s.HashToken == hashToken));
+
+        // Para simular otro pedido que revoca la sesión justo antes que este (A-05).
+        public Action<SesionRefresco>? AntesDeRevocar { get; set; }
+
+        public Task<bool> RevocarSiVigenteAsync(int sesionId, DateTime ahora)
+        {
+            var sesion = Sesiones.First(s => s.Id == sesionId);
+            AntesDeRevocar?.Invoke(sesion);
+            if (sesion.RevocadaEn != null)
+            {
+                return Task.FromResult(false);
+            }
+
+            sesion.RevocadaEn = ahora;
+            return Task.FromResult(true);
+        }
         public Task<List<SesionRefresco>> ObtenerSesionesActivasAsync(int cuentaId, DateTime ahora)
             => Task.FromResult(Sesiones.Where(s => s.CuentaId == cuentaId && s.RevocadaEn == null && s.Vence > ahora).ToList());
 
@@ -98,8 +114,16 @@ public class ApiCuentasTests
             return Task.CompletedTask;
         }
 
+        // Simula que otro registro ganó la carrera y lo frenó un índice único de la base.
+        public CuentaDuplicadaException? ChoqueAlGuardar { get; set; }
+
         public Task GuardarAsync()
         {
+            if (ChoqueAlGuardar != null)
+            {
+                throw ChoqueAlGuardar;
+            }
+
             // Como EF: el código creado junto con la cuenta recibe el Id de la cuenta al guardar.
             foreach (var codigo in Codigos.Where(c => c.Cuenta != null))
             {
@@ -264,6 +288,19 @@ public class ApiCuentasTests
         Assert.Equal("CUENTA_NO_DISPONIBLE", mismoCorreo.Codigo);
         Assert.Equal(409, mismoDocumento.Estado);
         Assert.Single(e.Repo.Cuentas);
+    }
+
+    [Fact]
+    public async Task A04_si_el_indice_de_documento_frena_la_carrera_el_mensaje_habla_del_documento()
+    {
+        var e = new Escenario();
+        e.Repo.ChoqueAlGuardar = new CuentaDuplicadaException(new Exception("Duplicate entry"), porDocumento: true);
+
+        var r = await e.Cuentas.RegistrarAsync(Registro());
+
+        Assert.Equal((409, "CUENTA_NO_DISPONIBLE"), (r.Estado, r.Codigo));
+        Assert.Contains("documento", r.Mensaje);
+        Assert.Empty(e.Correo.Enviados);
     }
 
     [Fact]
@@ -491,6 +528,26 @@ public class ApiCuentasTests
     }
 
     [Fact]
+    public async Task A05_dos_renovaciones_simultaneas_del_mismo_token_solo_una_gana()
+    {
+        var e = new Escenario();
+        await e.ClienteVerificadoAsync();
+        var inicio = (await e.Sesiones.IniciarAsync(new InicioSesionDto { Correo = "ana@correo.uy", Contrasena = "Secreta123" }, "")).Valor!;
+        var otra = (await e.Sesiones.IniciarAsync(new InicioSesionDto { Correo = "ana@correo.uy", Contrasena = "Secreta123" }, "")).Valor!;
+        var antes = e.Repo.Sesiones.Count;
+
+        // Los dos pedidos leyeron la sesión vigente; el otro la revoca justo antes que este.
+        e.Repo.AntesDeRevocar = s => s.RevocadaEn ??= DateTime.UtcNow;
+        var perdedor = await e.Sesiones.RefrescarAsync(inicio.TokenRefresco, "");
+        e.Repo.AntesDeRevocar = null;
+
+        Assert.Equal("SESION_INVALIDA", perdedor.Codigo);
+        Assert.Equal(antes, e.Repo.Sesiones.Count); // el perdedor no crea otra sesión
+        // No se cierran las demás sesiones (pueden ser dos pestañas del mismo usuario).
+        Assert.True((await e.Sesiones.RefrescarAsync(otra.TokenRefresco, "")).Exito);
+    }
+
+    [Fact]
     public async Task Cerrar_sesion_revoca_el_refresco_y_cerrar_dos_veces_no_falla()
     {
         var e = new Escenario();
@@ -593,5 +650,76 @@ public class ApiCuentasTests
     public void El_hash_del_personal_de_la_semilla_sirve_en_la_api()
     {
         Assert.True(Seguridad.ContrasenaCoincide("Vitalia2026!", Veterinaria.Api.Data.ConfiguracionModulos.HashContrasenaDemo));
+    }
+
+    // ---------- «Mi cuenta» (tramo 13): PUT /api/v1/cuentas/yo y /yo/contrasena ----------
+
+    private static PerfilUpdateDto Perfil(string telefono = "099 123 456") => new()
+    {
+        Nombre = " Ana María ",
+        Apellido = "Rodríguez",
+        Telefono = telefono,
+        Calle = "Rivera",
+        NumeroPuerta = "1234",
+        Apartamento = "",
+        Localidad = "Montevideo",
+        Departamento = "Montevideo",
+        Referencias = "Portón verde"
+    };
+
+    [Fact]
+    public async Task Mi_cuenta_guarda_los_datos_sin_tocar_correo_ni_documento()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+        var documento = cuenta.NumeroDocumento;
+
+        var r = await e.Cuentas.ActualizarPerfilAsync(cuenta.Id, Perfil());
+
+        Assert.True(r.Exito);
+        Assert.Equal("Ana María", r.Valor!.Nombre);
+        Assert.Equal("Portón verde", r.Valor.Referencias);
+        Assert.Equal("ana@correo.uy", r.Valor.Correo);
+        Assert.Equal(documento, cuenta.NumeroDocumento);
+    }
+
+    [Fact]
+    public async Task Mi_cuenta_rechaza_un_telefono_invalido()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+
+        Assert.Contains(Validar(Perfil("12")), v => v.MemberNames.Contains(nameof(PerfilUpdateDto.Telefono)));
+        var r = await e.Cuentas.ActualizarPerfilAsync(cuenta.Id, Perfil("12"));
+        Assert.Equal("TELEFONO_INVALIDO", r.Codigo);
+    }
+
+    [Fact]
+    public async Task Cambiar_contrasena_exige_la_actual_y_que_sea_distinta()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+
+        var mala = await e.Cuentas.CambiarContrasenaAsync(cuenta.Id, new CambioContrasenaDto { ContrasenaActual = "Otra1234", Contrasena = "Nueva12345" });
+        var igual = await e.Cuentas.CambiarContrasenaAsync(cuenta.Id, new CambioContrasenaDto { ContrasenaActual = "Secreta123", Contrasena = "Secreta123" });
+
+        Assert.Equal("CONTRASENA_ACTUAL_INCORRECTA", mala.Codigo);
+        Assert.Equal("CONTRASENA_REPETIDA", igual.Codigo);
+        Assert.True(Seguridad.ContrasenaCoincide("Secreta123", cuenta.HashContrasena));
+    }
+
+    [Fact]
+    public async Task Cambiar_contrasena_cierra_todas_las_sesiones()
+    {
+        var e = new Escenario();
+        var cuenta = await e.ClienteVerificadoAsync();
+        await e.Sesiones.IniciarAsync(new InicioSesionDto { Correo = "ana@correo.uy", Contrasena = "Secreta123" }, "127.0.0.1");
+        await e.Sesiones.IniciarAsync(new InicioSesionDto { Correo = "ana@correo.uy", Contrasena = "Secreta123" }, "127.0.0.1");
+
+        var r = await e.Cuentas.CambiarContrasenaAsync(cuenta.Id, new CambioContrasenaDto { ContrasenaActual = "Secreta123", Contrasena = "Nueva12345" });
+
+        Assert.True(r.Exito);
+        Assert.True(Seguridad.ContrasenaCoincide("Nueva12345", cuenta.HashContrasena));
+        Assert.All(e.Repo.Sesiones.Where(s => s.CuentaId == cuenta.Id), s => Assert.NotNull(s.RevocadaEn));
     }
 }

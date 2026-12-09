@@ -38,12 +38,8 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AgendaRecepcion]]
-- [[AgendaVeterinario]]
-- [[AtencionConsulta]]
 - [[BitacoraService]]
 - [[ConjuntoDemoService]]
-- [[HistoriaAnimal]]
-- [[HistoriaClinica]]
 - [[MiCuenta]]
 - [[VacunaService]]
 

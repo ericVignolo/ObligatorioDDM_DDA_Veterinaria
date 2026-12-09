@@ -6,7 +6,17 @@
 @inject IntencionService Intencion
 @inject NavigationManager Navegacion
 
-@if (prestacion is null)
+@if (cargando)
+{
+    <PageTitle>Servicio — VITALIA</PageTitle>
+    <p role="status">Cargando…</p>
+}
+else if (PrestacionService.UltimoError != "")
+{
+    <PageTitle>Servicio — VITALIA</PageTitle>
+    <div class="alert alert-warning" role="alert">@PrestacionService.UltimoError</div>
+}
+else if (prestacion is null)
 {
     <PageTitle>Servicio no disponible</PageTitle>
     <h1>Servicio no disponible</h1>
@@ -28,7 +38,7 @@ else
         }
         else
         {
-            <a class="btn btn-outline-primary" href="@ClinicaService.EnlaceTelefono(ClinicaService.Obtener().Telefono)">Consultar o llamar</a>
+            <a class="btn btn-outline-primary" href="@ClinicaService.EnlaceTelefono(telefono)">Consultar o llamar</a>
         }
     </div>
 }
@@ -40,10 +50,15 @@ else
     public int Id { get; set; }
 
     private Prestacion? prestacion;
+    private string telefono = "";
+    private bool cargando = true;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        prestacion = PrestacionService.ObtenerPorId(Id);
+        cargando = true;
+        prestacion = await PrestacionService.ObtenerPorIdAsync(Id);
+        telefono = (await ClinicaService.ObtenerAsync()).Telefono;
+        cargando = false;
     }
 
     private void IrAReservar()

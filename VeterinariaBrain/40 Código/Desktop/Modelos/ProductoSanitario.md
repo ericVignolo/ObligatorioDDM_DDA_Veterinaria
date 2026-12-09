@@ -18,5 +18,4 @@ Producto del catálogo sanitario: una vacuna o un antiparasitario (A-021, RF-VET
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AtencionConsulta]]
 - [[VacunaService]]

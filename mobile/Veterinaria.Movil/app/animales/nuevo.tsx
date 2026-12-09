@@ -5,7 +5,9 @@ import { Nota, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { crear, datosVacios } from '../../services/animalService';
+import { EstadoCarga } from '../../components/EstadoCarga';
+import { useCarga } from '../../hooks/useCarga';
+import { cargarEspecies, crear, datosVacios } from '../../services/animalService';
 
 // Alta de un animal o grupo (B-007, CU-CLI-01). Queda a nombre de quien ingresó.
 export default function NuevoAnimal() {
@@ -14,6 +16,8 @@ export default function NuevoAnimal() {
   const { usuario } = useSesion();
   // Si se llegó desde la reserva (P-RC-01), al registrar se vuelve a ella con el animal elegido.
   const { volver, servicio } = useLocalSearchParams<{ volver?: string; servicio?: string }>();
+  // Las especies salen de la API (el formulario necesita su id).
+  const carga = useCarga(cargarEspecies);
 
   if (!usuario || usuario.rol !== 'Cliente') {
     return (
@@ -23,6 +27,8 @@ export default function NuevoAnimal() {
     );
   }
 
+  if (!carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
+
   return (
     <Pantalla>
       <Titulo>Registrar animal</Titulo>
@@ -30,8 +36,8 @@ export default function NuevoAnimal() {
       <FormularioAnimal
         inicial={datosVacios()}
         textoBoton="Registrar"
-        onGuardar={(datos) => {
-          const r = crear(datos, usuario.id);
+        onGuardar={async (datos) => {
+          const r = await crear(datos, usuario.id);
           if (r.exito && r.id) {
             avisar(r.mensaje, 'exito');
             if (volver === 'reservar') {

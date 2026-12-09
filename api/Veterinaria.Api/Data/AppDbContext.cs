@@ -26,6 +26,7 @@ public class AppDbContext : DbContext
     public DbSet<Especie> Especies { get; set; }
     public DbSet<Animal> Animales { get; set; }
     public DbSet<Responsabilidad> Responsabilidades { get; set; }
+    public DbSet<FotoAnimal> FotosAnimal { get; set; }
 
     // Catálogo y agenda
     public DbSet<Prestacion> Prestaciones { get; set; }
@@ -51,6 +52,7 @@ public class AppDbContext : DbContext
     public DbSet<LecturaHistoria> LecturasHistoria { get; set; }
     public DbSet<DocumentoConsentimiento> DocumentosConsentimiento { get; set; }
     public DbSet<Consentimiento> Consentimientos { get; set; }
+    public DbSet<AdjuntoConsulta> AdjuntosConsulta { get; set; }
 
     // Vacunas e inventario
     public DbSet<Articulo> Articulos { get; set; }
@@ -105,7 +107,7 @@ public class AppDbContext : DbContext
     {
         // --- Identidad ---
         modelBuilder.Entity<Cuenta>().HasIndex(c => c.Correo).IsUnique();
-        modelBuilder.Entity<Cuenta>().HasIndex(c => new { c.TipoDocumento, c.NumeroDocumento });
+        modelBuilder.Entity<Cuenta>().HasIndex(c => new { c.TipoDocumento, c.NumeroDocumento }).IsUnique();
 
         modelBuilder.Entity<Rol>().HasIndex(r => r.Nombre).IsUnique();
 
@@ -114,6 +116,11 @@ public class AppDbContext : DbContext
             .HasOne(cr => cr.Cuenta).WithMany(c => c.Roles).HasForeignKey(cr => cr.CuentaId);
 
         modelBuilder.Entity<CodigoCuenta>().HasIndex(c => new { c.CuentaId, c.Tipo, c.FechaCreacion });
+
+        // Migración Archivos (2026-12-07): foto del animal y adjuntos de consulta, en la base.
+        modelBuilder.Entity<FotoAnimal>().HasIndex(f => f.AnimalId).IsUnique();
+        modelBuilder.Entity<FotoAnimal>().Property(f => f.Contenido).HasColumnType("longblob");
+        modelBuilder.Entity<AdjuntoConsulta>().Property(a => a.Contenido).HasColumnType("longblob");
 
         // Migración Sesiones (2026-11-19).
         modelBuilder.Entity<SesionRefresco>().HasIndex(s => s.HashToken).IsUnique();
@@ -240,8 +247,8 @@ public class AppDbContext : DbContext
 
         modelBuilder.Entity<ProfesionalPrestacion>().HasData(
             Pre(1, 1), Pre(1, 2), Pre(1, 3), Pre(1, 8),
-            Pre(2, 1), Pre(2, 2), Pre(2, 3),
-            Pre(3, 1),
+            Pre(2, 1), Pre(2, 2), Pre(2, 3), Pre(2, 4),
+            Pre(3, 1), Pre(3, 5),
             Pre(5, 6));
 
         // Jornadas y descansos: los mismos de ProfesionalService en Blazor.

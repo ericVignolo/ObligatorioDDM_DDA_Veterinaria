@@ -13,6 +13,7 @@ import { CierrePorInactividad } from '../components/CierrePorInactividad';
 import { ErrorPantalla } from '../components/ErrorPantalla';
 import { AvisoProvider } from '../context/AvisoContext';
 import { SesionProvider } from '../context/SesionContext';
+import { cargarCatalogoCompleto } from '../hooks/useCatalogo';
 import { fuentes, useColor } from '../tema';
 
 // Si se abre un detalle directamente (enlace), las pestañas quedan debajo para poder volver.
@@ -27,6 +28,11 @@ export default function RootLayout() {
   const [fuentesListas] = useFonts({ Nunito_400Regular, Nunito_600SemiBold, Nunito_800ExtraBold });
   const { colorScheme, setColorScheme } = useColorScheme();
   const color = useColor();
+
+  // C-033: el catálogo público (servicios, profesionales y clínica) se pide a la API apenas abre la app.
+  useEffect(() => {
+    void cargarCatalogoCompleto();
+  }, []);
 
   // Con darkMode 'class', NativeWind no sigue al sistema hasta que se lo pedimos.
   // En la versión web 'system' no aplica la clase "dark": se pasa el valor del navegador.
@@ -71,6 +77,7 @@ export default function RootLayout() {
             <Stack.Screen name="recuperar" options={{ title: 'Recuperar contraseña' }} />
             <Stack.Screen name="mi-cuenta" options={{ title: 'Mi cuenta' }} />
             <Stack.Screen name="preferencias" options={{ title: 'Preferencias y privacidad' }} />
+            <Stack.Screen name="cuenta-corriente" options={{ title: 'Cuenta corriente' }} />
             <Stack.Screen name="consentimiento/[turnoId]" options={{ title: 'Consentimiento' }} />
             <Stack.Screen name="reservar" options={{ title: 'Reservar turno' }} />
             <Stack.Screen name="asistencia/index" options={{ title: 'Asistencia' }} />

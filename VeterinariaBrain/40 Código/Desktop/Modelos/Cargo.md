@@ -19,8 +19,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AsistenciaService]]
+- [[CobroApi]]
 - [[CobroService]]
-- [[Cobros]]
-- [[Comprobante]]
 - [[ComunicacionesService]]
-- [[MiCuenta]]

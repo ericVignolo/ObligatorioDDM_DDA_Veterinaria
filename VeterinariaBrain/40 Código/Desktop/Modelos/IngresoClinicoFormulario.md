@@ -18,5 +18,6 @@ Ingreso clínico del Veterinario: box y plan terapéutico (A-024, RF-VET-09).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[InternacionApiService]]
 - [[InternacionDetalle]]
 - [[InternacionService]]

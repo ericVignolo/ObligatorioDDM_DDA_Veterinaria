@@ -1,13 +1,12 @@
 @page "/panel/admin/derechos"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject DerechosService Servicio
-@inject CuentaService Cuentas
-@inject SesionService Sesion
+@inject AdministracionApiService Admin
 
 <PageTitle>Derechos sobre datos personales — VITALIA</PageTitle>
 
-@* A-028, RF-CLI-19, RNF-LEG-01, RNF-LEG-02, RNF-LEG-06: pedidos de eliminación y política de conservación. *@
+@* A-028, RF-CLI-19, RNF-LEG-01, RNF-LEG-02, RNF-LEG-06: pedidos de eliminación y política de conservación.
+   Sección C, tramo 12: con la API (/api/v1/admin/derechos y /api/v1/privacidad/politicas). *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Derechos sobre datos personales</h1>
     <p class="text-muted">Pedidos de los clientes para eliminar sus datos. Al aprobar, la cuenta se anonimiza: animales, historia clínica, cargos y consentimientos se conservan sin identificar al titular.</p>
@@ -42,17 +41,17 @@
                         var id = solicitud.Id;
                         <tr>
                             <td>@solicitud.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
-                            <td>@NombreTitular(solicitud.CuentaId)</td>
+                            <td>@(string.IsNullOrEmpty(solicitud.Titular) ? "Titular eliminado" : solicitud.Titular)</td>
                             <td>@solicitud.Tipo</td>
                             <td>@solicitud.Estado</td>
                             <td>
                                 @if (solicitud.Estado == DerechosService.Recibida && solicitud.Tipo == DerechosService.Eliminacion)
                                 {
                                     <div class="d-flex flex-wrap gap-2 align-items-center">
-                                        <button type="button" class="btn btn-danger btn-sm" @onclick="() => Aprobar(id)">Aprobar y anonimizar</button>
+                                        <button type="button" class="btn btn-danger btn-sm" disabled="@enviando" @onclick="() => Aprobar(id)">Aprobar y anonimizar</button>
                                         <label class="visually-hidden" for="@($"motivo-{id}")">Motivo del rechazo</label>
                                         <input id="@($"motivo-{id}")" class="form-control form-control-sm" style="max-width: 16rem;" placeholder="Motivo del rechazo" @bind="motivos[id]" />
-                                        <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="() => Rechazar(id)">Rechazar</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@enviando" @onclick="() => Rechazar(id)">Rechazar</button>
                                     </div>
                                 }
                                 else
@@ -81,7 +80,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var politica in Servicio.Politicas())
+                @foreach (var politica in politicas)
                 {
                     <tr>
                         <th scope="row">@politica.Categoria</th>
@@ -98,45 +97,46 @@
 </RequierePersonal>
 
 @code {
-    private List<SolicitudDerecho> solicitudes = new();
+    private List<SolicitudDerechoApi> solicitudes = new();
+    private List<PoliticaConservacion> politicas = new();
     private Dictionary<int, string> motivos = new();
     private string mensaje = "";
     private bool exito;
+    private bool enviando;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        Cargar();
+        politicas = (await Admin.PoliticasAsync()).Valor ?? new();
+        await CargarAsync();
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        solicitudes = Servicio.Todas();
+        var r = await Admin.TodasLasSolicitudesAsync();
+        solicitudes = (r.Valor ?? new()).OrderByDescending(s => s.Fecha).ToList();
+        if (!r.Exito)
+        {
+            exito = false;
+            mensaje = r.Mensaje;
+        }
+
         foreach (var solicitud in solicitudes.Where(s => !motivos.ContainsKey(s.Id)))
         {
             motivos[solicitud.Id] = "";
         }
     }
 
-    private void Aprobar(int id)
-    {
-        Mostrar(Servicio.Resolver(id, true, "", Sesion.PersonalActual));
-    }
+    private Task Aprobar(int id) => ResolverAsync(id, true);
 
-    private void Rechazar(int id)
-    {
-        Mostrar(Servicio.Resolver(id, false, motivos.GetValueOrDefault(id, ""), Sesion.PersonalActual));
-    }
+    private Task Rechazar(int id) => ResolverAsync(id, false);
 
-    private void Mostrar(ResultadoOperacion resultado)
+    private async Task ResolverAsync(int id, bool aprobar)
     {
-        mensaje = resultado.Mensaje;
-        exito = resultado.Exito;
-        Cargar();
-    }
-
-    private string NombreTitular(int cuentaId)
-    {
-        var cuenta = Cuentas.ObtenerPorId(cuentaId);
-        return cuenta is null || cuenta.Eliminada ? "Titular eliminado" : $"{cuenta.Nombre} {cuenta.Apellido}";
+        enviando = true;
+        var r = await Admin.ResolverSolicitudAsync(id, aprobar, aprobar ? "" : motivos.GetValueOrDefault(id, ""));
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? (string.IsNullOrEmpty(r.Valor?.Mensaje) ? (aprobar ? "Pedido aprobado: la cuenta quedó anonimizada." : "Pedido rechazado.") : r.Valor!.Mensaje) : r.Mensaje;
+        await CargarAsync();
     }
 }

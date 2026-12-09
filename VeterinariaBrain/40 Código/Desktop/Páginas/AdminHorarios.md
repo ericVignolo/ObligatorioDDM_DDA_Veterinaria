@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/admin/horarios`
 
-A-027, RF-ADM-04: jornadas (consulta), licencias y feriados. No se cargan sobre turnos activos.
+A-027, RF-ADM-04: jornadas (consulta), licencias y feriados. No se cargan sobre turnos activos. Sección C, tramo 12: ausencias y feriados con la API. Las jornadas se consultan; editarlas queda para más adelante (decisión de Diego, 2026-12-08).
 
 **Tareas:** A-027
 
@@ -20,11 +20,9 @@ A-027, RF-ADM-04: jornadas (consulta), licencias y feriados. No se cargan sobre 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[AdministracionService]]
-- [[AgendaService]]
+- [[AdministracionApiService]]
+- [[Ausencia]]
 - [[AusenciaFormulario]]
 - [[Profesional]]
 - [[ProfesionalService]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
-- [[SesionService]]

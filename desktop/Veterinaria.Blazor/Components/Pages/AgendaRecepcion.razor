@@ -13,7 +13,9 @@
 <RequierePersonal Roles="@(new[] { PersonalService.Recepcion })">
     <h1>Agenda del día</h1>
 
-    @{ var abiertas = Consultas.Abiertas(); }
+    @* Con la API, las consultas abiertas se conectan en el tramo de la consulta; hasta entonces no se muestran
+       las de la demostración en memoria. *@
+    @{ var abiertas = Agenda.UsaApi ? new List<Consulta>() : Consultas.Abiertas(); }
     @if (abiertas.Count > 0)
     {
         @* P-RC-04: consultas que siguen abiertas; Recepción las ve sin el texto clínico. *@
@@ -26,7 +28,7 @@
         </div>
     }
 
-    <TurnoMostrador OnRegistrado="Cargar" />
+    <TurnoMostrador OnRegistrado="CargarAsync" />
 
     @* Filtros (A-017) *@
     <div class="row g-2 mb-3">
@@ -60,16 +62,22 @@
     <div class="row mb-3">
         @foreach (var profesional in profesionales.Where(p => profesionalId == 0 || p.Id == profesionalId))
         {
-            var (ocupados, disponibles) = Agenda.Ocupacion(profesional.Id, fecha);
             <div class="col-md-6 col-lg-4 mb-2">
                 <div class="border rounded p-2 small">
                     <strong>@profesional.Nombre</strong><br />
-                    @if (disponibles == 0)
+                    @if (Agenda.UsaApi)
+                    {
+                        @* Con la API se muestra lo reservado del día; la capacidad la calcula la API al reservar. *@
+                        var delProfesional = turnos.Where(t => t.ProfesionalId == profesional.Id && t.Estado != "Cancelado" && t.Estado != "Ausente").ToList();
+                        <span>@delProfesional.Count turnos · @((int)delProfesional.Sum(t => (t.Fin - t.Inicio).TotalMinutes)) min reservados</span>
+                    }
+                    else if (Agenda.Ocupacion(profesional.Id, fecha).Disponibles == 0)
                     {
                         <span class="text-muted">No atiende este día.</span>
                     }
                     else
                     {
+                        var (ocupados, disponibles) = Agenda.Ocupacion(profesional.Id, fecha);
                         <span>@ocupados de @disponibles min ocupados (@(ocupados * 100 / disponibles) %)</span>
                         <div class="progress mt-1" style="height: 6px;" role="progressbar" aria-label="Ocupación de @profesional.Nombre" aria-valuenow="@(ocupados * 100 / disponibles)" aria-valuemin="0" aria-valuemax="100">
                             <div class="progress-bar" style="width: @(ocupados * 100 / disponibles)%"></div>
@@ -85,7 +93,15 @@
         <div class="alert @(exito ? "alert-success" : "alert-warning")" role="status">@mensaje</div>
     }
 
-    @if (turnos.Count == 0)
+    @if (cargando)
+    {
+        <p role="status">Cargando la agenda…</p>
+    }
+    else if (Agenda.UltimoError != "")
+    {
+        <div class="alert alert-warning" role="alert">@Agenda.UltimoError</div>
+    }
+    else if (turnos.Count == 0)
     {
         <p>No hay turnos con esos filtros.</p>
     }
@@ -107,19 +123,21 @@
                 <tbody>
                     @foreach (var turno in turnos)
                     {
-                        var animal = AnimalService.ObtenerParaPersonal(turno.AnimalId);
-                        var cliente = CuentaService.ObtenerPorId(turno.ClienteId);
+                        // Con la API el turno trae los nombres; en memoria se buscan en los servicios.
+                        var animal = turno.NombreAnimal != "" ? null : AnimalService.ObtenerParaPersonal(turno.AnimalId);
+                        var cliente = turno.NombreCliente != "" ? null : CuentaService.ObtenerPorId(turno.ClienteId);
                         <tr>
                             <td>@turno.Inicio.ToString("HH:mm")–@turno.Fin.ToString("HH:mm")</td>
                             <td>
-                                <strong>@animal?.Nombre</strong> <span class="text-muted">(@animal?.Especie)</span><br />
-                                <span class="small">@cliente?.Nombre @cliente?.Apellido · @cliente?.Telefono</span>
+                                <strong>@(turno.NombreAnimal != "" ? turno.NombreAnimal : animal?.Nombre)</strong>
+                                <span class="text-muted">(@(turno.Especie != "" ? turno.Especie : animal?.Especie))</span><br />
+                                <span class="small">@(turno.NombreCliente != "" ? turno.NombreCliente : $"{cliente?.Nombre} {cliente?.Apellido} · {cliente?.Telefono}")</span>
                             </td>
                             <td>
-                                @(PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre)
+                                @(turno.NombrePrestacion != "" ? turno.NombrePrestacion : PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre)
                                 <ServiciosAnteriores AnimalId="turno.AnimalId" PrestacionId="turno.PrestacionId" TurnoId="turno.Id" Compacto="true" />
                             </td>
-                            <td>@(ProfesionalService.ObtenerPorId(turno.ProfesionalId)?.Nombre)</td>
+                            <td>@(turno.NombreProfesional != "" ? turno.NombreProfesional : ProfesionalService.ObtenerPorId(turno.ProfesionalId)?.Nombre)</td>
                             <td>
                                 <EstadoTurno Estado="@turno.Estado" />
                                 @if (turno.EsSobreturno)
@@ -182,41 +200,45 @@
     private string mensaje = "";
     private bool exito;
 
-    protected override void OnInitialized()
+    private bool cargando = true;
+
+    protected override async Task OnInitializedAsync()
     {
-        profesionales = ProfesionalService.ObtenerPublicos();
-        Cargar();
+        profesionales = await ProfesionalService.ObtenerPublicosAsync();
+        await CargarAsync();
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        turnos = Agenda.TurnosDelDia(fecha, profesionalId == 0 ? null : profesionalId, estado);
+        cargando = true;
+        turnos = await Agenda.TurnosDelDiaAsync(fecha, profesionalId == 0 ? null : profesionalId, estado);
+        cargando = false;
     }
 
-    private void CambiarFecha(ChangeEventArgs e)
+    private async Task CambiarFecha(ChangeEventArgs e)
     {
         if (DateOnly.TryParse(e.Value?.ToString(), out var nueva))
         {
             fecha = nueva;
-            Cargar();
+            await CargarAsync();
         }
     }
 
-    private void CambiarProfesional(ChangeEventArgs e)
+    private async Task CambiarProfesional(ChangeEventArgs e)
     {
         profesionalId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
-        Cargar();
+        await CargarAsync();
     }
 
-    private void CambiarEstado(ChangeEventArgs e)
+    private async Task CambiarEstado(ChangeEventArgs e)
     {
         estado = e.Value?.ToString() ?? "";
-        Cargar();
+        await CargarAsync();
     }
 
-    private void Llegada(int turnoId) => Mostrar(Agenda.RegistrarLlegada(turnoId));
+    private async Task Llegada(int turnoId) => await MostrarAsync(await Agenda.RegistrarLlegadaAsync(turnoId));
 
-    private void Ausencia(int turnoId) => Mostrar(Agenda.RegistrarAusencia(turnoId));
+    private async Task Ausencia(int turnoId) => await MostrarAsync(await Agenda.RegistrarAusenciaAsync(turnoId));
 
     private void EmpezarCancelacion(int turnoId)
     {
@@ -225,21 +247,21 @@
         mensaje = "";
     }
 
-    private void Cancelar(int turnoId)
+    private async Task Cancelar(int turnoId)
     {
-        var resultado = Agenda.CancelarPorRecepcion(turnoId, cancelacion.Motivo);
+        var resultado = await Agenda.CancelarPorRecepcionAsync(turnoId, cancelacion.Motivo);
         if (resultado.Exito)
         {
             cancelandoId = 0;
         }
 
-        Mostrar(resultado);
+        await MostrarAsync(resultado);
     }
 
-    private void Mostrar(ResultadoOperacion resultado)
+    private async Task MostrarAsync(ResultadoOperacion resultado)
     {
         exito = resultado.Exito;
         mensaje = resultado.Mensaje;
-        Cargar();
+        await CargarAsync();
     }
 }

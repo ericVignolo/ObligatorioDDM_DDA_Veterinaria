@@ -13,6 +13,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Boton (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[Fila (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[Pantalla (Móvil)]]
@@ -23,3 +24,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[clinicaService (Móvil)]]
 - [[prestacionService (Móvil)]]
 - [[profesionalService (Móvil)]]
+- [[useCatalogo (Móvil)]]

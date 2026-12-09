@@ -9,7 +9,7 @@ import { Tarjeta } from '../components/Tarjeta';
 import { Nota, Parrafo, Titulo } from '../components/Textos';
 import { useAviso } from '../context/AvisoContext';
 import { useSesion } from '../context/SesionContext';
-import { codigoRecuperacionDemo, obtenerCorreoRecuperacion, obtenerPorId, restablecer, solicitarRecuperacion } from '../services/cuentaService';
+import { obtenerCodigoDesarrollo, obtenerCorreoRecuperacion, restablecer, solicitarRecuperacion } from '../services/api/cuentaApi';
 import { correoValido } from '../utils/validacion';
 
 // Recuperar la contraseña con un código por correo (A-007, D-REG-03). La respuesta es siempre la misma,
@@ -21,7 +21,7 @@ export default function Recuperar() {
   // Desde «Mi cuenta» (sesión abierta) el correo es el de la cuenta y no se cambia acá.
   // Se pasa solo el origen, nunca el correo, para no dejar datos personales en la dirección.
   const { desde } = useLocalSearchParams<{ desde?: string }>();
-  const correoCuenta = desde === 'cuenta' && usuario?.rol === 'Cliente' ? (obtenerPorId(usuario.id)?.correo ?? '') : '';
+  const correoCuenta = desde === 'cuenta' && usuario?.rol === 'Cliente' ? usuario.correo : '';
   const [paso, setPaso] = useState<'pedir' | 'restablecer'>('pedir');
   const [correo, setCorreo] = useState(correoCuenta);
   const [codigo, setCodigo] = useState('');
@@ -30,18 +30,23 @@ export default function Recuperar() {
   const [errores, setErrores] = useState<{ correo?: string; codigo?: string; nueva?: string; repetir?: string }>({});
   const [mensaje, setMensaje] = useState('');
   const [exito, setExito] = useState(true);
+  const [enviando, setEnviando] = useState(false);
 
-  const pedir = () => {
+  const pedir = async () => {
+    if (enviando) return;
     if (!correo.trim()) return setErrores({ correo: 'Ingresá tu correo electrónico.' });
     if (!correoValido(correo)) return setErrores({ correo: 'El correo no tiene un formato válido.' });
     setErrores({});
-    const r = solicitarRecuperacion(correo);
+    setEnviando(true);
+    const r = await solicitarRecuperacion(correo);
+    setEnviando(false);
     setExito(r.exito);
     setMensaje(r.mensaje);
-    setPaso('restablecer');
+    if (r.exito) setPaso('restablecer');
   };
 
-  const cambiar = () => {
+  const cambiar = async () => {
+    if (enviando) return;
     const e: typeof errores = {};
     if (!/^\d{6}$/.test(codigo.trim())) e.codigo = 'El código tiene 6 números.';
     if (!nueva) e.nueva = 'Ingresá una contraseña.';
@@ -51,7 +56,9 @@ export default function Recuperar() {
     setErrores(e);
     if (Object.keys(e).length > 0) return;
 
-    const r = restablecer(obtenerCorreoRecuperacion(), codigo, nueva);
+    setEnviando(true);
+    const r = await restablecer(obtenerCorreoRecuperacion(), codigo, nueva);
+    setEnviando(false);
     if (!r.exito) {
       setExito(false);
       setMensaje(r.mensaje);
@@ -85,14 +92,19 @@ export default function Recuperar() {
           autoCorrect={false}
           onSubmitEditing={pedir}
         />
-        <Boton texto="Enviarme un código" icono="mail-outline" onPress={pedir} />
+        {!exito && mensaje ? (
+          <View accessibilityLiveRegion="polite" className="rounded-boton bg-peligro-suave p-3 dark:bg-peligro-suave-oscuro">
+            <Text className="font-nunito-semi text-base text-peligro dark:text-peligro-oscuro">{mensaje}</Text>
+          </View>
+        ) : null}
+        <Boton texto={enviando ? 'Enviando…' : 'Enviarme un código'} icono="mail-outline" onPress={pedir} />
         <Boton texto={correoCuenta ? 'Volver a Mi cuenta' : 'Volver a ingresar'} variante="terciario" onPress={() => router.back()} />
       </Pantalla>
     );
   }
 
-  // SOLO DEMOSTRACIÓN: el código se muestra porque todavía no se envían correos.
-  const demo = codigoRecuperacionDemo(obtenerCorreoRecuperacion());
+  // SOLO DESARROLLO: la API devuelve el código mientras no se envían correos reales.
+  const demo = obtenerCodigoDesarrollo();
 
   return (
     <Pantalla>
@@ -103,7 +115,7 @@ export default function Recuperar() {
 
       {demo ? (
         <Tarjeta>
-          <Insignia texto="Demostración" tipo="aviso" />
+          <Insignia texto="Desarrollo" tipo="aviso" />
           <Parrafo>
             Como todavía no se envían correos, el código es <Text className="font-nunito-negrita">{demo}</Text>.
           </Parrafo>

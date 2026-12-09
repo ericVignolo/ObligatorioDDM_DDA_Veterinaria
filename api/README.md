@@ -281,6 +281,48 @@ Decisiones del esquema:
   - para probar en tu computadora sin teléfono, poné en `appsettings.Development.json`: `"Seguridad": { "ExigirSegundoFactorAdministrador": false }`.
 - **Base:** la migración `SegundoFactor` agrega `SegundoFactorActivo`, `SecretoSegundoFactor` y `UltimoPasoSegundoFactor` a `Cuentas`. Hay que correr `Update-Database`.
 
+## Foto del animal y adjuntos de consulta
+
+- **Dónde se guardan:** en la base, en las tablas `FotosAnimal` (una por animal) y `AdjuntosConsulta`, como `LONGBLOB` (migración `Archivos`, Diego 2026-12-07). Una sola copia de seguridad de MySQL cubre todo.
+- **Tipo real:** se reconoce por los primeros bytes del archivo, no por la extensión.
+- **Foto (cliente):**
+  - `PUT`, `GET` y `DELETE animales/{id}/foto`, en multipart con el campo `archivo`;
+  - JPG, PNG o WebP de hasta 5 MB;
+  - el listado y el detalle del animal traen `tieneFoto`.
+- **Adjuntos (veterinario):**
+  - `POST`, `GET` y `DELETE veterinario/consultas/{id}/adjuntos`, y `GET veterinario/adjuntos/{id}`;
+  - JPG, PNG, WebP o PDF de hasta 10 MB;
+  - después de firmar se puede agregar (queda en `Auditorias`), pero no quitar (RN-14);
+  - otro veterinario ve los adjuntos de consultas firmadas solo si ese día abrió la historia del animal, que ya exige caso activo o motivo auditado (P-RC-05).
+- **Adjuntos (cliente):**
+  - `GET animales/{id}/adjuntos` devuelve solo los de consultas firmadas;
+  - para abrir uno, `POST animales/{id}/adjuntos/{adjuntoId}/enlace` devuelve un enlace firmado de **5 minutos**;
+  - ese enlace se abre con `GET archivos/descarga?t=…` **sin token** (RNF-SEG-07);
+  - al descargar se vuelve a comprobar que la cuenta siga siendo responsable del animal.
+- **Pruebas:** sección 20 del `.http`, con archivos de ejemplo en `pruebas-http/`.
+
+## Perfil «movil» para probar desde el celular (Diego, 2026-12-08)
+
+`Properties/launchSettings.json` tiene un tercer perfil, **`movil`**. Escucha en `https://localhost:7191` (Blazor, igual que siempre) y además en `http://0.0.0.0:5191`, en toda la red local, para que la app de Expo llegue a la API desde el celular. Con la variable `Movil__SinRedireccionHttps=true`, que solo vale en Development, `UseHttpsRedirection` no manda el celular a https (el certificado de desarrollo es de la PC). Los perfiles `http` y `https` no cambian. Así Blazor y el celular se prueban a la vez. Los pasos para el móvil están en `mobile/README.md`.
+
+## Usuario de MySQL para la API (Diego, 2026-12-07)
+
+La API no usa `root`: se conecta con `vitalia_api`, que solo lee y escribe datos.
+
+```sql
+CREATE USER 'vitalia_api'@'localhost' IDENTIFIED BY 'tu_clave';
+GRANT SELECT, INSERT, UPDATE, DELETE ON vitalia.* TO 'vitalia_api'@'localhost';
+FLUSH PRIVILEGES;
+```
+
+En `appsettings.Development.json`: `"Vitalia": "server=localhost;port=3306;database=vitalia;user=vitalia_api;password=tu_clave"`.
+
+Ese usuario no puede crear tablas. Las migraciones se corren con root, pasando la conexión:
+
+```
+Update-Database -Connection "server=localhost;port=3306;database=vitalia;user=root;password=TU_CLAVE_DE_ROOT"
+```
+
 ## Crear la base en tu computadora
 
 1. Tener MySQL 8.4 corriendo (MySQL Workbench o el servicio de Windows).

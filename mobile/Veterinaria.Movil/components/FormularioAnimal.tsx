@@ -15,7 +15,7 @@ type Props = {
   inicial: DatosAnimal;
   textoBoton: string;
   // Guarda y devuelve el resultado; si falla, el mensaje se muestra arriba del botón (por ejemplo, microchip repetido).
-  onGuardar: (datos: DatosAnimal) => Resultado;
+  onGuardar: (datos: DatosAnimal) => Promise<Resultado>;
 };
 
 // Formulario de alta y edición de un animal o grupo (B-007, CU-CLI-01). Mismas reglas que AnimalFormulario de Blazor.
@@ -23,6 +23,7 @@ export function FormularioAnimal({ inicial, textoBoton, onGuardar }: Props) {
   const [datos, setDatos] = useState<DatosAnimal>(inicial);
   const [errores, setErrores] = useState<Errores<DatosAnimal>>({});
   const [mensaje, setMensaje] = useState('');
+  const [guardando, setGuardando] = useState(false);
 
   const cambiar = <K extends keyof DatosAnimal>(campo: K, valor: DatosAnimal[K]) => {
     setDatos((d) => ({ ...d, [campo]: valor }));
@@ -30,7 +31,8 @@ export function FormularioAnimal({ inicial, textoBoton, onGuardar }: Props) {
     setMensaje('');
   };
 
-  const guardar = () => {
+  const guardar = async () => {
+    if (guardando) return;
     const e = validar(datos);
     setErrores(e);
     setMensaje('');
@@ -38,7 +40,9 @@ export function FormularioAnimal({ inicial, textoBoton, onGuardar }: Props) {
       setMensaje('Revisá los campos marcados.');
       return;
     }
-    const r = onGuardar(datos);
+    setGuardando(true);
+    const r = await onGuardar(datos);
+    setGuardando(false);
     if (!r.exito) setMensaje(r.mensaje);
   };
 
@@ -143,7 +147,7 @@ export function FormularioAnimal({ inicial, textoBoton, onGuardar }: Props) {
           <Text className="font-nunito-semi text-base text-peligro dark:text-peligro-oscuro">{mensaje}</Text>
         </View>
       ) : null}
-      <Boton texto={textoBoton} icono="save-outline" onPress={guardar} />
+      <Boton texto={guardando ? 'Guardando…' : textoBoton} icono="save-outline" onPress={guardar} />
     </>
   );
 }

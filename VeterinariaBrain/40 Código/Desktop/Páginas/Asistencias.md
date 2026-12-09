@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/asistencia`
 
-A-026: cola por prioridad para Recepción (RF-REC-08, RF-REC-09) y solicitudes ofrecidas o aceptadas para el Veterinario (RF-VET-16, RF-VET-17).
+A-026: cola por prioridad para Recepción (RF-REC-08, RF-REC-09) y solicitudes ofrecidas o aceptadas para el Veterinario (RF-VET-16, RF-VET-17). Sección C, tramo 9: la cola, los plazos y el costo los decide la API.
 
 **Tareas:** A-026
 
@@ -20,10 +20,12 @@ A-026: cola por prioridad para Recepción (RF-REC-08, RF-REC-09) y solicitudes o
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
+- [[AgendaService]]
 - [[Animal]]
 - [[AnimalService]]
+- [[AsistenciaApi]]
+- [[AsistenciaApiService]]
 - [[AsistenciaService]]
-- [[Cuenta]]
 - [[CuentaService]]
 - [[NivelAsistencia]]
 - [[RequierePersonal]]

@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/internacion`
 
-A-024: Recepción admite; el Veterinario hace el ingreso clínico, publica novedades y da el alta. El Administrador mira el estado de los boxes.
+A-024: Recepción admite; el Veterinario hace el ingreso clínico, publica novedades y da el alta. El Administrador mira el estado de los boxes. Sección C, tramo 8: todo viene de la API.
 
 **Tareas:** A-024
 
@@ -21,11 +21,11 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[AdmisionFormulario]]
+- [[AgendaService]]
 - [[Animal]]
-- [[AnimalService]]
 - [[Box]]
 - [[CuentaService]]
-- [[Internacion]]
-- [[InternacionService]]
+- [[InternacionApi]]
+- [[InternacionApiService]]
 - [[RequierePersonal]]
 - [[SesionService]]

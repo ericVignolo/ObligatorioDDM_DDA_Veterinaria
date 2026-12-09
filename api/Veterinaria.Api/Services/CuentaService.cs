@@ -65,8 +65,7 @@ public class CuentaService : ICuentaService
         var numeroDocumento = ValidacionDatos.NormalizarDocumento(tipoDocumento, datos.NumeroDocumento);
         if (await _repository.ExisteDocumentoAsync(tipoDocumento, numeroDocumento))
         {
-            return Resultado<RespuestaCodigoDto>.Error(409, "CUENTA_NO_DISPONIBLE", "No se pudo crear la cuenta",
-                "No pudimos crear la cuenta con ese documento. Si ya tenés una, consultá en Recepción.");
+            return DocumentoNoDisponible();
         }
 
         // Términos y Privacidad vigentes (D-REG-04, RN-43).
@@ -85,8 +84,9 @@ public class CuentaService : ICuentaService
             Apellido = datos.Apellido.Trim(),
             Correo = correo,
             Telefono = ValidacionDatos.NormalizarTelefono(datos.Telefono) ?? "",
-            TipoDocumento = tipoDocumento,
-            NumeroDocumento = numeroDocumento,
+            // Vacío pasa a NULL: el índice único admite varios NULL (A-04).
+            TipoDocumento = tipoDocumento == "" ? null : tipoDocumento,
+            NumeroDocumento = string.IsNullOrEmpty(numeroDocumento) ? null : numeroDocumento,
             Calle = datos.Calle.Trim(),
             NumeroPuerta = datos.NumeroPuerta.Trim(),
             Apartamento = (datos.Apartamento ?? "").Trim(),
@@ -110,10 +110,10 @@ public class CuentaService : ICuentaService
         {
             await _repository.GuardarAsync();
         }
-        catch (CuentaDuplicadaException)
+        catch (CuentaDuplicadaException ex)
         {
-            // Otro registro con el mismo correo ganó la carrera: lo frena el índice único.
-            return CorreoNoDisponible<RespuestaCodigoDto>();
+            // Otro registro con el mismo correo o documento ganó la carrera: lo frena el índice único (A-04).
+            return ex.PorDocumento ? DocumentoNoDisponible() : CorreoNoDisponible<RespuestaCodigoDto>();
         }
 
         // El correo sale después de guardar, fuera de la transacción.
@@ -243,8 +243,8 @@ public class CuentaService : ICuentaService
             Apellido = c.Apellido,
             Correo = c.Correo,
             Telefono = c.Telefono,
-            TipoDocumento = c.TipoDocumento,
-            NumeroDocumento = c.NumeroDocumento,
+            TipoDocumento = c.TipoDocumento ?? "",
+            NumeroDocumento = c.NumeroDocumento ?? "",
             Calle = c.Calle,
             NumeroPuerta = c.NumeroPuerta,
             Apartamento = c.Apartamento,
@@ -254,6 +254,64 @@ public class CuentaService : ICuentaService
             Verificada = c.Verificada,
             Roles = NombresRoles(c)
         });
+    }
+
+    // «Mi cuenta» (A-009): el cliente cambia sus datos; el correo y el documento, no (RN-42).
+    public async Task<Resultado<CuentaReadDto>> ActualizarPerfilAsync(int cuentaId, PerfilUpdateDto datos)
+    {
+        var c = await _repository.ObtenerPorIdAsync(cuentaId);
+        if (c == null || c.Eliminada || !c.Activa)
+        {
+            return Resultado<CuentaReadDto>.Error(404, "CUENTA_NO_ENCONTRADA", "Cuenta no encontrada", "No encontramos tu cuenta. Volvé a ingresar.");
+        }
+
+        var telefono = ValidacionDatos.NormalizarTelefono(datos.Telefono);
+        if (telefono == null)
+        {
+            return Resultado<CuentaReadDto>.Error(400, "TELEFONO_INVALIDO", "Teléfono no válido", "El teléfono no es válido. Ejemplo: 099 123 456 o +598 99 123 456.");
+        }
+
+        c.Nombre = datos.Nombre.Trim();
+        c.Apellido = datos.Apellido.Trim();
+        c.Telefono = telefono;
+        c.Calle = datos.Calle.Trim();
+        c.NumeroPuerta = datos.NumeroPuerta.Trim();
+        c.Apartamento = (datos.Apartamento ?? "").Trim();
+        c.Localidad = datos.Localidad.Trim();
+        c.Departamento = datos.Departamento.Trim();
+        c.Referencias = (datos.Referencias ?? "").Trim();
+        await _repository.GuardarAsync();
+        return await ObtenerPerfilAsync(cuentaId);
+    }
+
+    // D-PER-05: exige la contraseña actual; la nueva tiene que ser distinta y se cierran todas las sesiones.
+    public async Task<Resultado<MensajeDto>> CambiarContrasenaAsync(int cuentaId, CambioContrasenaDto datos)
+    {
+        var c = await _repository.ObtenerPorIdAsync(cuentaId);
+        if (c == null || c.Eliminada || !c.Activa)
+        {
+            return Resultado<MensajeDto>.Error(404, "CUENTA_NO_ENCONTRADA", "Cuenta no encontrada", "No encontramos tu cuenta. Volvé a ingresar.");
+        }
+
+        if (!Seguridad.ContrasenaCoincide(datos.ContrasenaActual ?? "", c.HashContrasena))
+        {
+            return Resultado<MensajeDto>.Error(400, "CONTRASENA_ACTUAL_INCORRECTA", "Contraseña incorrecta", "La contraseña actual no es correcta.");
+        }
+
+        if (datos.Contrasena == datos.ContrasenaActual)
+        {
+            return Resultado<MensajeDto>.Error(400, "CONTRASENA_REPETIDA", "Contraseña repetida", "La contraseña nueva tiene que ser distinta de la actual.");
+        }
+
+        var ahora = Ahora;
+        c.HashContrasena = Seguridad.DerivarContrasena(datos.Contrasena);
+        foreach (var sesion in await _repository.ObtenerSesionesActivasAsync(c.Id, ahora))
+        {
+            sesion.RevocadaEn = ahora;
+        }
+
+        await _repository.GuardarAsync();
+        return Resultado<MensajeDto>.Ok(new MensajeDto { Mensaje = "Tu contraseña cambió. Por seguridad cerramos la sesión: ingresá con la contraseña nueva." });
     }
 
     public static List<string> NombresRoles(Cuenta cuenta)
@@ -333,6 +391,12 @@ public class CuentaService : ICuentaService
     {
         return Resultado<T>.Error(409, "CUENTA_NO_DISPONIBLE", "No se pudo crear la cuenta",
             "No pudimos crear la cuenta con ese correo. Si ya tenés una, ingresá o recuperá tu contraseña.");
+    }
+
+    private static Resultado<RespuestaCodigoDto> DocumentoNoDisponible()
+    {
+        return Resultado<RespuestaCodigoDto>.Error(409, "CUENTA_NO_DISPONIBLE", "No se pudo crear la cuenta",
+            "No pudimos crear la cuenta con ese documento. Si ya tenés una, consultá en Recepción.");
     }
 
     private static Resultado<MensajeDto> CodigoNoValido()

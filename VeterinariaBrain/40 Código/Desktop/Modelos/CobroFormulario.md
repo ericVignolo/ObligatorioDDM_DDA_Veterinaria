@@ -16,5 +16,6 @@ Cobro que registra Recepción (A-023). El monto es en pesos enteros.
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[CobroApiService]]
 - [[CobroService]]
 - [[Cobros]]

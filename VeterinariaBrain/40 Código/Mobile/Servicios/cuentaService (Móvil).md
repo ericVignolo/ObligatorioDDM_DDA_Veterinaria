@@ -26,13 +26,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[asistenciaService (Móvil)]]
-- [[comunicacionesService (Móvil)]]
-- [[consentimientoService (Móvil)]]
 - [[consultaService (Móvil)]]
-- [[ingresar (Móvil)]]
-- [[mi-cuenta (Móvil)]]
 - [[nueva (Móvil)]]
-- [[preferencias (Móvil)]]
-- [[recuperar (Móvil)]]
 - [[registro (Móvil)]]
-- [[verificar (Móvil)]]

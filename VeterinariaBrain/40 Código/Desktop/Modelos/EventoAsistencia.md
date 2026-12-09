@@ -16,4 +16,6 @@ Historial inmutable de una solicitud: estados, ofertas, cambios de nivel y empeo
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AsistenciaApiService]]
 - [[AsistenciaService]]
+- [[SolicitudAsistencia]]

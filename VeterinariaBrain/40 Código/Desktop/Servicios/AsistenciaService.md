@@ -35,9 +35,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[SolicitudTelefonicaFormulario]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminParametros]]
 - [[AdministracionService]]
-- [[AsistenciaDetalle]]
 - [[Asistencias]]
 - [[BitacoraService]]
 

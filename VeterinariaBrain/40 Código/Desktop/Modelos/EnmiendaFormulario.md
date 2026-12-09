@@ -18,5 +18,6 @@ Datos de una enmienda (A-020, HU-VET-06). Se firma con la contraseña, igual que
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AtencionApiService]]
 - [[ConsultaService]]
 - [[HistoriaClinica]]

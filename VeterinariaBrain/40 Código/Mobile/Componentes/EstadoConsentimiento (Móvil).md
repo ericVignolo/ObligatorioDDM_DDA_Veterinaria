@@ -22,7 +22,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Insignia (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
-- [[agenda (Móvil)]]
 - [[avisos (Móvil)]]
 - [[turnos (Móvil)]]
 

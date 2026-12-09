@@ -16,5 +16,6 @@ Cambio de nivel de una solicitud: empeoramiento informado o revisión del veteri
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AsistenciaApiService]]
 - [[AsistenciaDetalle]]
 - [[AsistenciaService]]

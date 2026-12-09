@@ -18,6 +18,9 @@ public interface IAnimalRepository
     // Turnos que todavía no pasaron y no están cancelados ni finalizados.
     Task<bool> TieneTurnosPendientesAsync(int animalId, DateTime ahora);
 
+    // De esos animales, los que tienen foto (sin traer las imágenes).
+    Task<List<int>> ConFotoAsync(List<int> animalIds);
+
     void Agregar(Animal animal);
 
     // Lanza MicrochipDuplicadoException si choca con el índice único del microchip.

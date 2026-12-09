@@ -1,9 +1,19 @@
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
 @inject ConsentimientoService Consentimientos
+@inject AgendaService Agenda
 
-@* Estado del consentimiento informado de un turno (A-025, RN-10). No muestra nada si el servicio no lo pide. *@
-@if (Turno is not null && Consentimientos.Requiere(Turno))
+@* Estado del consentimiento informado de un turno (A-025, RN-10). No muestra nada si el servicio no lo pide.
+   Con la API la página pasa el estado que leyó (EstadoApi); sin ese dato no se muestra nada, para no
+   confundir con el estado en memoria. *@
+@if (Agenda.UsaApi)
+{
+    if (!string.IsNullOrEmpty(EstadoApi) && EstadoApi != "No requiere")
+    {
+        <span class="badge @Clase(EstadoApi) ms-1">Consentimiento: @EstadoApi.ToLower()</span>
+    }
+}
+else if (Turno is not null && Consentimientos.Requiere(Turno))
 {
     var estado = Consentimientos.Estado(Turno);
     var ultima = Consentimientos.UltimaRespuesta(Turno.Id);
@@ -16,12 +26,16 @@
     [Parameter]
     public Turno? Turno { get; set; }
 
+    // Con la API: "Pendiente", "Firmado", "Rechazado" o "Versión nueva".
+    [Parameter]
+    public string? EstadoApi { get; set; }
+
     private static string Clase(string estado)
     {
         return estado switch
         {
-            ConsentimientoService.Firmado => "bg-success",
-            ConsentimientoService.Rechazado => "bg-danger",
+            ConsentimientoService.Firmado or "Firmado" => "bg-success",
+            ConsentimientoService.Rechazado or "Rechazado" => "bg-danger",
             _ => "bg-warning text-dark"
         };
     }
