@@ -14,8 +14,3 @@ public class ConfiguracionSegundoFactorApi
     public string Enlace { get; set; } = "";
     public string Mensaje { get; set; } = "";
 }
-
-public class MensajeApi
-{
-    public string Mensaje { get; set; } = "";
-}
