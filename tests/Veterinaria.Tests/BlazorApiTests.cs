@@ -1192,4 +1192,36 @@ public class BlazorApiTests
         Assert.Equal((45, 12), (memoria.Cobertura, memoria.MinutosEscalarRojo));
         Assert.Equal(2000m + 50m * 10 + 400m, memoria.Costo(AsistenciaService.Visita, 10, 2));
     }
+
+    // ---------- Sesión 2026-12-11: horario semanal ----------
+
+    [Fact]
+    public async Task Guardar_el_horario_manda_las_franjas_con_dia_y_horas_HH_mm()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { profesionalId = 1, profesional = "Dra. Lucía Ferreira", franjas = Array.Empty<object>() });
+        var franjas = new[]
+        {
+            new FranjaEdicion { Tipo = "Jornada", Dia = 1, Inicio = new TimeOnly(8, 0), Fin = new TimeOnly(13, 30) },
+            new FranjaEdicion { Tipo = "Descanso", Dia = 1, Inicio = new TimeOnly(10, 30), Fin = new TimeOnly(11, 0) }
+        };
+
+        var r = await new AdministracionApiService(api).GuardarJornadaAsync(1, franjas);
+
+        Assert.True(r.Exito);
+        Assert.Equal((HttpMethod.Put, "/api/v1/admin/profesionales/1/jornada"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Contains("{\"tipo\":\"Jornada\",\"dia\":1,\"inicio\":\"08:00\",\"fin\":\"13:30\"}", falsa.Pedidos[0].Cuerpo);
+        Assert.Contains("\"tipo\":\"Descanso\"", falsa.Pedidos[0].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Un_horario_que_deja_turnos_afuera_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "TURNOS_FUERA_DE_JORNADA", "Hay 1 turno(s) activo(s) que quedarían fuera del horario nuevo.");
+
+        var r = await new AdministracionApiService(api).GuardarJornadaAsync(1, new[] { new FranjaEdicion() });
+
+        Assert.Equal("TURNOS_FUERA_DE_JORNADA", r.Codigo);
+    }
 }

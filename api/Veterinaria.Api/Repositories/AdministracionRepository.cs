@@ -69,6 +69,19 @@ public class AdministracionRepository : IAdministracionRepository
         return await _context.Profesionales.FirstOrDefaultAsync(p => p.Id == profesionalId);
     }
 
+    public async Task<Profesional?> ObtenerProfesionalConFranjasAsync(int profesionalId)
+    {
+        return await _context.Profesionales.Include(p => p.Franjas).FirstOrDefaultAsync(p => p.Id == profesionalId);
+    }
+
+    public async Task<List<Turno>> ObtenerTurnosActivosDesdeAsync(int profesionalId, DateTime desde)
+    {
+        return await _context.Turnos
+            .Where(t => t.ProfesionalId == profesionalId && t.Inicio >= desde && CalculoAgenda.EstadosQueOcupan.Contains(t.Estado))
+            .OrderBy(t => t.Inicio)
+            .ToListAsync();
+    }
+
     public async Task<Profesional?> ObtenerProfesionalDeCuentaAsync(int cuentaId)
     {
         return await _context.Profesionales.FirstOrDefaultAsync(p => p.CuentaId == cuentaId);

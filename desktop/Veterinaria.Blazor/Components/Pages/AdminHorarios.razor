@@ -6,9 +6,8 @@
 
 <PageTitle>Horarios del personal — VITALIA</PageTitle>
 
-@* A-027, RF-ADM-04: jornadas (consulta), licencias y feriados. No se cargan sobre turnos activos.
-   Sección C, tramo 12: ausencias y feriados con la API. Las jornadas se consultan; editarlas queda para más
-   adelante (decisión de Diego, 2026-12-08). *@
+@* A-027, RF-ADM-04: horario semanal, licencias y feriados. Nada se carga sobre turnos activos.
+   Sección C, tramo 12 y sesión 2026-12-11: todo con la API, también la edición del horario semanal. *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Horarios del personal</h1>
 
@@ -18,21 +17,33 @@
     }
 
     <section class="mb-4" aria-labelledby="titulo-jornadas">
-        <h2 class="h4" id="titulo-jornadas">Jornadas y ausencias</h2>
+        <h2 class="h4" id="titulo-jornadas">Horario semanal y ausencias</h2>
         <div class="row g-3">
-            @foreach (var profesional in Profesionales.ObtenerPublicos())
+            @foreach (var profesional in profesionales)
             {
                 var suyas = ausencias.Where(a => a.ProfesionalId == profesional.Id).OrderBy(a => a.Desde).ToList();
+                var jornada = jornadas.GetValueOrDefault(profesional.Id);
+                var profesionalId = profesional.Id;
                 <div class="col-md-6">
                     <div class="card h-100">
                         <div class="card-body">
-                            <h3 class="h6">@profesional.Nombre</h3>
-                            <ul class="small mb-2">
-                                @foreach (var linea in Profesionales.DescribirJornada(profesional))
-                                {
-                                    <li>@linea</li>
-                                }
-                            </ul>
+                            <div class="d-flex justify-content-between align-items-start">
+                                <h3 class="h6">@profesional.Nombre</h3>
+                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => EditarHorario(profesionalId)">Editar horario</button>
+                            </div>
+                            @if (jornada is null || jornada.Franjas.Count == 0)
+                            {
+                                <p class="small text-muted mb-2">Sin horario cargado: no recibe turnos.</p>
+                            }
+                            else
+                            {
+                                <ul class="small mb-2">
+                                    @foreach (var franja in jornada.Franjas)
+                                    {
+                                        <li>@Dias[franja.Dia]: @franja.Inicio a @franja.Fin@(franja.Tipo == "Descanso" ? " (descanso)" : "")</li>
+                                    }
+                                </ul>
+                            }
                             @if (suyas.Count == 0)
                             {
                                 <p class="small text-muted mb-0">Sin ausencias de hoy en adelante.</p>
@@ -50,8 +61,61 @@
                 </div>
             }
         </div>
-        <p class="small text-muted mt-2">Las franjas de la jornada se consultan acá; por ahora no se editan desde la pantalla.</p>
     </section>
+
+    @if (editandoId != 0)
+    {
+        <section class="mb-4 border rounded p-3" aria-labelledby="titulo-editar-horario">
+            <h2 class="h5" id="titulo-editar-horario">Horario de @profesionales.FirstOrDefault(p => p.Id == editandoId)?.Nombre</h2>
+            <p class="small text-muted">
+                Cada fila es una franja de un día. «Jornada» es cuando atiende; «Descanso» es una pausa dentro de la jornada.
+                Si un turno ya reservado queda afuera, la API no deja guardar hasta reprogramarlo.
+            </p>
+            @if (edicion.Count == 0)
+            {
+                <p class="small">Sin franjas: el profesional no va a recibir turnos.</p>
+            }
+            @for (var i = 0; i < edicion.Count; i++)
+            {
+                var fila = edicion[i];
+                var n = i;
+                <div class="row g-2 align-items-end mb-2">
+                    <div class="col-sm-3">
+                        <label class="form-label small" for="@($"dia-{n}")">Día</label>
+                        <select id="@($"dia-{n}")" class="form-select form-select-sm" @bind="fila.Dia">
+                            @foreach (var d in OrdenDias)
+                            {
+                                <option value="@d">@Dias[d]</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-sm-3">
+                        <label class="form-label small" for="@($"tipo-{n}")">Tipo</label>
+                        <select id="@($"tipo-{n}")" class="form-select form-select-sm" @bind="fila.Tipo">
+                            <option value="Jornada">Jornada</option>
+                            <option value="Descanso">Descanso</option>
+                        </select>
+                    </div>
+                    <div class="col-sm-2">
+                        <label class="form-label small" for="@($"inicio-{n}")">Desde</label>
+                        <input id="@($"inicio-{n}")" type="time" class="form-control form-control-sm" @bind="fila.Inicio" />
+                    </div>
+                    <div class="col-sm-2">
+                        <label class="form-label small" for="@($"fin-{n}")">Hasta</label>
+                        <input id="@($"fin-{n}")" type="time" class="form-control form-control-sm" @bind="fila.Fin" />
+                    </div>
+                    <div class="col-sm-2">
+                        <button type="button" class="btn btn-link btn-sm text-danger" @onclick="() => edicion.RemoveAt(n)">Quitar fila</button>
+                    </div>
+                </div>
+            }
+            <button type="button" class="btn btn-outline-secondary btn-sm" @onclick="AgregarFila">Agregar franja</button>
+            <div class="mt-3">
+                <button type="button" class="btn btn-primary" disabled="@enviando" @onclick="GuardarHorario">Guardar horario</button>
+                <button type="button" class="btn btn-outline-secondary ms-2" @onclick="() => editandoId = 0">Cancelar</button>
+            </div>
+        </section>
+    }
 
     <section class="mb-4 border rounded p-3" aria-labelledby="titulo-ausencia">
         <h2 class="h5" id="titulo-ausencia">Nueva licencia o ausencia</h2>
@@ -62,7 +126,7 @@
                     <label class="form-label" for="profAus">Profesional</label>
                     <InputSelect id="profAus" class="form-select" @bind-Value="ausencia.ProfesionalId">
                         <option value="0">Elegí…</option>
-                        @foreach (var profesional in Profesionales.ObtenerPublicos())
+                        @foreach (var profesional in profesionales)
                         {
                             <option value="@profesional.Id">@profesional.Nombre</option>
                         }
@@ -125,6 +189,13 @@
 </RequierePersonal>
 
 @code {
+    private static readonly string[] Dias = { "Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado" };
+    private static readonly int[] OrdenDias = { 1, 2, 3, 4, 5, 6, 0 };
+
+    private List<Profesional> profesionales = new();
+    private Dictionary<int, JornadaApi> jornadas = new();
+    private List<FranjaEdicion> edicion = new();
+    private int editandoId;
     private List<AusenciaApi> ausencias = new();
     private List<FeriadoApi> feriados = new();
     private AusenciaFormulario ausencia = new();
@@ -136,13 +207,60 @@
 
     protected override async Task OnInitializedAsync()
     {
+        profesionales = await Profesionales.ObtenerPublicosAsync();
         await CargarAsync();
+    }
+
+    private async Task CargarJornadasAsync()
+    {
+        var nuevas = new Dictionary<int, JornadaApi>();
+        foreach (var profesional in profesionales)
+        {
+            var r = await Admin.JornadaAsync(profesional.Id);
+            if (r.Valor is not null)
+            {
+                nuevas[profesional.Id] = r.Valor;
+            }
+        }
+
+        jornadas = nuevas;
+    }
+
+    private void EditarHorario(int profesionalId)
+    {
+        editandoId = profesionalId;
+        mensaje = "";
+        edicion = (jornadas.GetValueOrDefault(profesionalId)?.Franjas ?? new())
+            .Select(f => new FranjaEdicion { Tipo = f.Tipo, Dia = f.Dia, Inicio = TimeOnly.Parse(f.Inicio), Fin = TimeOnly.Parse(f.Fin) })
+            .ToList();
+    }
+
+    // La fila nueva copia el horario de la última (y pasa al día siguiente) para cargar la semana rápido.
+    private void AgregarFila()
+    {
+        var ultima = edicion.LastOrDefault();
+        edicion.Add(ultima is null
+            ? new FranjaEdicion()
+            : new FranjaEdicion { Tipo = "Jornada", Dia = ultima.Dia == 6 ? 0 : ultima.Dia + 1, Inicio = ultima.Inicio, Fin = ultima.Fin });
+    }
+
+    private async Task GuardarHorario()
+    {
+        enviando = true;
+        var r = await Admin.GuardarJornadaAsync(editandoId, edicion);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Horario de {r.Valor?.Profesional} guardado. La agenda ya usa el horario nuevo." : r.Mensaje);
+        if (exito)
+        {
+            editandoId = 0;
+        }
     }
 
     private async Task CargarAsync()
     {
         var r = await Admin.AusenciasAsync();
         ausencias = r.Valor ?? new();
+        await CargarJornadasAsync();
         feriados = ((await Admin.FeriadosAsync()).Valor ?? new()).OrderBy(f => f.Fecha).ToList();
         if (!r.Exito)
         {

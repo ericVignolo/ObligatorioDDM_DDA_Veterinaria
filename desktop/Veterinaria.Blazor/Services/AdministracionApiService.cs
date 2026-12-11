@@ -62,6 +62,16 @@ public class AdministracionApiService
 
     public Task<RespuestaApi<PersonalApi>> CambiarBloqueoAsync(int id, bool bloquear) => _api.PutAsync<PersonalApi>($"api/v1/admin/personal/{id}/bloqueo", new { bloquear });
 
+    // ---------- Horario semanal (RF-ADM-04) ----------
+
+    public Task<RespuestaApi<JornadaApi>> JornadaAsync(int profesionalId) => _api.GetAsync<JornadaApi>($"api/v1/admin/profesionales/{profesionalId}/jornada");
+
+    public Task<RespuestaApi<JornadaApi>> GuardarJornadaAsync(int profesionalId, IEnumerable<FranjaEdicion> franjas)
+        => _api.PutAsync<JornadaApi>($"api/v1/admin/profesionales/{profesionalId}/jornada", new
+        {
+            franjas = franjas.Select(f => new { tipo = f.Tipo, dia = f.Dia, inicio = f.Inicio.ToString("HH:mm"), fin = f.Fin.ToString("HH:mm") }).ToList()
+        });
+
     // ---------- Ausencias y feriados (RF-ADM-04) ----------
 
     public Task<RespuestaApi<List<AusenciaApi>>> AusenciasAsync() => _api.GetAsync<List<AusenciaApi>>("api/v1/admin/ausencias");

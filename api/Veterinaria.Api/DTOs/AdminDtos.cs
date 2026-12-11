@@ -125,6 +125,39 @@ public class AusenciaReadDto
     public string Motivo { get; set; } = "";
 }
 
+// Horario semanal de un profesional (RF-ADM-04): franjas de jornada y de descanso por día.
+// Dia: 0 = domingo … 6 = sábado (DayOfWeek). Inicio y Fin en formato HH:mm.
+public class FranjaDto
+{
+    [Required(ErrorMessage = "Elegí el tipo de franja.")]
+    [RegularExpression("^(Jornada|Descanso)$", ErrorMessage = "El tipo tiene que ser «Jornada» o «Descanso».")]
+    public string Tipo { get; set; } = "Jornada";
+
+    [Range(0, 6, ErrorMessage = "El día tiene que estar entre 0 (domingo) y 6 (sábado).")]
+    public int Dia { get; set; }
+
+    [Required(ErrorMessage = "Escribí la hora de inicio.")]
+    [RegularExpression("^([01][0-9]|2[0-3]):[0-5][0-9]$", ErrorMessage = "La hora tiene que tener el formato HH:mm.")]
+    public string Inicio { get; set; } = "";
+
+    [Required(ErrorMessage = "Escribí la hora de fin.")]
+    [RegularExpression("^([01][0-9]|2[0-3]):[0-5][0-9]$", ErrorMessage = "La hora tiene que tener el formato HH:mm.")]
+    public string Fin { get; set; } = "";
+}
+
+public class JornadaReadDto
+{
+    public int ProfesionalId { get; set; }
+    public string Profesional { get; set; } = "";
+    public List<FranjaDto> Franjas { get; set; } = new();
+}
+
+public class JornadaUpdateDto
+{
+    [MaxLength(40, ErrorMessage = "Se pueden cargar hasta 40 franjas por semana.")]
+    public List<FranjaDto> Franjas { get; set; } = new();
+}
+
 public class AusenciaCreateDto
 {
     [Range(1, int.MaxValue, ErrorMessage = "Elegí el profesional.")]
