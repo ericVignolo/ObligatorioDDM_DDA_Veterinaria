@@ -13,13 +13,14 @@ Administración con la API (sección C, tramo 12): /api/v1/admin, solo el Admini
 
 **Tareas:** A-028
 
-**Requisitos y decisiones:** RF-ADM-01, RF-ADM-02, RF-ADM-04, RF-ADM-08, RF-ADM-13, RF-CLI-19, RN-33
+**Requisitos y decisiones:** RF-ADM-01, RF-ADM-02, RF-ADM-04, RF-ADM-07, RF-ADM-08, RF-ADM-13, RF-CLI-19, RN-33
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[ApiCliente]]
 - [[AusenciaFormulario]]
+- [[Indicadores]]
 - [[Personal]]
 - [[PoliticaConservacion]]
 - [[TarifaFormulario]]
@@ -28,6 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[AdminAuditoria]]
 - [[AdminDerechos]]
 - [[AdminHorarios]]
+- [[AdminIndicadores]]
 - [[AdminParametros]]
 - [[AdminPersonal]]
 - [[AdminServicios]]

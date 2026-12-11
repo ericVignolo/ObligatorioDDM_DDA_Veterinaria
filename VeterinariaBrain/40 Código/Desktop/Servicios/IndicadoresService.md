@@ -26,5 +26,5 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Profesional]]
 - [[ProfesionalService]]
 
-## Usado por (si cambia, revisar estos)
-- [[AdminIndicadores]]
+## En las otras aplicaciones
+- [[IndicadoresService (API)]]
