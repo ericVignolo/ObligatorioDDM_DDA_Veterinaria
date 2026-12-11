@@ -27,6 +27,10 @@ public class SesionApiService : SesionService
 
     public IReadOnlyList<string> Roles => _roles;
 
+    // RNF-SEG-04: el Administrador ingresó sin la verificación en dos pasos activa; hasta activarla, la API solo
+    // le deja ver su cuenta y configurarla (pantalla /panel/dos-pasos).
+    public bool DebeConfigurarSegundoFactor { get; private set; }
+
     // Blazor llama «Recepción» a lo que en la API es «Recepcionista».
     public static string RolApi(string rolBlazor) => rolBlazor == PersonalService.Recepcion ? RolRecepcionApi : rolBlazor;
 
@@ -56,6 +60,7 @@ public class SesionApiService : SesionService
 
         _tokens.Guardar(sesion.TokenAcceso, sesion.TokenRefresco);
         _roles = sesion.Roles.ToList();
+        DebeConfigurarSegundoFactor = sesion.DebeConfigurarSegundoFactor;
 
         // Los datos de la cuenta (nombre, apellido, correo…) salen de GET cuentas/yo.
         var yo = (await _api.GetAsync<CuentaApi>("api/v1/cuentas/yo")).Valor;
@@ -102,6 +107,7 @@ public class SesionApiService : SesionService
     {
         _tokens.Limpiar();
         _roles = new List<string>();
+        DebeConfigurarSegundoFactor = false;
         CuentaActual = null;
         PersonalActual = null;
         AvisarCambio();

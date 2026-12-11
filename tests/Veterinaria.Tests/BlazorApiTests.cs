@@ -1244,4 +1244,31 @@ public class BlazorApiTests
         Assert.Equal(2400m, r.Valor.Ingresos[0].Total);
         Assert.Equal(1, r.Valor.Ausencias.Ausentes);
     }
+
+    // ---------- Verificación en dos pasos del Administrador (RNF-SEG-04) ----------
+
+    [Fact]
+    public async Task Activar_los_dos_pasos_configura_y_manda_el_codigo_sin_espacios()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.AbsolutePath.EndsWith("configuracion")
+            ? Json(200, new { secreto = "JBSWY3DPEHPK3PXP", enlace = "otpauth://totp/VITALIA", mensaje = "" })
+            : Json(200, new { mensaje = "Verificación en dos pasos activada." });
+        var servicio = new SegundoFactorApiService(api);
+
+        var configuracion = await servicio.ConfigurarAsync();
+        var activacion = await servicio.ActivarAsync(" 123456 ");
+
+        Assert.Equal("JBSW Y3DP EHPK 3PXP", SegundoFactorApiService.EnGrupos(configuracion.Valor!.Secreto));
+        Assert.Equal("/api/v1/cuentas/yo/segundo-factor/activacion", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"codigo\":\"123456\"", falsa.Pedidos[1].Cuerpo);
+        Assert.True(activacion.Exito);
+    }
+
+    [Fact]
+    public void La_clave_en_grupos_tolera_un_largo_que_no_es_multiplo_de_4()
+    {
+        Assert.Equal("ABCD EF", SegundoFactorApiService.EnGrupos("ABCDEF"));
+        Assert.Equal("", SegundoFactorApiService.EnGrupos(""));
+    }
 }

@@ -1,0 +1,126 @@
+@page "/panel/dos-pasos"
+@using Veterinaria.Blazor.Models
+@using Veterinaria.Blazor.Services
+@inject SegundoFactorApiService SegundoFactor
+@inject SesionService Sesion
+@inject NavigationManager Navegacion
+
+<PageTitle>Verificación en dos pasos — VITALIA</PageTitle>
+
+@* RNF-SEG-04: el Administrador no usa sus funciones sin la verificación en dos pasos. Se activa con una app
+   autenticadora del celular; la API guarda la clave y, al activarla, cierra las sesiones para volver a ingresar. *@
+@if (activada)
+{
+    @* La API ya cerró la sesión: esto se muestra fuera de RequierePersonal. *@
+    <h1>Verificación en dos pasos</h1>
+    <div class="alert alert-success" role="status">@mensaje</div>
+    <p>Volvé a ingresar con tu correo, tu contraseña y el código que muestra la app.</p>
+    <a class="btn btn-primary" href="ingresar">Ingresar</a>
+}
+else
+{
+<RequierePersonal>
+    <h1>Verificación en dos pasos</h1>
+
+    @if (!string.IsNullOrEmpty(mensaje))
+    {
+        <div class="alert @(exito ? "alert-success" : "alert-danger")" role="@(exito ? "status" : "alert")">@mensaje</div>
+    }
+
+    @if (cargando)
+    {
+        <p class="text-muted">Cargando…</p>
+    }
+    else if (activa)
+    {
+        <p>La verificación en dos pasos está <strong>activa</strong>: cada vez que ingreses te pedimos el código de la app.</p>
+        <a href="panel">← Volver al panel</a>
+    }
+    else
+    {
+        <p>
+            @(obligatoria ? "Como Administrador es obligatoria." : "Es opcional, pero protege tu cuenta.")
+            Necesitás una app autenticadora en el celular, por ejemplo <strong>Google Authenticator</strong> o <strong>Microsoft Authenticator</strong>.
+        </p>
+
+        @if (configuracion is null)
+        {
+            <button type="button" class="btn btn-primary" disabled="@enviando" @onclick="Configurar">Empezar</button>
+        }
+        else
+        {
+            <ol>
+                <li class="mb-2">En la app, tocá <strong>Agregar cuenta</strong> (o «+») y elegí <strong>Ingresar una clave de configuración</strong>.</li>
+                <li class="mb-2">
+                    Como nombre poné <strong>VITALIA</strong> y como clave escribí:
+                    <div class="fs-5 font-monospace border rounded px-3 py-2 my-2 d-inline-block user-select-all" aria-label="Clave para la app">@SegundoFactorApiService.EnGrupos(configuracion.Secreto)</div>
+                    <div class="small text-muted">Los espacios no importan. El tipo es «basada en el tiempo».</div>
+                </li>
+                <li class="mb-2">Escribí abajo el código de 6 cifras que muestra la app (cambia cada 30 segundos).</li>
+            </ol>
+            <div class="input-group" style="max-width: 22rem;">
+                <label class="input-group-text" for="codigoDosPasos">Código</label>
+                <input id="codigoDosPasos" class="form-control" inputmode="numeric" autocomplete="one-time-code" maxlength="6" @bind="codigo" @bind:event="oninput" />
+                <button type="button" class="btn btn-primary" disabled="@(enviando || codigo.Trim().Length != 6)" @onclick="Activar">Activar</button>
+            </div>
+            <p class="small text-muted mt-2">Si dice que el código no coincide, revisá que la hora del celular esté en automático y probá con el código siguiente.</p>
+        }
+    }
+</RequierePersonal>
+}
+
+@code {
+    private ConfiguracionSegundoFactorApi? configuracion;
+    private string codigo = "";
+    private string mensaje = "";
+    private bool exito;
+    private bool cargando = true;
+    private bool enviando;
+    private bool activa;
+    private bool obligatoria;
+    private bool activada;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Sesion.PersonalActual is null)
+        {
+            cargando = false;
+            return;
+        }
+
+        var r = await SegundoFactor.EstadoAsync();
+        activa = r.Valor?.Activo ?? false;
+        obligatoria = r.Valor?.Obligatorio ?? false;
+        if (!r.Exito)
+        {
+            mensaje = r.Mensaje;
+        }
+
+        cargando = false;
+    }
+
+    private async Task Configurar()
+    {
+        enviando = true;
+        var r = await SegundoFactor.ConfigurarAsync();
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? "" : r.Mensaje;
+        configuracion = r.Valor;
+    }
+
+    private async Task Activar()
+    {
+        enviando = true;
+        var r = await SegundoFactor.ActivarAsync(codigo);
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? r.Valor?.Mensaje ?? "Verificación en dos pasos activada." : r.Mensaje;
+        if (r.Exito)
+        {
+            // La API cerró las sesiones: se olvida la de esta pestaña y se vuelve a ingresar con el código.
+            activada = true;
+            Sesion.Salir();
+        }
+    }
+}

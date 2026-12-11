@@ -48,6 +48,7 @@ builder.Services.AddScoped<AsistenciaApiService>(); // tramo 9: asistencia con l
 builder.Services.AddScoped<ComunicacionesApiService>(); // tramo 10: comunicaciones con la API
 builder.Services.AddScoped<InventarioApiService>(); // tramo 11: inventario con la API
 builder.Services.AddScoped<AdministracionApiService>(); // tramo 12: administración y derechos con la API
+builder.Services.AddScoped<SegundoFactorApiService>(); // RNF-SEG-04: activar la verificación en dos pasos
 builder.Services.AddScoped<ConjuntoDemoService>();
 builder.Services.AddScoped<VacunaService>();
 builder.Services.AddScoped<AvisosRefuerzoService>();
