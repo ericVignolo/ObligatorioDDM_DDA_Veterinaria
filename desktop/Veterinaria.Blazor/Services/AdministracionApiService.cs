@@ -112,6 +112,11 @@ public class AdministracionApiService
     public Task<RespuestaApi<DocumentoConsentimientoApi>> PublicarConsentimientoAsync(int prestacionId, string version, string titulo, string texto)
         => _api.PostAsync<DocumentoConsentimientoApi>("api/v1/admin/consentimientos", new { prestacionId, version = (version ?? "").Trim(), titulo = (titulo ?? "").Trim(), texto = (texto ?? "").Trim() });
 
+    // ---------- Indicadores (RF-ADM-07) ----------
+
+    public Task<RespuestaApi<IndicadoresApi>> IndicadoresAsync(DateOnly dia, DateOnly desde, DateOnly hasta)
+        => _api.GetAsync<IndicadoresApi>($"api/v1/admin/indicadores?dia={dia:yyyy-MM-dd}&desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}");
+
     // ---------- Auditoría (RF-ADM-08) ----------
 
     public Task<RespuestaApi<PaginaApi<AuditoriaApi>>> AuditoriaAsync(string entidad, DateOnly? desde, int pagina)

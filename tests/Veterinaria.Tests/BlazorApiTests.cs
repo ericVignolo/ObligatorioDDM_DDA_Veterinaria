@@ -1224,4 +1224,24 @@ public class BlazorApiTests
 
         Assert.Equal("TURNOS_FUERA_DE_JORNADA", r.Codigo);
     }
+
+    [Fact]
+    public async Task Los_indicadores_se_piden_a_la_API_con_el_dia_y_el_periodo()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new
+        {
+            ocupacion = new[] { new { profesional = "Dra. Lucía Ferreira", minutosOcupados = 90, minutosDisponibles = 270, porcentaje = 33 } },
+            ingresos = new[] { new { servicio = "Consulta clínica general", cobros = 2, total = 2400 } },
+            ausencias = new { turnos = 5, atendidos = 2, ausentes = 1, cancelados = 1, porcentajeAusencias = 33 },
+            rotacion = Array.Empty<object>()
+        });
+
+        var r = await new AdministracionApiService(api).IndicadoresAsync(new DateOnly(2026, 12, 11), new DateOnly(2026, 11, 11), new DateOnly(2026, 12, 11));
+
+        Assert.Equal("/api/v1/admin/indicadores", falsa.Pedidos[0].Ruta);
+        Assert.Equal(33, r.Valor!.Ocupacion[0].Porcentaje);
+        Assert.Equal(2400m, r.Valor.Ingresos[0].Total);
+        Assert.Equal(1, r.Valor.Ausencias.Ausentes);
+    }
 }
