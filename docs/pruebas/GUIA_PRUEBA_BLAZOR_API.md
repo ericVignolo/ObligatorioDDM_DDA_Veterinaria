@@ -87,6 +87,7 @@ Ferreira atiende de lunes a viernes de 9 a 14. Para poder atender hoy o mañana,
 2. En **Registrar solicitud por teléfono** elegí cliente, animal, gravedad **Amarillo** y modalidad **Visita**, con 10 km y los síntomas.
    - El costo estimado tiene que decir **$ 1.900** (1.500 + 10 × 40).
    - Tocá **Registrar solicitud**.
+   - Después de las 19 h (o el sábado después de las 13), la solicitud dice que queda para el próximo día de atención. Es correcto: lo que no es rojo fuera de hora se atiende al día siguiente. Igual se puede ofrecer.
 3. Abrí la solicitud → **Ofrecer a un veterinario elegible** → Ferreira → **Ofrecer**. Ferreira tiene que estar dentro de su horario.
 4. Como `ferreira@`, en `/panel/asistencia` («Para vos»): abrila → **Aceptar** → **Pasar a «…»** (en camino, en el lugar) → **Finalizar asistencia** con el resultado.
 5. Como `recepcion@`, la solicitud cerrada aparece en **Cerradas recientes**.
