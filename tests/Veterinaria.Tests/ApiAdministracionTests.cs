@@ -52,6 +52,9 @@ public class ApiAdministracionTests
         public Task<bool> ExisteCorreoAsync(string correo) => Task.FromResult(Cuentas.Any(c => c.Correo == correo));
         public Task<List<Rol>> ObtenerRolesAsync() => Task.FromResult(Roles);
         public Task<Profesional?> ObtenerProfesionalAsync(int profesionalId) => Task.FromResult(Profesionales.FirstOrDefault(p => p.Id == profesionalId));
+        public Task<Profesional?> ObtenerProfesionalConFranjasAsync(int profesionalId) => Task.FromResult(Profesionales.FirstOrDefault(p => p.Id == profesionalId));
+        public Task<List<Turno>> ObtenerTurnosActivosDesdeAsync(int profesionalId, DateTime desde)
+            => Task.FromResult(Turnos.Where(t => t.ProfesionalId == profesionalId && t.Inicio >= desde && CalculoAgenda.Ocupa(t)).OrderBy(t => t.Inicio).ToList());
         public Task<Profesional?> ObtenerProfesionalDeCuentaAsync(int cuentaId)
             => Task.FromResult(Profesionales.FirstOrDefault(p => p.CuentaId == cuentaId || (p.Cuenta != null && p.Cuenta.Id == cuentaId && cuentaId != 0)));
         public Task<int> ContarAdministradoresActivosAsync(int exceptoCuentaId)
@@ -89,6 +92,7 @@ public class ApiAdministracionTests
                     break;
                 case CuentaRol cr: break;
                 case Ausencia a: a.Id = Ausencias.Count + 1; Ausencias.Add(a); break;
+                case FranjaHoraria f: Profesionales.First(p => p.Id == f.ProfesionalId).Franjas.Add(f); break;
                 case DiaNoLaborable d: d.Id = Feriados.Count + 1; Feriados.Add(d); break;
                 case Parametro p: Parametros.Add(p); break;
                 case Auditoria a: Auditorias.Add(a); break;
@@ -102,6 +106,7 @@ public class ApiAdministracionTests
             {
                 case CuentaRol cr: Cuentas.First(c => c.Id == cr.CuentaId).Roles.Remove(cr); break;
                 case Ausencia a: Ausencias.Remove(a); break;
+                case FranjaHoraria f: Profesionales.First(p => p.Id == f.ProfesionalId).Franjas.Remove(f); break;
                 case DiaNoLaborable d: Feriados.Remove(d); break;
                 default: throw new InvalidOperationException($"Tipo no esperado: {typeof(T).Name}");
             }
@@ -301,5 +306,70 @@ public class ApiAdministracionTests
     public void Controlador_solo_para_el_Administrador()
     {
         Assert.Equal("Administrador", typeof(AdministracionController).GetCustomAttribute<AuthorizeAttribute>()!.Roles);
+    }
+
+    // ---------- Horario semanal (RF-ADM-04) ----------
+
+    private static FranjaDto Franja(int dia, string inicio, string fin, string tipo = "Jornada") => new() { Tipo = tipo, Dia = dia, Inicio = inicio, Fin = fin };
+
+    private static List<FranjaDto> LunesAViernes(string inicio, string fin) => Enumerable.Range(1, 5).Select(d => Franja(d, inicio, fin)).ToList();
+
+    [Fact]
+    public async Task Horario_se_reemplaza_con_descanso_y_queda_auditado()
+    {
+        var d = Datos();
+        var s = Servicio(d);
+        var franjas = LunesAViernes("08:00", "13:00");
+        franjas.Add(Franja(1, "10:30", "11:00", "Descanso"));
+
+        var r = await s.GuardarJornadaAsync(Admin, 1, new JornadaUpdateDto { Franjas = franjas });
+
+        Assert.True(r.Exito);
+        Assert.Equal(6, d.Profesionales[0].Franjas.Count);
+        Assert.Equal(new TimeSpan(8, 0, 0), d.Profesionales[0].Franjas.First(f => f.Dia == DayOfWeek.Monday && f.Tipo == "Jornada").Inicio);
+        Assert.Equal("08:00", r.Valor!.Franjas[0].Inicio);
+        Assert.Equal(1, r.Valor.Franjas[0].Dia); // empieza por el lunes
+        Assert.Contains(d.Auditorias, a => a.Accion == "Horario cambiado" && a.Detalle.Contains("lunes 08:00–13:00"));
+
+        var leida = await s.JornadaAsync(1);
+        Assert.Equal(6, leida.Valor!.Franjas.Count);
+    }
+
+    [Fact]
+    public async Task Horario_rechaza_superposiciones_descanso_afuera_y_fin_antes_del_inicio()
+    {
+        var s = Servicio(Datos());
+
+        var superpuestas = new List<FranjaDto> { Franja(2, "09:00", "13:00"), Franja(2, "12:00", "18:00") };
+        Assert.Equal("FRANJAS_SUPERPUESTAS", (await s.GuardarJornadaAsync(Admin, 1, new JornadaUpdateDto { Franjas = superpuestas })).Codigo);
+
+        var descanso = new List<FranjaDto> { Franja(2, "09:00", "13:00"), Franja(2, "13:00", "14:00", "Descanso") };
+        Assert.Equal("DESCANSO_FUERA_DE_JORNADA", (await s.GuardarJornadaAsync(Admin, 1, new JornadaUpdateDto { Franjas = descanso })).Codigo);
+
+        var alReves = new List<FranjaDto> { Franja(3, "14:00", "09:00") };
+        Assert.Equal("FRANJA_INVALIDA", (await s.GuardarJornadaAsync(Admin, 1, new JornadaUpdateDto { Franjas = alReves })).Codigo);
+
+        Assert.Equal(404, (await s.GuardarJornadaAsync(Admin, 99, new JornadaUpdateDto())).Estado);
+    }
+
+    [Fact]
+    public async Task Horario_no_deja_turnos_activos_afuera_pero_si_los_cancelados()
+    {
+        var d = Datos();
+        var s = Servicio(d);
+
+        // El turno del jueves 26/11 a las 9:00 quedaría afuera si la jornada empieza a las 10:00 o si hay descanso a las 9.
+        var tarde = await s.GuardarJornadaAsync(Admin, 1, new JornadaUpdateDto { Franjas = LunesAViernes("10:00", "14:00") });
+        Assert.Equal(409, tarde.Estado);
+        Assert.Equal("TURNOS_FUERA_DE_JORNADA", tarde.Codigo);
+        Assert.Contains("26/11/2026 09:00", tarde.Mensaje);
+
+        var conDescanso = LunesAViernes("08:00", "14:00");
+        conDescanso.Add(Franja(4, "09:00", "09:15", "Descanso"));
+        Assert.Equal("TURNOS_FUERA_DE_JORNADA", (await s.GuardarJornadaAsync(Admin, 1, new JornadaUpdateDto { Franjas = conDescanso })).Codigo);
+        Assert.Empty(d.Auditorias);
+
+        d.Turnos[0].Estado = "Cancelado";
+        Assert.True((await s.GuardarJornadaAsync(Admin, 1, new JornadaUpdateDto { Franjas = LunesAViernes("10:00", "14:00") })).Exito);
     }
 }

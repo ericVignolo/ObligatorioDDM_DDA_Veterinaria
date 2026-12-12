@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/consentimiento/{TurnoId:int}`
 
-A-025, CU-CLI-10: el responsable lee y acepta (o rechaza) el consentimiento del procedimiento. Es independiente de Términos y Privacidad (RN-43). Mecanismo: casilla + nombre completo (P-RC-06).
+A-025, CU-CLI-10, con la API (sección C, tramo 6): el responsable lee y acepta (o rechaza) el consentimiento del procedimiento. Es independiente de Términos y Privacidad (RN-43). Mecanismo: casilla + nombre completo (P-RC-06). La API controla que el turno sea propio (RN-18) y guarda versión, fecha, canal y huella.
 
 **Tareas:** A-025
 
@@ -20,13 +20,11 @@ A-025, CU-CLI-10: el responsable lee y acepta (o rechaza) el consentimiento del 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[AgendaService]]
-- [[AnimalService]]
+- [[Animal]]
+- [[AtencionApiService]]
 - [[Consentimiento]]
 - [[ConsentimientoFormulario]]
-- [[ConsentimientoService]]
-- [[DocumentoConsentimiento]]
-- [[PrestacionService]]
+- [[Prestacion]]
 - [[RequiereSesion]]
 - [[SesionService]]
 - [[Turno]]

@@ -44,6 +44,7 @@ public class PrestacionService : IPrestacionService
             Descripcion = p.Descripcion,
             ReservableEnLinea = p.ReservableEnLinea,
             DuracionMinutos = p.DuracionMinutos,
+            RequiereConsentimiento = p.RequiereConsentimiento,
             PrecioReferencia = new PrecioReferenciaDto { Importe = p.PrecioDesde, Moneda = "UYU" }
         };
     }

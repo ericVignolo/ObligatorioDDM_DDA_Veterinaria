@@ -11,15 +11,16 @@ generado: true
 
 Reserva en cuatro pasos (B-008, CU-CLI-02, FLUJO_RESERVA_CONSULTA): animal, servicio y profesional, fecha y hora, confirmación.
 
-**Tareas:** A-016, B-008
+**Tareas:** A-016, B-008, C-033
 
-**Requisitos y decisiones:** CU-CLI-02
+**Requisitos y decisiones:** CU-CLI-02, RN-01, RN-02, RN-05, RN-07
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Animal (Móvil)]]
 - [[Boton (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[Fila (Móvil)]]
 - [[FotoAnimal (Móvil)]]
 - [[Opcion (Móvil)]]
@@ -35,3 +36,5 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[fechas (Móvil)]]
 - [[intencionService (Móvil)]]
 - [[prestacionService (Móvil)]]
+- [[useCarga (Móvil)]]
+- [[useCatalogo (Móvil)]]

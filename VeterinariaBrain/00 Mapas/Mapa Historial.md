@@ -19,3 +19,6 @@ Volver a [[Inicio]].
 - [[Sesión 2026-11-05 cancelar y reprogramar]]
 - [[Sesión 2026-11-09 panel del personal]]
 - [[Sesión 2026-11-17 reglas pendientes y diseño]]
+- [[Sesión 2026-12-07 base, API, seguridad y Blazor]]
+- [[Sesión 2026-12-08 móvil conectado a la API]]
+- [[Sesión 2026-12-11 horarios e indicadores]]

@@ -16,6 +16,4 @@ Pedido del titular sobre sus datos personales (RF-CLI-19, RNF-LEG-01, RNF-LEG-02
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminDerechos]]
 - [[DerechosService]]
-- [[MisDerechos]]

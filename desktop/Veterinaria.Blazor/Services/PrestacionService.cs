@@ -95,6 +95,20 @@ public class PrestacionService
     }
 
     // Catálogo público: solo publicadas y con precio (D-CAT-02, D-CAT-04).
+    // Mensaje del último error al leer de la API (vacío si salió bien). En memoria nunca falla.
+    public string UltimoError { get; protected set; } = "";
+
+    // Las páginas públicas usan estas versiones: PrestacionApiService las lee de la API (sección C).
+    public virtual Task<List<Prestacion>> ObtenerPublicasAsync()
+    {
+        return Task.FromResult(ObtenerPublicas());
+    }
+
+    public virtual Task<Prestacion?> ObtenerPorIdAsync(int id)
+    {
+        return Task.FromResult(ObtenerPorId(id));
+    }
+
     public List<Prestacion> ObtenerPublicas()
     {
         AplicarVigentes();
@@ -104,6 +118,11 @@ public class PrestacionService
     }
 
     // Servicios que se pueden reservar en línea (A-015).
+    public virtual async Task<List<Prestacion>> ObtenerReservablesAsync()
+    {
+        return (await ObtenerPublicasAsync()).Where(p => p.ReservableEnLinea && p.DuracionMinutos > 0).ToList();
+    }
+
     public List<Prestacion> ObtenerReservables()
     {
         return ObtenerPublicas()

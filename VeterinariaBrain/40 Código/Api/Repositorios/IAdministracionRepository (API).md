@@ -19,6 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta api]]
 - [[Profesional (API)]]
 - [[Rol (API)]]
 - [[SesionRefresco (API)]]
+- [[Turno (API)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AdministracionService (API)]]

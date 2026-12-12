@@ -1,4 +1,6 @@
 import { Image, View } from 'react-native';
+import { encabezadoToken } from '../services/api/apiCliente';
+import { esFotoDeLaApi } from '../services/animalService';
 import { Icono } from './Icono';
 
 type Props = {
@@ -27,7 +29,8 @@ export function FotoAnimal({ uri, nombre, tamano = 'chica', decorativa }: Props)
   }
   return (
     <Image
-      source={{ uri }}
+      // La foto guardada en la API pide el token del dueño o del personal (RN-18).
+      source={esFotoDeLaApi(uri) ? { uri, headers: encabezadoToken() } : { uri }}
       resizeMode="cover"
       accessible={!decorativa}
       accessibilityElementsHidden={decorativa}

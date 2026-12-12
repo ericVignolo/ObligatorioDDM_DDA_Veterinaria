@@ -11,18 +11,15 @@ generado: true
 
 **Ruta:** `/panel/mi-agenda`
 
-P-RC-04: consultas sin cerrar para resolver antes de terminar el día.
+Agenda del veterinario con la API (sección C, tramo 6): GET veterinario/agenda. Solo los turnos del profesional de la cuenta (la API lo saca del token).
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[AgendaService]]
-- [[AnimalService]]
-- [[Consulta]]
-- [[ConsultaService]]
-- [[EstadoConsentimiento]]
+- [[Animal]]
+- [[AtencionApiService]]
+- [[ConsultaApi]]
 - [[EstadoTurno]]
-- [[PrestacionService]]
 - [[RequierePersonal]]
 - [[ServiciosAnteriores]]
 - [[SesionService]]

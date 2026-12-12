@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/admin/derechos`
 
-A-028, RF-CLI-19, RNF-LEG-01, RNF-LEG-02, RNF-LEG-06: pedidos de eliminación y política de conservación.
+A-028, RF-CLI-19, RNF-LEG-01, RNF-LEG-02, RNF-LEG-06: pedidos de eliminación y política de conservación. Sección C, tramo 12: con la API (/api/v1/admin/derechos y /api/v1/privacidad/politicas).
 
 **Tareas:** A-028
 
@@ -20,9 +20,6 @@ A-028, RF-CLI-19, RNF-LEG-01, RNF-LEG-02, RNF-LEG-06: pedidos de eliminación y 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[CuentaService]]
-- [[DerechosService]]
+- [[AdministracionApiService]]
+- [[PoliticaConservacion]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
-- [[SesionService]]
-- [[SolicitudDerecho]]

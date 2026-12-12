@@ -1,13 +1,19 @@
 @page "/panel/admin/indicadores"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject IndicadoresService Indicadores
+@inject AdministracionApiService Admin
 
 <PageTitle>Indicadores — VITALIA</PageTitle>
 
-@* A-027 parte 2, RF-ADM-07: ocupación de agenda, ingresos por servicio, ausencias y rotación de stock. *@
+@* A-027 parte 2, RF-ADM-07: ocupación de agenda, ingresos por servicio, ausencias y rotación de stock.
+   Sesión 2026-12-11: los calcula la API con los datos de la base (GET /api/v1/admin/indicadores). *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Indicadores de gestión</h1>
+
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
 
     <div class="row g-2 mb-4 align-items-end">
         <div class="col-md-3">
@@ -23,7 +29,7 @@
             <input id="hastaInd" type="date" class="form-control" @bind="hasta" />
         </div>
         <div class="col-md-3">
-            <button type="button" class="btn btn-primary" @onclick="Calcular">Actualizar</button>
+            <button type="button" class="btn btn-primary" disabled="@cargando" @onclick="CalcularAsync">Actualizar</button>
         </div>
     </div>
 
@@ -123,16 +129,26 @@
     private ResumenAusencias ausencias = new();
     private List<RotacionArticulo> rotacion = new();
 
-    protected override void OnInitialized()
+    private string error = "";
+    private bool cargando;
+
+    protected override async Task OnInitializedAsync()
     {
-        Calcular();
+        await CalcularAsync();
     }
 
-    private void Calcular()
+    private async Task CalcularAsync()
     {
-        ocupacion = Indicadores.Ocupacion(dia);
-        ingresos = Indicadores.IngresosPorServicio(desde, hasta);
-        ausencias = Indicadores.Ausencias(desde, hasta);
-        rotacion = Indicadores.Rotacion(30);
+        cargando = true;
+        var r = await Admin.IndicadoresAsync(dia, desde, hasta);
+        cargando = false;
+        error = r.Exito ? "" : r.Mensaje;
+        if (r.Valor is not null)
+        {
+            ocupacion = r.Valor.Ocupacion;
+            ingresos = r.Valor.Ingresos;
+            ausencias = r.Valor.Ausencias;
+            rotacion = r.Valor.Rotacion;
+        }
     }
 }

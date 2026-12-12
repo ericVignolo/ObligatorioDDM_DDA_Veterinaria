@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Veterinaria.Api.DTOs;
 using Veterinaria.Api.Services;
@@ -6,6 +7,7 @@ namespace Veterinaria.Api.Controllers;
 
 // Equipo profesional del área pública: lectura anónima (RF-VIS-02).
 [ApiController]
+[AllowAnonymous]
 [Route("api/v1/profesionales")]
 public class ProfesionalesController : ControllerBase
 {

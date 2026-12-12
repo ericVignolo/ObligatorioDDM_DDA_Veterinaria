@@ -9,7 +9,7 @@ generado: true
 
 > Fuente: `api/Veterinaria.Api/Controllers/AdministracionController.cs` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-**Ruta:** `api/v1/admin`, `servicios`, `servicios`, `servicios/{id:int}`, `servicios/{id:int}/tarifas`, `tarifas`, `personal`, `personal`, `personal/{id:int}/rol`, `personal/{id:int}/bloqueo`, `ausencias`, `ausencias`, `ausencias/{id:int}`, `feriados`, `feriados`, `feriados/{fecha}`, `parametros`, `parametros/{clave}`, `inventario/articulos/{id:int}/minimo`, `auditoria`
+**Ruta:** `api/v1/admin`, `servicios`, `servicios`, `servicios/{id:int}`, `servicios/{id:int}/tarifas`, `tarifas`, `personal`, `personal`, `personal/{id:int}/rol`, `personal/{id:int}/bloqueo`, `profesionales/{id:int}/jornada`, `profesionales/{id:int}/jornada`, `ausencias`, `ausencias`, `ausencias/{id:int}`, `feriados`, `feriados`, `feriados/{fecha}`, `parametros`, `parametros/{clave}`, `inventario/articulos/{id:int}/minimo`, `auditoria`
 
 Configuración del Administrador (RF-ADM-01 a RF-ADM-04): servicios y tarifas, personal y roles, ausencias,
 

@@ -83,45 +83,64 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ServiciosAnteriores]]
 - [[TurnoMostrador]]
 
-### Servicios (26)
+### Servicios (42)
+- [[AdministracionApiService]]
 - [[AdministracionService]]
+- [[AgendaApiService]]
 - [[AgendaService]]
+- [[AnimalApiService]]
 - [[AnimalService]]
+- [[ApiCliente]]
+- [[AsistenciaApiService]]
 - [[AsistenciaService]]
+- [[AtencionApiService]]
 - [[AuditoriaService]]
 - [[AvisosRefuerzoService]]
 - [[BitacoraService]]
+- [[ClinicaApiService]]
 - [[ClinicaService]]
+- [[CobroApiService]]
 - [[CobroService]]
+- [[ComunicacionesApiService]]
 - [[ComunicacionesService]]
 - [[ConjuntoDemoService]]
 - [[ConsentimientoService]]
 - [[ConsultaService]]
+- [[CuentaApiService]]
 - [[CuentaService]]
 - [[DerechosService]]
 - [[DocumentoLegalService]]
 - [[IndicadoresService]]
 - [[IntencionService]]
+- [[InternacionApiService]]
 - [[InternacionService]]
+- [[InventarioApiService]]
 - [[InventarioService]]
 - [[PersonalService]]
+- [[PrestacionApiService]]
 - [[PrestacionService]]
+- [[ProfesionalApiService]]
 - [[ProfesionalService]]
 - [[RecorridosService]]
+- [[SesionApiService]]
 - [[SesionService]]
+- [[TokensApi]]
 - [[VacunaService]]
 
-### Modelos (74)
+### Modelos (86)
+- [[AdministracionApi]]
 - [[AdmisionFormulario]]
 - [[AjusteFormulario]]
 - [[AlertaStock]]
 - [[AltaFormulario]]
 - [[Animal]]
+- [[AnimalApi]]
 - [[AnimalFormulario]]
 - [[AnulacionFormulario]]
 - [[AplicacionFormulario]]
 - [[AplicacionSanitaria]]
 - [[Articulo]]
+- [[AsistenciaApi]]
 - [[Ausencia]]
 - [[AusenciaFormulario]]
 - [[Box]]
@@ -129,16 +148,21 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[CambioCorreoFormulario]]
 - [[CambioNivelFormulario]]
 - [[Cargo]]
+- [[CatalogoApi]]
 - [[Clinica]]
+- [[CobroApi]]
 - [[CobroFormulario]]
 - [[CodigoVerificacion]]
 - [[Comunicacion]]
+- [[ComunicacionApi]]
 - [[Consentimiento]]
 - [[ConsentimientoFormulario]]
 - [[Consulta]]
+- [[ConsultaApi]]
 - [[ConsultaFormulario]]
 - [[ConsumoFormulario]]
 - [[Cuenta]]
+- [[CuentaFormulariosApi]]
 - [[DocumentoConsentimiento]]
 - [[DocumentoLegal]]
 - [[Enmienda]]
@@ -151,6 +175,8 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[IngresoLoteFormulario]]
 - [[InicioSesion]]
 - [[Internacion]]
+- [[InternacionApi]]
+- [[InventarioApi]]
 - [[ItemCarnet]]
 - [[LecturaHistoria]]
 - [[LoteProducto]]
@@ -177,6 +203,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[RegistroCliente]]
 - [[ReservaStock]]
 - [[ResultadoOperacion]]
+- [[SesionApi]]
 - [[SolicitudAsistencia]]
 - [[SolicitudDerecho]]
 - [[SolicitudRecuperacion]]
@@ -185,13 +212,15 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[TarifaPrestacion]]
 - [[TipoComunicacion]]
 - [[Turno]]
+- [[TurnoApi]]
 - [[ValidacionDatos]]
 
 ## Api — [[Carpeta api]]
 
-### Servicios (48)
+### Servicios (52)
 - [[AdministracionService (API)]]
 - [[AnimalService (API)]]
+- [[ArchivoService (API)]]
 - [[AsistenciaService (API)]]
 - [[CalculoAgenda (API)]]
 - [[CarnetService (API)]]
@@ -205,6 +234,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[EnvioCorreo (API)]]
 - [[IAdministracionService (API)]]
 - [[IAnimalService (API)]]
+- [[IArchivoService (API)]]
 - [[IAsistenciaService (API)]]
 - [[ICarnetService (API)]]
 - [[IClinicaService (API)]]
@@ -214,6 +244,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[IConsultaService (API)]]
 - [[ICuentaService (API)]]
 - [[IDerechosService (API)]]
+- [[IIndicadoresService (API)]]
 - [[IInternacionService (API)]]
 - [[IInventarioService (API)]]
 - [[IPrestacionService (API)]]
@@ -221,6 +252,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ISesionService (API)]]
 - [[ITokenService (API)]]
 - [[ITurnoService (API)]]
+- [[IndicadoresService (API)]]
 - [[InternacionService (API)]]
 - [[InventarioService (API)]]
 - [[Notificador (API)]]
@@ -239,8 +271,9 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[TurnoService (API)]]
 - [[ValidacionDatos (API)]]
 
-### Modelos (16)
+### Modelos (17)
 - [[Animal (API)]]
+- [[Archivos (API)]]
 - [[Asistencia (API)]]
 - [[Cobro (API)]]
 - [[CodigoCuenta (API)]]
@@ -257,10 +290,11 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[SesionRefresco (API)]]
 - [[Turno (API)]]
 
-### Controladores (24)
+### Controladores (26)
 - [[AdminSaludController (API)]] · `api/v1/admin`
 - [[AdministracionController (API)]] · `api/v1/admin`
 - [[AnimalesController (API)]] · `api/v1/animales`
+- [[ArchivosController (API)]] · `api/v1/animales`
 - [[AsistenciaController (API)]] · `api/v1/asistencias`
 - [[ClinicaController (API)]] · `api/v1/clinica`
 - [[CobrosController (API)]] · `api/v1/cobros`
@@ -268,6 +302,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[CuentasController (API)]] · `api/v1/cuentas`
 - [[DerechosController (API)]] · `api/v1/privacidad`
 - [[EspeciesController (API)]] · `api/v1/especies`
+- [[IndicadoresController (API)]] · `api/v1/admin/indicadores`
 - [[InternacionesController (API)]] · `api/v1/internaciones`
 - [[InventarioController (API)]] · `api/v1/admin/inventario`
 - [[ManejadorConcurrencia (API)]]
@@ -283,9 +318,10 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[UsuarioActual (API)]]
 - [[VeterinarioController (API)]] · `api/v1/veterinario`
 
-### Repositorios (28)
+### Repositorios (32)
 - [[AdministracionRepository (API)]]
 - [[AnimalRepository (API)]]
+- [[ArchivoRepository (API)]]
 - [[AsistenciaRepository (API)]]
 - [[ClinicaRepository (API)]]
 - [[CobroRepository (API)]]
@@ -295,6 +331,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[DerechosRepository (API)]]
 - [[IAdministracionRepository (API)]]
 - [[IAnimalRepository (API)]]
+- [[IArchivoRepository (API)]]
 - [[IAsistenciaRepository (API)]]
 - [[IClinicaRepository (API)]]
 - [[ICobroRepository (API)]]
@@ -302,20 +339,23 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[IConsultaRepository (API)]]
 - [[ICuentaRepository (API)]]
 - [[IDerechosRepository (API)]]
+- [[IIndicadoresRepository (API)]]
 - [[IInternacionRepository (API)]]
 - [[IPrestacionRepository (API)]]
 - [[IProfesionalRepository (API)]]
 - [[ISaludRepository (API)]]
 - [[ITurnoRepository (API)]]
+- [[IndicadoresRepository (API)]]
 - [[InternacionRepository (API)]]
 - [[PrestacionRepository (API)]]
 - [[ProfesionalRepository (API)]]
 - [[SaludRepository (API)]]
 - [[TurnoRepository (API)]]
 
-### DTOs (15)
+### DTOs (17)
 - [[AdminDtos (API)]]
 - [[AnimalDtos (API)]]
+- [[ArchivoDtos (API)]]
 - [[AsistenciaDtos (API)]]
 - [[ClinicaReadDto (API)]]
 - [[CobroDtos (API)]]
@@ -323,6 +363,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ConsultaDtos (API)]]
 - [[CuentaDtos (API)]]
 - [[DerechosDtos (API)]]
+- [[IndicadoresDtos (API)]]
 - [[InternacionDtos (API)]]
 - [[PaginaDto (API)]]
 - [[ProfesionalReadDto (API)]]
@@ -337,7 +378,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 
 ## Mobile — [[Carpeta mobile]]
 
-### Pantallas (30)
+### Pantallas (31)
 - [[Veterinaria.Movil-app-(tabs)-_layout (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
@@ -353,6 +394,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[animales (Móvil)]]
 - [[asistencias (Móvil)]]
 - [[avisos (Móvil)]]
+- [[cuenta-corriente (Móvil)]]
 - [[editar (Móvil)]]
 - [[historia (Móvil)]]
 - [[ingresar (Móvil)]]
@@ -369,7 +411,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[urgencias (Móvil)]]
 - [[verificar (Móvil)]]
 
-### Componentes (35)
+### Componentes (36)
 - [[AvisosVeterinario (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
@@ -378,6 +420,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[CierrePorInactividad (Móvil)]]
 - [[ErrorPantalla (Móvil)]]
 - [[Esqueleto (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[EstadoConsentimiento (Móvil)]]
 - [[EstadoRefuerzo (Móvil)]]
 - [[EstadoTurno (Móvil)]]
@@ -406,15 +449,20 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[UbicacionGps (Móvil)]]
 - [[Vacio (Móvil)]]
 
-### Servicios (19)
+### Servicios (26)
 - [[agendaService (Móvil)]]
 - [[animalService (Móvil)]]
+- [[apiCliente (Móvil)]]
 - [[asistenciaService (Móvil)]]
+- [[atencionApi (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]
 - [[clinicaService (Móvil)]]
+- [[cobroApi (Móvil)]]
 - [[comunicacionesService (Móvil)]]
+- [[config (Móvil)]]
 - [[consentimientoService (Móvil)]]
 - [[consultaService (Móvil)]]
+- [[cuentaApi (Móvil)]]
 - [[cuentaService (Móvil)]]
 - [[demoService (Móvil)]]
 - [[historiaService (Móvil)]]
@@ -424,7 +472,9 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[notificacionService (Móvil)]]
 - [[prestacionService (Móvil)]]
 - [[profesionalService (Móvil)]]
+- [[sesionApi (Móvil)]]
 - [[sesionService (Móvil)]]
+- [[tokens (Móvil)]]
 - [[vacunaService (Móvil)]]
 
 ### Modelos (14)
@@ -443,7 +493,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[Usuario (Móvil)]]
 - [[Vacuna (Móvil)]]
 
-### Otros (18)
+### Otros (21)
 - [[AvisoContext (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[Veterinaria.Movil-tema-index (Móvil)]]
@@ -453,6 +503,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[consultasDemo (Móvil)]]
 - [[cuentasDemo (Móvil)]]
 - [[fechas (Móvil)]]
+- [[fechasApi (Móvil)]]
 - [[internacionesDemo (Móvil)]]
 - [[legales (Móvil)]]
 - [[paleta (Móvil)]]
@@ -461,4 +512,6 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[profesionales (Móvil)]]
 - [[revisarAccesibilidad (Móvil)]]
 - [[sha256 (Móvil)]]
+- [[useCarga (Móvil)]]
+- [[useCatalogo (Móvil)]]
 - [[validacion (Móvil)]]

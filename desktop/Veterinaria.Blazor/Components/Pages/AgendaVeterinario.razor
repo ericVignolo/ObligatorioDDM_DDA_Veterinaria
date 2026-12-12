@@ -1,13 +1,12 @@
 @page "/panel/mi-agenda"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject AgendaService Agenda
-@inject AnimalService AnimalService
-@inject PrestacionService PrestacionService
+@inject AtencionApiService Atencion
 @inject SesionService Sesion
-@inject ConsultaService Consultas
 @inject NavigationManager Navegacion
 
+@* Agenda del veterinario con la API (sección C, tramo 6): GET veterinario/agenda. Solo los turnos del
+   profesional de la cuenta (la API lo saca del token). *@
 <PageTitle>Mi agenda — VITALIA</PageTitle>
 
 <RequierePersonal Roles="@(new[] { PersonalService.Veterinario })">
@@ -32,7 +31,7 @@
             <strong>Consultas abiertas:</strong>
             @foreach (var abierta in abiertas)
             {
-                <a class="ms-2" href="@($"panel/consulta/{abierta.TurnoId}")">@(AnimalService.ObtenerParaPersonal(abierta.AnimalId)?.Nombre) (@abierta.FechaInicio.ToString("dd/MM HH:mm"))</a>
+                <a class="ms-2" href="@($"panel/consulta/{abierta.TurnoId}")">@abierta.Animal (@abierta.FechaInicio.ToString("dd/MM HH:mm"))</a>
             }
         </div>
     }
@@ -42,7 +41,11 @@
         <div class="alert alert-info" role="status">Hay @enEspera @(enEspera == 1 ? "paciente" : "pacientes") en espera.</div>
     }
 
-    @if (turnos.Count == 0)
+    @if (cargando)
+    {
+        <p role="status">Cargando tu agenda…</p>
+    }
+    else if (turnos.Count == 0)
     {
         <p>No tenés turnos este día.</p>
     }
@@ -51,17 +54,15 @@
         <div class="list-group mb-3">
             @foreach (var turno in turnos)
             {
-                var animal = AnimalService.ObtenerParaPersonal(turno.AnimalId);
                 <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div>
                         <strong>@turno.Inicio.ToString("HH:mm")–@turno.Fin.ToString("HH:mm")</strong>
-                        · @animal?.Nombre <span class="text-muted">(@animal?.Especie)</span>
-                        · @(PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre)
+                        · @turno.NombreAnimal <span class="text-muted">(@turno.Especie)</span>
+                        · @turno.NombrePrestacion
                         <ServiciosAnteriores AnimalId="turno.AnimalId" PrestacionId="turno.PrestacionId" TurnoId="turno.Id" Compacto="true" />
                     </div>
                     <div>
                         <EstadoTurno Estado="@turno.Estado" />
-                        <EstadoConsentimiento Turno="turno" />
                         @if (turno.Estado == "En espera")
                         {
                             <button class="btn btn-success btn-sm ms-2" @onclick="() => IniciarAtencion(turno.Id)">Iniciar atención</button>
@@ -72,7 +73,7 @@
                         }
                         else if (turno.Estado == "Finalizado")
                         {
-                            <a class="btn btn-outline-secondary btn-sm ms-2" href="@($"panel/consulta/{turno.Id}")">Ver consulta</a>
+                            <a class="btn btn-outline-secondary btn-sm ms-2" href="@($"panel/historia/{turno.AnimalId}")">Ver en la historia</a>
                         }
                         <a class="btn btn-link btn-sm" href="@($"panel/historia/{turno.AnimalId}")">Historia</a>
                     </div>
@@ -87,41 +88,46 @@
     private DateOnly fecha = DateOnly.FromDateTime(DateTime.Today);
     private List<Turno> turnos = new();
     private int enEspera;
-    private List<Consulta> abiertas = new();
+    private List<ConsultaApi> abiertas = new();
     private string mensaje = "";
+    private bool cargando = true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        Cargar();
+        await CargarAsync();
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        var profesionalId = Sesion.PersonalActual?.ProfesionalId;
-        turnos = profesionalId is null ? new() : Agenda.TurnosDelDia(fecha, profesionalId);
+        cargando = true;
+        var agenda = await Atencion.AgendaAsync(fecha);
+        turnos = agenda.Valor ?? new();
+        mensaje = agenda.Exito ? "" : agenda.Mensaje;
         enEspera = turnos.Count(t => t.Estado == "En espera");
-        abiertas = Sesion.PersonalActual is null ? new() : Consultas.AbiertasDe(Sesion.PersonalActual.Id);
+        abiertas = (await Atencion.AbiertasAsync()).Valor ?? new();
+        cargando = false;
     }
 
-    private void IniciarAtencion(int turnoId)
+    // Inicia la consulta en la API (En espera → En curso) y abre la pantalla de atención.
+    private async Task IniciarAtencion(int turnoId)
     {
-        var resultado = Consultas.Iniciar(turnoId, Sesion.PersonalActual);
+        var resultado = await Atencion.IniciarORetomarAsync(turnoId);
         if (resultado.Exito)
         {
             Navegacion.NavigateTo($"panel/consulta/{turnoId}");
             return;
         }
 
+        await CargarAsync();
         mensaje = resultado.Mensaje;
-        Cargar();
     }
 
-    private void CambiarFecha(ChangeEventArgs e)
+    private async Task CambiarFecha(ChangeEventArgs e)
     {
         if (DateOnly.TryParse(e.Value?.ToString(), out var nueva))
         {
             fecha = nueva;
-            Cargar();
+            await CargarAsync();
         }
     }
 }

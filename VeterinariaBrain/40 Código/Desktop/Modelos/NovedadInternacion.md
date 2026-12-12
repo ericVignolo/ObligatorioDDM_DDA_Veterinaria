@@ -16,5 +16,4 @@ Entrada del seguimiento de una internación (RF-VET-10, RF-VET-11).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[InternacionDetalle]]
 - [[InternacionService]]

@@ -142,6 +142,12 @@
     [Parameter]
     public EventCallback<AnimalFormulario> OnGuardar { get; set; }
 
+    // Con la API, la lista de especies sale de GET especies (sección C, tramo 4).
+    protected override async Task OnInitializedAsync()
+    {
+        await AnimalService.CargarEspeciesAsync();
+    }
+
     // CU-CLI-01 A2: si la foto no sirve se rechaza solo el archivo y se explica el formato o el tamaño permitido.
     private const long TamanoMaximoFoto = 5 * 1024 * 1024;
     private static readonly string[] FormatosFoto = { "image/jpeg", "image/png", "image/webp" };

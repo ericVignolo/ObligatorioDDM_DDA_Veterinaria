@@ -16,5 +16,6 @@ Lo que carga Recepción al admitir una internación (A-024).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[InternacionApiService]]
 - [[InternacionService]]
 - [[Internaciones]]

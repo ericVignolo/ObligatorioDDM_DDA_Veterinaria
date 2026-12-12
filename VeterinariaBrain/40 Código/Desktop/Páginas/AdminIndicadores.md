@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/admin/indicadores`
 
-A-027 parte 2, RF-ADM-07: ocupación de agenda, ingresos por servicio, ausencias y rotación de stock.
+A-027 parte 2, RF-ADM-07: ocupación de agenda, ingresos por servicio, ausencias y rotación de stock. Sesión 2026-12-11: los calcula la API con los datos de la base (GET /api/v1/admin/indicadores).
 
 **Tareas:** A-027
 
@@ -20,8 +20,8 @@ A-027 parte 2, RF-ADM-07: ocupación de agenda, ingresos por servicio, ausencias
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
+- [[AdministracionApiService]]
 - [[Articulo]]
 - [[Indicadores]]
-- [[IndicadoresService]]
 - [[Profesional]]
 - [[RequierePersonal]]

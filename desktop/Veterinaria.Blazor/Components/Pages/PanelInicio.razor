@@ -8,6 +8,14 @@
     <h1>Panel de @Sesion.PersonalActual!.Rol</h1>
     <p class="text-muted">Hola, @Sesion.PersonalActual.Nombre.</p>
 
+    @if (Sesion is SesionApiService { DebeConfigurarSegundoFactor: true })
+    {
+        <div class="alert alert-warning" role="alert">
+            Como Administrador tenés que activar la verificación en dos pasos antes de usar el panel (RNF-SEG-04).
+            <a class="alert-link ms-1" href="panel/dos-pasos">Activarla ahora</a>
+        </div>
+    }
+
     @* A-010: lo que se ve depende del rol. Es un control visual: los permisos reales los valida la API (sección C). *@
     <div class="alert alert-secondary small">
         Demostración: el panel muestra lo que corresponde a tu rol, pero la autorización real la hará la API.

@@ -9,16 +9,18 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/app/animales/[id]/historia.tsx` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Historia clínica del Cliente (B-009, RF-CLI-05, CU-CLI-05): solo lectura, solo consultas firmadas de sus animales.
+Historia clínica del Cliente (B-009, RF-CLI-05, CU-CLI-05) con la API (C-033, tramo 6): solo lectura, solo
 
-**Tareas:** B-009
+**Tareas:** B-009, C-033
 
-**Requisitos y decisiones:** CU-CLI-05, RF-CLI-05, RN-18
+**Requisitos y decisiones:** CU-CLI-05, RF-CLI-05, RN-12, RN-18
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Animal (Móvil)]]
+- [[AvisoContext (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[FotoAnimal (Móvil)]]
 - [[Pantalla (Móvil)]]
 - [[RegistroClinico (Móvil)]]
@@ -26,4 +28,5 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Textos (Móvil)]]
 - [[Vacio (Móvil)]]
 - [[animalService (Móvil)]]
-- [[historiaService (Móvil)]]
+- [[atencionApi (Móvil)]]
+- [[useCarga (Móvil)]]

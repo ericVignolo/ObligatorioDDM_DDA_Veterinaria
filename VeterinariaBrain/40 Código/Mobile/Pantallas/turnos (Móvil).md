@@ -11,7 +11,7 @@ generado: true
 
 «Mis turnos» del Cliente (B-008, RF-CLI-04, A-016): próximos e historial, cancelar y reprogramar, como Turnos.razor.
 
-**Tareas:** A-015, A-016, B-008
+**Tareas:** A-015, A-016, B-008, C-033
 
 **Requisitos y decisiones:** RF-CLI-04, RN-06
 
@@ -21,6 +21,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[AvisoContext (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[EstadoConsentimiento (Móvil)]]
 - [[EstadoTurno (Móvil)]]
 - [[Pantalla (Móvil)]]

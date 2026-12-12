@@ -32,6 +32,20 @@ public class TokenService : ITokenService
         return new SymmetricSecurityKey(Encoding.UTF8.GetBytes(opciones.Clave));
     }
 
+    // C-02 (auditoría 26/11): fuera de Development la API no arranca con la clave de demostración de
+    // appsettings.json. En otro ambiente se pasa con la variable de entorno Jwt__Clave o con secretos de usuario.
+    public const string PrefijoClaveDemostracion = "SOLO-DESARROLLO";
+
+    public static void ValidarClaveDeEntorno(OpcionesJwt opciones, bool esDevelopment)
+    {
+        Clave(opciones);
+        if (!esDevelopment && opciones.Clave.StartsWith(PrefijoClaveDemostracion, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                "La clave Jwt:Clave es la de demostración. Fuera de Development hay que poner una clave propia (variable de entorno Jwt__Clave).");
+        }
+    }
+
     public (string Token, DateTime Vence) CrearTokenAcceso(Cuenta cuenta, List<string> roles, DateTime ahora)
     {
         var vence = ahora.AddMinutes(_opciones.MinutosAcceso);

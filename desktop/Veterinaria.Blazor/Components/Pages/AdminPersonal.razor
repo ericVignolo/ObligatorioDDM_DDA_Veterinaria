@@ -1,14 +1,14 @@
 @page "/panel/admin/personal"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject AdministracionService Admin
-@inject PersonalService Equipo
+@inject AdministracionApiService Admin
 @inject ProfesionalService Profesionales
 @inject SesionService Sesion
 
 <PageTitle>Usuarios y roles — VITALIA</PageTitle>
 
-@* A-027, RF-ADM-01: cuentas del personal, roles y bloqueo. *@
+@* A-027, RF-ADM-01: cuentas del personal, roles y bloqueo. Sección C, tramo 12: con la API.
+   Al cambiar el rol o bloquear, la API cierra las sesiones de esa cuenta; siempre queda un Administrador activo. *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Usuarios y roles</h1>
     <p class="text-muted">Una cuenta bloqueada no puede ingresar; su historial se conserva. Siempre queda al menos un Administrador activo.</p>
@@ -18,68 +18,80 @@
         <div class="alert @(exito ? "alert-success" : "alert-danger")" role="@(exito ? "status" : "alert")">@mensaje</div>
     }
 
-    <div class="table-responsive mb-4">
-        <table class="table table-sm align-middle">
-            <caption class="visually-hidden">Cuentas del personal</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Nombre</th>
-                    <th scope="col">Correo</th>
-                    <th scope="col">Rol</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var persona in Equipo.ObtenerTodos())
-                {
+    @if (cargando)
+    {
+        <p class="text-muted">Cargando cuentas…</p>
+    }
+    else
+    {
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle">
+                <caption class="visually-hidden">Cuentas del personal</caption>
+                <thead>
                     <tr>
-                        <th scope="row">@persona.Nombre</th>
-                        <td>@persona.Correo</td>
-                        <td>
-                            @if (cambiandoRolId == persona.Id)
-                            {
-                                <select class="form-select form-select-sm mb-1" aria-label="Rol nuevo" @bind="rolNuevo">
-                                    @foreach (var rol in AdministracionService.Roles)
-                                    {
-                                        <option value="@rol">@rol</option>
-                                    }
-                                </select>
-                                @if (rolNuevo == PersonalService.Veterinario)
+                        <th scope="col">Nombre</th>
+                        <th scope="col">Correo</th>
+                        <th scope="col">Rol</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var persona in personal)
+                    {
+                        var esYo = persona.Id == Sesion.PersonalActual?.Id;
+                        <tr>
+                            <th scope="row">@persona.Nombre @persona.Apellido</th>
+                            <td>@persona.Correo</td>
+                            <td>
+                                @if (cambiandoRolId == persona.Id)
                                 {
-                                    <select class="form-select form-select-sm mb-1" aria-label="Ficha de profesional" @bind="profesionalNuevo">
-                                        <option value="0">Ficha de profesional…</option>
-                                        @foreach (var ficha in Profesionales.ObtenerPublicos())
+                                    <select class="form-select form-select-sm mb-1" aria-label="Rol nuevo" @bind="rolNuevo">
+                                        @foreach (var rol in AdministracionApiService.Roles)
                                         {
-                                            <option value="@ficha.Id">@ficha.Nombre</option>
+                                            <option value="@rol">@AdministracionApiService.Etiqueta(rol)</option>
                                         }
                                     </select>
+                                    @if (rolNuevo == PersonalService.Veterinario)
+                                    {
+                                        <select class="form-select form-select-sm mb-1" aria-label="Ficha de profesional" @bind="profesionalNuevo">
+                                            <option value="0">Ficha de profesional…</option>
+                                            @foreach (var ficha in fichas)
+                                            {
+                                                <option value="@ficha.Id">@ficha.Nombre</option>
+                                            }
+                                        </select>
+                                    }
+                                    <button type="button" class="btn btn-primary btn-sm" disabled="@enviando" @onclick="() => GuardarRol(persona.Id)">Guardar</button>
+                                    <button type="button" class="btn btn-link btn-sm" @onclick="() => cambiandoRolId = 0">Cancelar</button>
                                 }
-                                <button type="button" class="btn btn-primary btn-sm" @onclick="() => GuardarRol(persona.Id)">Guardar</button>
-                                <button type="button" class="btn btn-link btn-sm" @onclick="() => cambiandoRolId = 0">Cancelar</button>
-                            }
-                            else
-                            {
-                                <span>@persona.Rol</span>
-                            }
-                        </td>
-                        <td><span class="badge @(persona.Activo ? "bg-success" : "bg-secondary")">@(persona.Activo ? "Activa" : "Bloqueada")</span></td>
-                        <td>
-                            @if (persona.Id != Sesion.PersonalActual?.Id)
-                            {
-                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => EmpezarCambioRol(persona)">Cambiar rol</button>
-                                <button type="button" class="btn btn-outline-@(persona.Activo ? "danger" : "success") btn-sm ms-1" @onclick="() => Bloqueo(persona)">@(persona.Activo ? "Bloquear" : "Desbloquear")</button>
-                            }
-                            else
-                            {
-                                <span class="small text-muted">Tu cuenta</span>
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                                else
+                                {
+                                    <span>@AdministracionApiService.Etiqueta(persona.Rol)</span>
+                                    @if (!string.IsNullOrEmpty(persona.Profesional))
+                                    {
+                                        <span class="d-block small text-muted">Ficha: @persona.Profesional</span>
+                                    }
+                                }
+                            </td>
+                            <td><span class="badge @(persona.Activa ? "bg-success" : "bg-secondary")">@(persona.Activa ? "Activa" : "Bloqueada")</span></td>
+                            <td>
+                                @if (!esYo)
+                                {
+                                    <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => EmpezarCambioRol(persona)">Cambiar rol</button>
+                                    <button type="button" class="btn btn-outline-@(persona.Activa ? "danger" : "success") btn-sm ms-1" disabled="@enviando" @onclick="() => Bloqueo(persona)">@(persona.Activa ? "Bloquear" : "Desbloquear")</button>
+                                }
+                                else
+                                {
+                                    <span class="small text-muted">Tu cuenta</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 
     <section class="mb-4 border rounded p-3" aria-labelledby="titulo-alta">
         <h2 class="h5" id="titulo-alta">Nueva cuenta</h2>
@@ -92,17 +104,27 @@
                     <ValidationMessage For="() => alta.Nombre" />
                 </div>
                 <div class="col-md-3">
+                    <label class="form-label" for="apellidoAlta">Apellido</label>
+                    <InputText id="apellidoAlta" class="form-control" maxlength="80" @bind-Value="alta.Apellido" />
+                    <ValidationMessage For="() => alta.Apellido" />
+                </div>
+                <div class="col-md-3">
                     <label class="form-label" for="correoAlta">Correo</label>
-                    <InputText id="correoAlta" class="form-control" maxlength="120" @bind-Value="alta.Correo" />
+                    <InputText id="correoAlta" class="form-control" maxlength="150" @bind-Value="alta.Correo" />
                     <ValidationMessage For="() => alta.Correo" />
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label" for="contrasenaAlta">Contraseña inicial</label>
+                    <InputText id="contrasenaAlta" type="password" class="form-control" maxlength="64" autocomplete="new-password" @bind-Value="alta.Contrasena" />
+                    <ValidationMessage For="() => alta.Contrasena" />
                 </div>
                 <div class="col-md-3">
                     <label class="form-label" for="rolAlta">Rol</label>
                     <InputSelect id="rolAlta" class="form-select" @bind-Value="alta.Rol">
                         <option value="">Elegí…</option>
-                        @foreach (var rol in AdministracionService.Roles)
+                        @foreach (var rol in AdministracionApiService.Roles)
                         {
-                            <option value="@rol">@rol</option>
+                            <option value="@rol">@AdministracionApiService.Etiqueta(rol)</option>
                         }
                     </InputSelect>
                     <ValidationMessage For="() => alta.Rol" />
@@ -113,7 +135,7 @@
                         <label class="form-label" for="fichaAlta">Ficha de profesional</label>
                         <InputSelect id="fichaAlta" class="form-select" @bind-Value="alta.ProfesionalId">
                             <option value="0">Elegí…</option>
-                            @foreach (var ficha in Profesionales.ObtenerPublicos())
+                            @foreach (var ficha in fichas)
                             {
                                 <option value="@ficha.Id">@ficha.Nombre</option>
                             }
@@ -121,8 +143,8 @@
                     </div>
                 }
             </div>
-            <p class="small text-muted mt-2 mb-1">En la demostración la contraseña inicial es «@PersonalService.ContrasenaDemo». Con la API se envía un enlace para crearla.</p>
-            <button type="submit" class="btn btn-primary">Crear cuenta</button>
+            <p class="small text-muted mt-2 mb-1">Entre 8 y 64 caracteres. Pasale la contraseña a la persona por un medio seguro; puede cambiarla desde «Mi cuenta».</p>
+            <button type="submit" class="btn btn-primary" disabled="@enviando">Crear cuenta</button>
         </EditForm>
     </section>
 
@@ -130,23 +152,48 @@
 </RequierePersonal>
 
 @code {
-    private PersonalFormulario alta = new();
+    private List<PersonalApi> personal = new();
+    private List<Profesional> fichas = new();
+    private PersonalApiFormulario alta = new();
     private int cambiandoRolId;
     private string rolNuevo = "";
     private int profesionalNuevo;
     private string mensaje = "";
     private bool exito;
+    private bool cargando = true;
+    private bool enviando;
 
-    private void Crear()
+    protected override async Task OnInitializedAsync()
     {
-        Mostrar(Admin.CrearPersonal(alta, Sesion.PersonalActual));
+        fichas = await Profesionales.ObtenerPublicosAsync();
+        await CargarAsync();
+        cargando = false;
+    }
+
+    private async Task CargarAsync()
+    {
+        var r = await Admin.PersonalAsync();
+        personal = r.Valor ?? new();
+        if (!r.Exito)
+        {
+            exito = false;
+            mensaje = r.Mensaje;
+        }
+    }
+
+    private async Task Crear()
+    {
+        enviando = true;
+        var r = await Admin.CrearPersonalAsync(alta);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Cuenta de {r.Valor?.Nombre} {r.Valor?.Apellido} creada como {AdministracionApiService.Etiqueta(r.Valor?.Rol ?? "")}." : r.Mensaje);
         if (exito)
         {
             alta = new();
         }
     }
 
-    private void EmpezarCambioRol(Personal persona)
+    private void EmpezarCambioRol(PersonalApi persona)
     {
         cambiandoRolId = persona.Id;
         rolNuevo = persona.Rol;
@@ -154,23 +201,33 @@
         mensaje = "";
     }
 
-    private void GuardarRol(int personaId)
+    private async Task GuardarRol(int personaId)
     {
-        Mostrar(Admin.CambiarRol(personaId, rolNuevo, profesionalNuevo, Sesion.PersonalActual));
+        enviando = true;
+        var r = await Admin.CambiarRolAsync(personaId, rolNuevo, profesionalNuevo);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Rol de {r.Valor?.Nombre} cambiado a {AdministracionApiService.Etiqueta(r.Valor?.Rol ?? "")}. Sus sesiones se cerraron." : r.Mensaje);
         if (exito)
         {
             cambiandoRolId = 0;
         }
     }
 
-    private void Bloqueo(Personal persona)
+    private async Task Bloqueo(PersonalApi persona)
     {
-        Mostrar(Admin.CambiarBloqueo(persona.Id, persona.Activo, Sesion.PersonalActual));
+        enviando = true;
+        var r = await Admin.CambiarBloqueoAsync(persona.Id, persona.Activa);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"La cuenta de {persona.Nombre} quedó {(persona.Activa ? "bloqueada" : "activa")}." : r.Mensaje);
     }
 
-    private void Mostrar(ResultadoOperacion r)
+    private async Task MostrarAsync(bool ok, string texto)
     {
-        exito = r.Exito;
-        mensaje = r.Mensaje;
+        exito = ok;
+        mensaje = texto;
+        if (ok)
+        {
+            await CargarAsync();
+        }
     }
 }

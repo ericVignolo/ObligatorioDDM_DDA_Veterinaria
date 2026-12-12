@@ -17,8 +17,8 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[asistenciaService (Móvil)]]
+- [[cuentaApi (Móvil)]]
 - [[cuentaService (Móvil)]]
 - [[ingresar (Móvil)]]
-- [[mi-cuenta (Móvil)]]
 - [[recuperar (Móvil)]]
 - [[registro (Móvil)]]

@@ -18,5 +18,6 @@ Novedad o evolución que publica el Veterinario (A-024, RF-VET-10, RF-VET-11).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[InternacionApiService]]
 - [[InternacionDetalle]]
 - [[InternacionService]]

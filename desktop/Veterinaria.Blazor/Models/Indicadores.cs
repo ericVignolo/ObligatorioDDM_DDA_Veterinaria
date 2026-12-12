@@ -40,3 +40,12 @@ public class RotacionArticulo
     // Días que alcanza el stock al ritmo de consumo; null si no hubo consumo.
     public int? DiasCobertura { get; set; }
 }
+
+// Respuesta de GET /api/v1/admin/indicadores (sección C, sesión 2026-12-11).
+public class IndicadoresApi
+{
+    public List<OcupacionProfesional> Ocupacion { get; set; } = new();
+    public List<IngresoServicio> Ingresos { get; set; } = new();
+    public ResumenAusencias Ausencias { get; set; } = new();
+    public List<RotacionArticulo> Rotacion { get; set; } = new();
+}

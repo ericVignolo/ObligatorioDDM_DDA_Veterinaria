@@ -7,11 +7,16 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { obtenerPublicas } from '../../services/prestacionService';
 import { describirJornada, obtenerPorId } from '../../services/profesionalService';
+import { useCatalogo } from '../../hooks/useCatalogo';
+import { EstadoCarga } from '../../components/EstadoCarga';
 
 export default function DetalleProfesional() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const catalogo = useCatalogo();
   const profesional = obtenerPorId(Number(id));
+
+  if (!catalogo.listo) return <EstadoCarga error={catalogo.error} reintentar={catalogo.recargar} />;
 
   if (!profesional) {
     return (

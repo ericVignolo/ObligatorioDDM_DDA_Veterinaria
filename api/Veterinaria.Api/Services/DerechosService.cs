@@ -306,8 +306,9 @@ public class DerechosService : IDerechosService
         cuenta.Apellido = "eliminado";
         cuenta.Correo = $"eliminada-{cuenta.Id}@eliminada.invalid";
         cuenta.Telefono = "";
-        cuenta.TipoDocumento = "";
-        cuenta.NumeroDocumento = "";
+        // NULL, no vacío: el índice único de documento admite varios NULL (A-04) y la persona puede volver a registrarse.
+        cuenta.TipoDocumento = null;
+        cuenta.NumeroDocumento = null;
         cuenta.Calle = "";
         cuenta.NumeroPuerta = "";
         cuenta.Apartamento = "";

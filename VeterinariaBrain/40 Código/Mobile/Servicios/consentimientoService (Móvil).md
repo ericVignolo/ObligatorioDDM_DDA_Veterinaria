@@ -9,28 +9,23 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/services/consentimientoService.ts` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Consentimiento informado del Cliente (B-012, RF-CLI-11, RN-10, RN-18, RN-43, P-RC-06), con las reglas K-01 a K-14
+Consentimiento informado del Cliente (B-012, RF-CLI-11, RN-10, RN-43) con la API (C-033, tramo 6):
 
-**Tareas:** B-012
+**Tareas:** B-012, C-033
 
-**Requisitos y decisiones:** CU-CLI-10, CU-CLI-17, RF-CLI-11, RN-10, RN-18, RN-43
+**Requisitos y decisiones:** RF-CLI-11, RN-10, RN-43
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Consentimiento (Móvil)]]
-- [[Cuenta (Móvil)]]
 - [[Turno (Móvil)]]
 - [[agendaService (Móvil)]]
-- [[consentimientoDemo (Móvil)]]
-- [[cuentaService (Móvil)]]
+- [[atencionApi (Móvil)]]
 - [[prestacionService (Móvil)]]
-- [[sha256 (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
-- [[agenda (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]
 - [[avisos (Móvil)]]
 - [[consultaService (Móvil)]]
-- [[preferencias (Móvil)]]
 - [[turnos (Móvil)]]

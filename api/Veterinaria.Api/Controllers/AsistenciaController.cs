@@ -68,6 +68,11 @@ public class AsistenciaRecepcionController : ControllerBase
     [ProducesResponseType(typeof(List<SolicitudAsistenciaReadDto>), StatusCodes.Status200OK)]
     public async Task<ActionResult> Cola() => Ok(await _service.ColaAsync());
 
+    // GET /api/v1/recepcion/asistencias/parametros → cobertura, escalado y tarifas vigentes
+    [HttpGet("parametros")]
+    [ProducesResponseType(typeof(ParametrosAsistenciaDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult> Parametros() => Ok(await _service.ParametrosAsync());
+
     // GET /api/v1/recepcion/asistencias/cerradas → las últimas 50
     [HttpGet("cerradas")]
     [ProducesResponseType(typeof(List<SolicitudAsistenciaReadDto>), StatusCodes.Status200OK)]

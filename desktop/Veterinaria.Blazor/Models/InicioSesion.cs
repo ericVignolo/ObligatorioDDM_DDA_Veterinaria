@@ -11,4 +11,7 @@ public class InicioSesion
 
     [Required(ErrorMessage = "Ingresá tu contraseña.")]
     public string Contrasena { get; set; } = "";
+
+    // Solo si la cuenta tiene la verificación en dos pasos activa (RNF-SEG-04): el código de 6 cifras de la app.
+    public string CodigoSegundoFactor { get; set; } = "";
 }

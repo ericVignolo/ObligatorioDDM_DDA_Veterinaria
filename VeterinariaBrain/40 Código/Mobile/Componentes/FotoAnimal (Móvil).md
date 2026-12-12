@@ -11,17 +11,18 @@ generado: true
 
 En una lista el nombre ya está al lado: la foto es decorativa y el lector de pantalla la saltea (RNF-USA-06).
 
-**Requisitos y decisiones:** RF-CLI-01, RNF-USA-06
+**Requisitos y decisiones:** RF-CLI-01, RN-18, RNF-USA-06
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Icono (Móvil)]]
+- [[animalService (Móvil)]]
+- [[apiCliente (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[SelectorFoto (Móvil)]]
 - [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]
-- [[[animalId] (Móvil)]]
 - [[animales (Móvil)]]
 - [[avisos (Móvil)]]
 - [[historia (Móvil)]]

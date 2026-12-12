@@ -1,49 +1,46 @@
 @page "/panel/admin/auditoria"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject BitacoraService Bitacora
-@inject SesionService Sesion
+@inject AdministracionApiService Admin
 
 <PageTitle>Auditoría — VITALIA</PageTitle>
 
-@* A-027 parte 2, RF-ADM-08: bitácora con filtros por usuario, entidad, acción y fechas. Sin texto clínico (RN-40). *@
+@* A-027 parte 2, RF-ADM-08: bitácora de la API, sin texto clínico (RN-40). Sección C, tramo 12: la API filtra por
+   entidad y fecha y pagina de a 50; el filtro por usuario y acción se aplica sobre la página que se ve. *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Auditoría</h1>
     <p class="text-muted">Configuración, lecturas de historia clínica, firmas, stock, cobros, consentimientos, internaciones y asistencias. Solo lectura: nada se modifica ni se borra.</p>
 
+    @if (!string.IsNullOrEmpty(error))
+    {
+        <div class="alert alert-danger" role="alert">@error</div>
+    }
+
     <div class="row g-2 mb-3 align-items-end">
         <div class="col-md-3">
-            <label class="form-label" for="usuarioF">Usuario</label>
-            <input id="usuarioF" class="form-control" @bind="usuario" placeholder="Nombre" />
-        </div>
-        <div class="col-md-2">
             <label class="form-label" for="entidadF">Entidad</label>
-            <select id="entidadF" class="form-select" @bind="entidad">
-                <option value="">Todas</option>
-                @foreach (var e in BitacoraService.Entidades)
+            <input id="entidadF" class="form-control" list="entidades" @bind="entidad" placeholder="Ej.: Turno" />
+            <datalist id="entidades">
+                @foreach (var e in Entidades)
                 {
-                    <option value="@e">@e</option>
+                    <option value="@e"></option>
                 }
-            </select>
-        </div>
-        <div class="col-md-2">
-            <label class="form-label" for="accionF">Acción</label>
-            <input id="accionF" class="form-control" @bind="accion" placeholder="Ej.: firma" />
+            </datalist>
         </div>
         <div class="col-md-2">
             <label class="form-label" for="desdeF">Desde</label>
             <input id="desdeF" type="date" class="form-control" @bind="desde" />
         </div>
-        <div class="col-md-2">
-            <label class="form-label" for="hastaF">Hasta</label>
-            <input id="hastaF" type="date" class="form-control" @bind="hasta" />
+        <div class="col-md-3">
+            <label class="form-label" for="textoF">Usuario o acción</label>
+            <input id="textoF" class="form-control" @bind="texto" @bind:event="oninput" placeholder="Ej.: firma" />
         </div>
-        <div class="col-md-1">
+        <div class="col-md-2">
             <button type="button" class="btn btn-primary w-100" @onclick="Filtrar">Filtrar</button>
         </div>
     </div>
 
-    <p class="small text-muted">@registros.Count registros. @(registros.Count > 200 ? "Se muestran los 200 más recientes." : "")</p>
+    <p class="small text-muted">@total registros en total. Página @pagina de @Math.Max(1, (int)Math.Ceiling(total / 50.0)).</p>
 
     <div class="table-responsive">
         <table class="table table-sm">
@@ -58,12 +55,12 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach (var r in registros.Take(200))
+                @foreach (var r in Visibles)
                 {
                     <tr>
                         <td class="text-nowrap">@r.Fecha.ToString("dd/MM/yyyy HH:mm")</td>
-                        <td>@r.Usuario <span class="d-block small text-muted">@r.Rol</span></td>
-                        <td>@r.Entidad</td>
+                        <td>@r.Persona <span class="d-block small text-muted">@r.Rol</span></td>
+                        <td>@r.Entidad@(string.IsNullOrEmpty(r.EntidadId) ? "" : $" #{r.EntidadId}")</td>
                         <td>@r.Accion</td>
                         <td>@r.Detalle</td>
                     </tr>
@@ -72,24 +69,52 @@
         </table>
     </div>
 
+    <nav aria-label="Páginas de la auditoría" class="mb-3">
+        <button type="button" class="btn btn-outline-secondary btn-sm" disabled="@(pagina <= 1)" @onclick="() => IrA(pagina - 1)">← Anterior</button>
+        <button type="button" class="btn btn-outline-secondary btn-sm ms-2" disabled="@(pagina * 50 >= total)" @onclick="() => IrA(pagina + 1)">Siguiente →</button>
+    </nav>
+
     <a href="panel">← Volver al panel</a>
 </RequierePersonal>
 
 @code {
-    private string usuario = "";
     private string entidad = "";
-    private string accion = "";
+    private string texto = "";
     private DateOnly? desde;
-    private DateOnly? hasta;
-    private List<RegistroAuditoria> registros = new();
+    private int pagina = 1;
+    private int total;
+    private string error = "";
+    private List<AuditoriaApi> registros = new();
 
-    protected override void OnInitialized()
+    // Entidades que registra la API (el filtro compara el nombre exacto).
+    private static readonly string[] Entidades = { "Turno", "Consulta", "Pago", "Servicio", "Tarifa", "Personal", "Horario", "Feriado", "Parámetro", "Artículo", "Box", "Comunicaciones", "Datos personales" };
+
+    private IEnumerable<AuditoriaApi> Visibles => string.IsNullOrWhiteSpace(texto)
+        ? registros
+        : registros.Where(r => r.Persona.Contains(texto.Trim(), StringComparison.OrdinalIgnoreCase) || r.Accion.Contains(texto.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    protected override async Task OnInitializedAsync()
     {
-        Filtrar();
+        await CargarAsync();
     }
 
-    private void Filtrar()
+    private async Task Filtrar()
     {
-        registros = Bitacora.Buscar(Sesion.PersonalActual, usuario, entidad, accion, desde, hasta);
+        pagina = 1;
+        await CargarAsync();
+    }
+
+    private async Task IrA(int nueva)
+    {
+        pagina = nueva;
+        await CargarAsync();
+    }
+
+    private async Task CargarAsync()
+    {
+        var r = await Admin.AuditoriaAsync(entidad, desde, pagina);
+        registros = r.Valor?.Items ?? new();
+        total = r.Valor?.TotalItems ?? 0;
+        error = r.Exito ? "" : r.Mensaje;
     }
 }

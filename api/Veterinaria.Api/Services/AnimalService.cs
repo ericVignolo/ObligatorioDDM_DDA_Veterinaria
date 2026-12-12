@@ -30,7 +30,7 @@ public class AnimalService : IAnimalService
 
         return new PaginaDto<AnimalReadDto>
         {
-            Items = animales.Select(ADto).ToList(),
+            Items = await ConFotoAsync(animales),
             Page = page,
             PageSize = pageSize,
             TotalItems = total
@@ -40,7 +40,7 @@ public class AnimalService : IAnimalService
     public async Task<Resultado<AnimalReadDto>> ObtenerAsync(int id, int cuentaId)
     {
         var animal = await _repository.ObtenerDeClienteAsync(id, cuentaId);
-        return animal == null ? NoEncontrado<AnimalReadDto>() : Resultado<AnimalReadDto>.Ok(ADto(animal));
+        return animal == null ? NoEncontrado<AnimalReadDto>() : Resultado<AnimalReadDto>.Ok((await ConFotoAsync(new List<Animal> { animal }))[0]);
     }
 
     public async Task<Resultado<AnimalReadDto>> CrearAsync(AnimalCreateDto datos, int cuentaId)
@@ -93,7 +93,7 @@ public class AnimalService : IAnimalService
             return MicrochipRepetido();
         }
 
-        return Resultado<AnimalReadDto>.Ok(ADto(animal));
+        return Resultado<AnimalReadDto>.Ok((await ConFotoAsync(new List<Animal> { animal }))[0]);
     }
 
     public async Task<Resultado<MensajeDto>> DarDeBajaAsync(int id, int cuentaId)
@@ -144,6 +144,19 @@ public class AnimalService : IAnimalService
         animal.SenasParticulares = (datos.SenasParticulares ?? "").Trim();
         animal.Antecedentes = (datos.Antecedentes ?? "").Trim();
         return null;
+    }
+
+    // Los DTO con la marca TieneFoto (una sola consulta para toda la página).
+    private async Task<List<AnimalReadDto>> ConFotoAsync(List<Animal> animales)
+    {
+        var conFoto = animales.Count == 0 ? new List<int>() : await _repository.ConFotoAsync(animales.Select(a => a.Id).ToList());
+        var lista = animales.Select(ADto).ToList();
+        foreach (var dto in lista)
+        {
+            dto.TieneFoto = conFoto.Contains(dto.Id);
+        }
+
+        return lista;
     }
 
     private static AnimalReadDto ADto(Animal a)

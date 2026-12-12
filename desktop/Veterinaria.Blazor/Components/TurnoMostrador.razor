@@ -6,6 +6,7 @@
 @inject PrestacionService Prestaciones
 @inject ProfesionalService Profesionales
 @inject CobroService Cobros
+@inject CobroApiService CobrosApi
 @inject SesionService Sesion
 
 @* RF-REC-02, RN-09: Recepción da un turno en el mostrador; con «sobreturno» puede salir de los horarios libres, con motivo. *@
@@ -17,17 +18,17 @@
             <label class="form-label" for="mostradorCliente">Cliente</label>
             <select id="mostradorCliente" class="form-select" @bind="clienteId" @bind:after="CambioCliente">
                 <option value="0">Elegí…</option>
-                @foreach (var cuenta in Cuentas.Todas().Where(c => !c.Eliminada && c.Verificada))
+                @foreach (var cliente in clientes)
                 {
-                    <option value="@cuenta.Id">@cuenta.Nombre @cuenta.Apellido</option>
+                    <option value="@cliente.Id">@cliente.Nombre</option>
                 }
             </select>
         </div>
         <div class="col-md-4">
             <label class="form-label" for="mostradorAnimal">Animal</label>
-            <select id="mostradorAnimal" class="form-select" @bind="animalId" @bind:after="Limpiar">
+            <select id="mostradorAnimal" class="form-select" @bind="animalId" @bind:after="CambioOpcionesAsync">
                 <option value="0">Elegí…</option>
-                @foreach (var animal in Animales.ObtenerDe(clienteId))
+                @foreach (var animal in clienteElegido?.Animales ?? new List<Animal>())
                 {
                     <option value="@animal.Id">@animal.Nombre (@animal.Especie)</option>
                 }
@@ -35,9 +36,9 @@
         </div>
         <div class="col-md-4">
             <label class="form-label" for="mostradorServicio">Servicio</label>
-            <select id="mostradorServicio" class="form-select" @bind="prestacionId" @bind:after="Limpiar">
+            <select id="mostradorServicio" class="form-select" @bind="prestacionId" @bind:after="CambioOpcionesAsync">
                 <option value="0">Elegí…</option>
-                @foreach (var prestacion in Prestaciones.ObtenerReservables())
+                @foreach (var prestacion in reservables)
                 {
                     <option value="@prestacion.Id">@prestacion.Nombre (@prestacion.DuracionMinutos min)</option>
                 }
@@ -45,9 +46,9 @@
         </div>
         <div class="col-md-4">
             <label class="form-label" for="mostradorProfesional">Profesional</label>
-            <select id="mostradorProfesional" class="form-select" @bind="profesionalId" @bind:after="Limpiar">
+            <select id="mostradorProfesional" class="form-select" @bind="profesionalId" @bind:after="CargarLibresAsync">
                 <option value="0">Elegí…</option>
-                @foreach (var profesional in ProfesionalesPosibles())
+                @foreach (var profesional in profesionales)
                 {
                     <option value="@profesional.Id">@profesional.Nombre</option>
                 }
@@ -55,7 +56,7 @@
         </div>
         <div class="col-md-3">
             <label class="form-label" for="mostradorFecha">Día</label>
-            <input id="mostradorFecha" type="date" class="form-control" @bind="fecha" @bind:after="Limpiar" />
+            <input id="mostradorFecha" type="date" class="form-control" @bind="fecha" @bind:after="CargarLibresAsync" />
         </div>
         <div class="col-md-5 d-flex align-items-end">
             <div class="form-check mb-2">
@@ -65,13 +66,13 @@
         </div>
     </div>
 
-    @if (clienteId > 0)
+    @if (clienteElegido is not null)
     {
-        var ausencias = Agenda.AusenciasRecientes(clienteId);
-        var deuda = Cobros.AvisoDeuda(clienteId);
+        var ausencias = clienteElegido.AusenciasRecientes;
+        var deuda = Agenda.UsaApi ? avisoDeuda : Cobros.AvisoDeuda(clienteId);
         if (ausencias > 0)
         {
-            <p class="small text-muted mt-2 mb-0">Ausencias sin aviso en 12 meses: @ausencias. @(Agenda.BloqueadoPorAusencias(clienteId) ? "No puede reservar en línea: el turno se da acá." : "")</p>
+            <p class="small text-muted mt-2 mb-0">Ausencias sin aviso en 12 meses: @ausencias. @(ausencias >= Agenda.LimiteAusencias ? "No puede reservar en línea: el turno se da acá." : "")</p>
         }
         if (!string.IsNullOrEmpty(deuda))
         {
@@ -83,7 +84,7 @@
     @if (animalId > 0)
     {
         <div class="mt-2">
-            <p class="small fw-semibold mb-1">Servicios anteriores de @(Animales.ObtenerParaPersonal(animalId)?.Nombre)</p>
+            <p class="small fw-semibold mb-1">Servicios anteriores de @(animalElegido?.Nombre)</p>
             <ServiciosAnteriores AnimalId="animalId" PrestacionId="prestacionId" />
         </div>
     }
@@ -102,7 +103,6 @@
         }
         else
         {
-            var libres = Libres();
             <div class="col-md-4">
                 <label class="form-label" for="mostradorLibre">Horario libre</label>
                 <select id="mostradorLibre" class="form-select" @bind="hora">
@@ -140,10 +140,58 @@
     private string mensaje = "";
     private bool exito;
 
-    private void CambioCliente()
+    private List<ClienteMostrador> clientes = new();
+    private List<Prestacion> reservables = new();
+    private List<Profesional> profesionales = new();
+    private List<DateTime> libres = new();
+
+    private ClienteMostrador? clienteElegido => clientes.FirstOrDefault(c => c.Id == clienteId);
+    private Animal? animalElegido => clienteElegido?.Animales.FirstOrDefault(a => a.Id == animalId);
+
+    protected override async Task OnInitializedAsync()
+    {
+        // En memoria, las cuentas verificadas; con la API, GET recepcion/clientes.
+        clientes = await Agenda.ClientesMostradorAsync(Cuentas.Todas().Where(c => !c.Eliminada && c.Verificada));
+        reservables = await Prestaciones.ObtenerReservablesAsync();
+    }
+
+    private string avisoDeuda = "";
+
+    private async Task CambioCliente()
     {
         animalId = 0;
+
+        // RN-36: con la API, la deuda vencida la calcula la API; es solo un aviso, nunca bloquea.
+        avisoDeuda = "";
+        if (Agenda.UsaApi && clienteId > 0)
+        {
+            var deuda = await CobrosApi.DeudaAsync(clienteId);
+            avisoDeuda = deuda.Exito ? deuda.Valor?.Aviso ?? "" : "";
+        }
+
+        await CambioOpcionesAsync();
+    }
+
+    // Animal o servicio cambiaron: se recalculan los profesionales posibles y los horarios.
+    private async Task CambioOpcionesAsync()
+    {
+        profesionales = animalElegido is null || prestacionId == 0
+            ? new()
+            : await Profesionales.ObtenerParaAsync(prestacionId, animalElegido.Especie);
+        if (!profesionales.Any(p => p.Id == profesionalId))
+        {
+            profesionalId = 0;
+        }
+
+        await CargarLibresAsync();
+    }
+
+    private async Task CargarLibresAsync()
+    {
         Limpiar();
+        libres = animalId == 0 || prestacionId == 0 || profesionalId == 0
+            ? new()
+            : await Agenda.HorariosMostradorAsync(clienteId, profesionalId, prestacionId, animalId, fecha);
     }
 
     private void Limpiar()
@@ -155,21 +203,6 @@
         }
     }
 
-    private List<Profesional> ProfesionalesPosibles()
-    {
-        var animal = Animales.ObtenerPorId(animalId, clienteId);
-        return animal is null || prestacionId == 0 ? new() : Profesionales.ObtenerPara(prestacionId, animal.Especie);
-    }
-
-    private List<DateTime> Libres()
-    {
-        if (animalId == 0 || prestacionId == 0 || profesionalId == 0)
-        {
-            return new();
-        }
-
-        return Agenda.HorariosLibres(profesionalId, prestacionId, animalId, fecha);
-    }
 
     private async Task Registrar()
     {
@@ -181,22 +214,31 @@
             return;
         }
 
-        var resultado = Agenda.ReservarPorMostrador(clienteId, animalId, prestacionId, profesionalId, fecha.ToDateTime(horaElegida),
-            sobreturno, motivo, Sesion.PersonalActual, out var turno);
+        var resultado = await Agenda.ReservarPorMostradorAsync(clienteId, animalId, prestacionId, profesionalId, fecha.ToDateTime(horaElegida),
+            sobreturno, motivo, Sesion.PersonalActual);
+        var turno = resultado.Turno;
         exito = resultado.Exito;
         mensaje = resultado.Mensaje;
 
         if (resultado.Exito && turno is not null)
         {
-            var sena = Cobros.GenerarSena(turno);
-            if (sena is not null)
+            // Con la API la seña la genera la API al reservar (RN-35); en memoria, el servicio de cobros.
+            if (!Agenda.UsaApi)
             {
-                mensaje += $" Seña a cobrar: $ {sena.Monto:N0} en Cobros.";
+                var sena = Cobros.GenerarSena(turno);
+                if (sena is not null)
+                {
+                    mensaje += $" Seña a cobrar: $ {sena.Monto:N0} en Cobros.";
+                }
             }
 
             hora = "";
             motivo = "";
             sobreturno = false;
+            var texto = mensaje;
+            await CargarLibresAsync(); // el horario recién dado ya no aparece libre
+            mensaje = texto;
+            exito = true;
             await OnRegistrado.InvokeAsync();
         }
     }

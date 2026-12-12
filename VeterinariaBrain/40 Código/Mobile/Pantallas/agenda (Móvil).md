@@ -11,7 +11,7 @@ generado: true
 
 «Mi agenda» del Veterinario (B-015, RF-VET-01), como AgendaVeterinario.razor: solo sus turnos del día elegido,
 
-**Tareas:** B-015, B-016
+**Tareas:** B-015, B-016, C-033
 
 **Requisitos y decisiones:** RF-VET-01, RF-VET-16
 
@@ -19,7 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Consulta (Móvil)]]
-- [[EstadoConsentimiento (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[EstadoTurno (Móvil)]]
 - [[Icono (Móvil)]]
 - [[Pantalla (Móvil)]]
@@ -29,9 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Turno (Móvil)]]
 - [[Vacio (Móvil)]]
 - [[agendaService (Móvil)]]
-- [[animalService (Móvil)]]
 - [[asistenciaService (Móvil)]]
-- [[consentimientoService (Móvil)]]
-- [[consultaService (Móvil)]]
+- [[atencionApi (Móvil)]]
 - [[fechas (Móvil)]]
-- [[prestacionService (Móvil)]]
+- [[fechasApi (Móvil)]]

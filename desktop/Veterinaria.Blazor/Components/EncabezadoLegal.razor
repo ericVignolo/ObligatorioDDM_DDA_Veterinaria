@@ -11,7 +11,7 @@
         Versión @documento.Version · Vigente desde el @(documento.VigenteDesde.ToString("d 'de' MMMM 'de' yyyy"))
     </p>
     <div class="alert alert-secondary small">
-        @ClinicaService.Obtener().Nombre es una clínica ficticia creada para un proyecto académico.
+        @nombreClinica es una clínica ficticia creada para un proyecto académico.
         Este texto tiene la estructura de un documento real, pero no fue revisado por un abogado.
     </div>
 }
@@ -21,9 +21,15 @@
     public string Codigo { get; set; } = "";
 
     private DocumentoLegal? documento;
+    private string nombreClinica = "VITALIA";
 
     protected override void OnParametersSet()
     {
         documento = DocumentoLegalService.ObtenerPorCodigo(Codigo);
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        nombreClinica = (await ClinicaService.ObtenerAsync()).Nombre;
     }
 }

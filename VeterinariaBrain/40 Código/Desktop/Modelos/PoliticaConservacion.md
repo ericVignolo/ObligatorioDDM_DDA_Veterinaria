@@ -16,5 +16,7 @@ Qué se guarda de cada categoría de dato, para qué, quién accede, cuánto se 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AdminDerechos]]
+- [[AdministracionApiService]]
 - [[DerechosService]]
 - [[MisDerechos]]

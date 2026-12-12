@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/admin/personal`
 
-A-027, RF-ADM-01: cuentas del personal, roles y bloqueo.
+A-027, RF-ADM-01: cuentas del personal, roles y bloqueo. Sección C, tramo 12: con la API. Al cambiar el rol o bloquear, la API cierra las sesiones de esa cuenta; siempre queda un Administrador activo.
 
 **Tareas:** A-027
 
@@ -20,11 +20,9 @@ A-027, RF-ADM-01: cuentas del personal, roles y bloqueo.
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[AdministracionService]]
-- [[Personal]]
-- [[PersonalFormulario]]
-- [[PersonalService]]
+- [[AdministracionApiService]]
+- [[Cuenta]]
+- [[Profesional]]
 - [[ProfesionalService]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
 - [[SesionService]]

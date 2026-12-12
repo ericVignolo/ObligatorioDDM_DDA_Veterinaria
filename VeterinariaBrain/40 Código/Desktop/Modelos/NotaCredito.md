@@ -18,6 +18,7 @@ Anula un comprobante emitido sin modificarlo (A-023, RN-34). Solo la emite el Ad
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[CobroApi]]
 - [[CobroService]]
 - [[Cobros]]
 - [[Comprobante]]

@@ -372,4 +372,19 @@ public class ApiAsistenciaTests
         Assert.Equal("Veterinario", typeof(AsistenciaVeterinarioController).GetCustomAttribute<AuthorizeAttribute>()!.Roles);
         Assert.Equal("Administrador", typeof(GuardiaController).GetCustomAttribute<AuthorizeAttribute>()!.Roles);
     }
+
+    [Fact]
+    public async Task Los_parametros_de_asistencia_salen_de_la_configuracion_o_de_los_valores_por_defecto()
+    {
+        var (s, d, _) = Escenario();
+        d.Parametros.Add(new Parametro { Clave = "asistencia.tarifa_base", Valor = "2000" });
+        d.Parametros.Add(new Parametro { Clave = "asistencia.cobertura_km", Valor = "45" });
+
+        var p = await s.ParametrosAsync();
+
+        Assert.Equal(2000m, p.TarifaBase);
+        Assert.Equal(45, p.CoberturaKm);
+        Assert.Equal(AsistenciaService.TarifaKmPorDefecto, p.TarifaKm);
+        Assert.Equal(AsistenciaService.MinutosRojoPorDefecto, p.MinutosEscaladoRojo);
+    }
 }
