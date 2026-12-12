@@ -21,6 +21,8 @@ Diego preguntó si convenía dejar en memoria lo que habíamos decidido el 2026-
   - **Rotación de stock:** consumo en consultas de los últimos 30 días y días de cobertura.
   - Si «desde» es posterior a «hasta», o el período pasa de un año, devuelve 400 `PERIODO_INVALIDO`.
   - Blazor: `/panel/admin/indicadores` le pide los datos a la API.
+- **Verificación en dos pasos del Administrador (RNF-SEG-04).** La API la exige para `/api/v1/admin`, pero Blazor no tenía cómo activarla, así que el Administrador no podía usar el panel. Se agregó la pantalla `/panel/dos-pasos`: pide la clave a la API, la muestra en grupos de 4 para cargarla en Google o Microsoft Authenticator y la activa con el código. El admin sin los dos pasos va directo ahí al ingresar. No se agregaron dependencias: sin QR, con la clave escrita.
+- **Guía de prueba completa:** `docs/pruebas/GUIA_PRUEBA_BLAZOR_API.md`. **Diego la recorrió entera con F5 el 11/12 y anduvo todo.**
 - **Arreglo:** `AdminHorarios` y `AdminPersonal` usaban la lista de profesionales en memoria; ahora la leen de la API.
 
 ## Archivos tocados
@@ -56,8 +58,14 @@ Diego preguntó si convenía dejar en memoria lo que habíamos decidido el 2026-
    - Cobrá algo en Recepción y tocá **Actualizar**: el ingreso aparece en «Ingresos por servicio».
    - Poné «Período desde» posterior a «Hasta» y tocá **Actualizar**: sale un error en rojo.
 
+## Notas de la prueba
+
+- La solución de Blazor incluye el proyecto de la API, así que no se puede tener la API corriendo en otra ventana: Visual Studio no puede reemplazar el `.exe`. Se arranca todo desde la solución de Blazor con **Varios proyectos de inicio** (Api y Blazor en «Iniciar», Tests en «Ninguna»).
+- Un ajuste de inventario se registró como +1000 porque se escribió sin el signo menos. La API rechaza bien los negativos que dejan el stock bajo cero.
+- El pedido de eliminación de datos se rechaza si el cliente tiene turnos próximos, cargos o animales internados. Es correcto.
+
 ## Qué falta
 
-- El cliente **Mi cuenta** del móvil, en modo lectura, y la asistencia del móvil siguen en memoria.
+- **Móvil (12/12):** primero resolver la conexión de Expo Go con Metro y la API, y después probarlo. Siguen en memoria la asistencia, de cliente y de veterinario, y Mi cuenta en modo lectura; la API ya tiene `PUT cuentas/yo` y `yo/contrasena`.
 - C-034 (sacar los botones de datos de ejemplo) y C-035 a C-041.
 - Mezclar el #58, el #59 y el #60, en ese orden, después de probar con F5.
