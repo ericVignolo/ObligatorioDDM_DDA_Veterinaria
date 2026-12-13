@@ -63,6 +63,9 @@ export function recordar(animal: Animal): void {
   }
 }
 
+// Id de una especie por su nombre (después de cargarEspecies); undefined si no está.
+export const idDeEspecie = (nombre: string) => idsEspecie.get(nombre);
+
 // Lista de especies de la API (para el formulario y su id).
 export async function cargarEspecies(): Promise<string | null> {
   if (idsEspecie.size > 0) return null;

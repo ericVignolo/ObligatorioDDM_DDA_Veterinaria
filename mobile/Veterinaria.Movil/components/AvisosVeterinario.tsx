@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useAviso } from '../context/AvisoContext';
 import { useSesion } from '../context/SesionContext';
+import { cargarDeVeterinario } from '../services/asistenciaService';
 import { avisosDe, cambiarNotificacion, notificaEnTelefono, tiposDeAviso, type AvisoVeterinario, type TipoAvisoVeterinario } from '../services/avisoVeterinarioService';
 import { Casilla } from './Casilla';
 import { Insignia } from './Insignia';
@@ -27,7 +28,11 @@ export function AvisosVeterinario() {
   const [avisos, setAvisos] = useState<AvisoVeterinario[]>([]);
   const [, setCambio] = useState(0);
 
-  const leer = useCallback(() => setAvisos(avisosDe(usuario)), [usuario]);
+  // Las asistencias ofrecidas se leen de la API; el resto de los avisos sale de lo ya cargado.
+  const leer = useCallback(() => {
+    setAvisos(avisosDe(usuario));
+    if (usuario?.rol === 'Veterinario') void cargarDeVeterinario().then(() => setAvisos(avisosDe(usuario)));
+  }, [usuario]);
   useFocusEffect(leer);
   useEffect(() => {
     const id = setInterval(leer, 30_000);

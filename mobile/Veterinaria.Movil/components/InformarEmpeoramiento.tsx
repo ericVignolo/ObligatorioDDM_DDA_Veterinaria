@@ -18,13 +18,17 @@ export function InformarEmpeoramiento({ solicitudId, clienteId, nivelActual, onL
   const [datos, setDatos] = useState<DatosEmpeoramiento>(empeoramientoVacio);
   const [errores, setErrores] = useState<Errores<DatosEmpeoramiento>>({});
   const [mensaje, setMensaje] = useState('');
+  const [enviando, setEnviando] = useState(false);
   const niveles = NIVELES.filter((n) => prioridad(n.nombre) <= prioridad(nivelActual));
 
-  const enviar = () => {
+  const enviar = async () => {
+    if (enviando) return;
     const e = validarEmpeoramiento(datos);
     setErrores(e);
     if (Object.keys(e).length > 0) return;
-    const r = informarEmpeoramiento(solicitudId, clienteId, datos);
+    setEnviando(true);
+    const r = await informarEmpeoramiento(solicitudId, clienteId, datos);
+    setEnviando(false);
     if (!r.exito) return setMensaje(r.mensaje);
     avisar(r.mensaje, 'exito');
     onListo();
@@ -61,7 +65,7 @@ export function InformarEmpeoramiento({ solicitudId, clienteId, nivelActual, onL
       />
       <Nota>Si es grave, además llamá a la guardia.</Nota>
       {mensaje ? <Text accessibilityRole="alert" className="font-nunito-semi text-base text-peligro dark:text-peligro-oscuro">{mensaje}</Text> : null}
-      <Boton texto="Enviar aviso" icono="alert-circle-outline" variante="peligro" onPress={enviar} />
+      <Boton texto="Enviar aviso" icono="alert-circle-outline" variante="peligro" onPress={() => void enviar()} deshabilitado={enviando} />
       <Boton texto="Cancelar" variante="terciario" onPress={onCancelar} />
     </View>
   );

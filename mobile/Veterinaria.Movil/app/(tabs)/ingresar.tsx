@@ -1,8 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { FilaAcciones } from '../../components/FilaAcciones';
-import { puedeReiniciar, reiniciarDemostracion } from '../../services/demoService';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
 import { Insignia } from '../../components/Insignia';
@@ -21,8 +19,8 @@ import { correoValido } from '../../utils/validacion';
 // Cuentas de prueba del personal que trae la base de la API (contraseña Vitalia2026!).
 // Los clientes se crean con «Crear cuenta». Completan el formulario, no lo saltean.
 const PRUEBAS = [
-  { texto: 'Dra. Lucía Ferreira · Veterinario', correo: 'ferreira@vitalia.uy' },
-  { texto: 'Laura Benítez · Recepción', correo: 'recepcion@vitalia.uy' },
+  { texto: 'Dra. Lucía Ferreira · Veterinaria', correo: 'ferreira@vitalia.uy' },
+  { texto: 'Dr. Martín Silveira · Veterinario (grandes animales)', correo: 'silveira@vitalia.uy' },
 ];
 
 // Ingreso (A-008, B-006). Acción protegida → ingresar → volver a lo que se estaba haciendo (A-011, D-REG-05).
@@ -152,35 +150,29 @@ export default function Ingresar() {
 
       <Boton texto="Crear cuenta" icono="person-add-outline" variante="secundario" onPress={() => router.push('/registro')} />
 
-      <Tarjeta>
-        <Insignia texto="Demostración" tipo="info" />
-        <Subtitulo>Cuentas de prueba</Subtitulo>
-        <Nota>Completan el correo y la contraseña de demostración; después tocá «Ingresar».</Nota>
-        <View className="mt-1 gap-2">
-          {PRUEBAS.map((c) => (
-            <Boton
-              key={c.correo}
-              texto={c.texto}
-              variante="secundario"
-              onPress={() => {
-                setCorreo(c.correo);
-                setContrasena(CONTRASENA_DEMO);
-                setErrores({});
-                setMensaje('');
-              }}
-            />
-          ))}
-        </View>
-        {/* B-019: cada recorrido de demostración arranca con los mismos datos (docs/analisis/RECORRIDOS_MOVILES_DEMO.md). */}
-        {puedeReiniciar() ? (
-          <>
-            <Nota>¿Querés repetir un recorrido desde el principio? Reiniciá la demostración: vuelven los datos iniciales y se cierra la sesión.</Nota>
-            <FilaAcciones>
-              <Boton texto="Reiniciar la demostración" icono="reload-outline" variante="terciario" onPress={reiniciarDemostracion} />
-            </FilaAcciones>
-          </>
-        ) : null}
-      </Tarjeta>
+      {/* C-034: las cuentas de la semilla de la API se muestran solo en desarrollo (Expo Go), para la prueba y la defensa. */}
+      {__DEV__ ? (
+        <Tarjeta>
+          <Insignia texto="Solo en desarrollo" tipo="info" />
+          <Subtitulo>Cuentas de prueba</Subtitulo>
+          <Nota>Completan el correo y la contraseña del personal de prueba; después tocá «Ingresar». Como cliente, usá la cuenta que creaste.</Nota>
+          <View className="mt-1 gap-2">
+            {PRUEBAS.map((c) => (
+              <Boton
+                key={c.correo}
+                texto={c.texto}
+                variante="secundario"
+                onPress={() => {
+                  setCorreo(c.correo);
+                  setContrasena(CONTRASENA_DEMO);
+                  setErrores({});
+                  setMensaje('');
+                }}
+              />
+            ))}
+          </View>
+        </Tarjeta>
+      ) : null}
     </Pantalla>
   );
 }

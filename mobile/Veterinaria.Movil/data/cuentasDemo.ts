@@ -1,7 +1,7 @@
 import type { Usuario } from '../types/Usuario';
 
-// Cuentas de demostración: las mismas que CuentaService y PersonalService de Blazor y que la semilla de la API.
-// Contraseña de todas: Vitalia2026! (solo demostración). El formulario real de ingreso llega en B-006.
+// Personal de la semilla de la API. La contraseña solo se usa para los botones de «Cuentas de prueba» del ingreso,
+// que aparecen únicamente en desarrollo (__DEV__) (C-034). El ingreso real lo valida la API.
 export const CONTRASENA_DEMO = 'Vitalia2026!';
 
 export const cuentasDemo: Usuario[] = [

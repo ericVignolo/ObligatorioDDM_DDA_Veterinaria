@@ -10,35 +10,40 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
 import { obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
-import { cola, COBERTURA_KM, deVeterinario, enHorarioClinica, MINUTOS_ESCALAR_ROJO, paraProximoDia } from '../../services/asistenciaService';
+import { EstadoCarga } from '../../components/EstadoCarga';
+import * as Asistencia from '../../services/asistenciaService';
+import { cargarDeVeterinario, cargarParametros, deVeterinario, enHorarioClinica, paraProximoDia } from '../../services/asistenciaService';
 import type { SolicitudAsistencia } from '../../types/Asistencia';
 
 const SEGUNDOS_ACTUALIZAR = 30;
 
-// Asistencias del Veterinario (B-015, RF-VET-16, RF-VET-17), como Asistencias.razor: arriba las que le ofrecieron
-// o aceptó y, debajo, la cola de la clínica por prioridad, para leer. Ofrecer y registrar por teléfono es de Recepción.
+// Asistencias del Veterinario (B-015, RF-VET-16, RF-VET-17), como «Para vos» de Asistencias.razor: las que le
+// ofrecieron y las que aceptó, por prioridad. La cola completa, ofrecer y registrar por teléfono son de Recepción.
+// Se leen de la API al entrar y cada 30 segundos.
 export default function Asistencias() {
   const router = useRouter();
   const { usuario } = useSesion();
   const personalId = usuario?.rol === 'Veterinario' ? usuario.id : null;
   const [mias, setMias] = useState<SolicitudAsistencia[]>([]);
-  const [resto, setResto] = useState<SolicitudAsistencia[]>([]);
   const [ahora, setAhora] = useState(Date.now());
+  const [listo, setListo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  // Se vuelve a leer al entrar y cada 30 segundos (los plazos de RN-50 y RN-55 corren solos).
+  const cargar = useCallback(async () => {
+    if (personalId === null) return;
+    const [e] = await Promise.all([cargarDeVeterinario(), cargarParametros('Veterinario')]);
+    setError(e);
+    setListo(e === null);
+    setMias(deVeterinario());
+    setAhora(Date.now());
+  }, [personalId]);
+
   useFocusEffect(
     useCallback(() => {
-      const cargar = () => {
-        if (personalId === null) return;
-        const propias = deVeterinario(personalId);
-        setMias(propias);
-        setResto(cola().filter((s) => !propias.includes(s)));
-        setAhora(Date.now());
-      };
-      cargar();
-      const reloj = setInterval(cargar, SEGUNDOS_ACTUALIZAR * 1000);
+      void cargar();
+      const reloj = setInterval(() => void cargar(), SEGUNDOS_ACTUALIZAR * 1000);
       return () => clearInterval(reloj);
-    }, [personalId]),
+    }, [cargar]),
   );
 
   if (personalId === null) {
@@ -56,7 +61,7 @@ export default function Asistencias() {
 
   const tarjeta = (s: SolicitudAsistencia) => {
     const animal = s.animalId ? obtenerAnimal(s.animalId) : undefined;
-    const ofrecidaAMi = s.estado === 'Ofrecida' && s.ofrecidaA.includes(personalId);
+    const ofrecidaAMi = s.ofrecidaAMi;
     return (
       <Tarjeta
         key={s.id}
@@ -67,7 +72,7 @@ export default function Asistencias() {
           <View className="flex-1 gap-2">
             <NivelAsistencia nivel={s.nivel} />
             <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">
-              N.º {s.id} · {animal?.nombre ?? 'Sin registrar'} · {s.especie}
+              N.º {s.id} · {animal?.nombre ?? (s.animalNombre || 'Sin registrar')} · {s.especie}
               {s.cantidad > 1 ? ` (${s.cantidad})` : ''}
             </Text>
             <Parrafo suave>
@@ -83,7 +88,7 @@ export default function Asistencias() {
             tipo={ofrecidaAMi || s.estado === 'Requiere coordinación de Recepción' ? 'aviso' : s.veterinarioId === personalId ? 'exito' : 'neutro'}
           />
           {s.reevaluacionPedida ? <Insignia texto="Reevaluación pedida (24 h)" tipo="info" /> : null}
-          {paraProximoDia(s, ahora) ? <Insignia texto="Próximo día de atención" tipo="neutro" /> : null}
+          {paraProximoDia(s) ? <Insignia texto="Próximo día de atención" tipo="neutro" /> : null}
         </View>
       </Tarjeta>
     );
@@ -93,7 +98,7 @@ export default function Asistencias() {
     <Pantalla>
       <Titulo>Asistencias</Titulo>
       <Nota>
-        Orden: rojo, naranja, amarillo y verde; dentro de cada nivel, la más antigua primero. Cobertura {COBERTURA_KM} km · un rojo sin aceptar en {MINUTOS_ESCALAR_ROJO} minutos pasa a Recepción.
+        Orden: rojo, naranja, amarillo y verde; dentro de cada nivel, la más antigua primero. Cobertura {Asistencia.COBERTURA_KM} km · un rojo sin aceptar en {Asistencia.MINUTOS_ESCALAR_ROJO} minutos pasa a Recepción.
       </Nota>
       {!enHorarioClinica(ahora) ? (
         <View className="rounded-tarjeta bg-superficie-2 p-4 dark:bg-superficie-2-oscuro">
@@ -102,11 +107,14 @@ export default function Asistencias() {
       ) : null}
 
       <Subtitulo punto="aviso">Para vos</Subtitulo>
-      {mias.length === 0 ? <Nota>No tenés solicitudes ofrecidas ni aceptadas.</Nota> : mias.map(tarjeta)}
-
-      <Subtitulo punto="suave">Cola de la clínica</Subtitulo>
-      {resto.length === 0 ? <Nota>No hay otras solicitudes activas.</Nota> : resto.map(tarjeta)}
-      <Nota>Recepción ofrece cada solicitud a un veterinario elegible por especie y disponibilidad (RN-54).</Nota>
+      {!listo && mias.length === 0 ? (
+        <EstadoCarga error={error} reintentar={() => void cargar()} />
+      ) : mias.length === 0 ? (
+        <Nota>No tenés solicitudes ofrecidas ni aceptadas.</Nota>
+      ) : (
+        mias.map(tarjeta)
+      )}
+      <Nota>Recepción ve la cola completa y ofrece cada solicitud a un veterinario elegible por especie y disponibilidad (RN-54).</Nota>
     </Pantalla>
   );
 }

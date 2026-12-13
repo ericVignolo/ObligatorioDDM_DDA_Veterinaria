@@ -28,6 +28,11 @@ public class AsistenciasController : ControllerBase
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
     public async Task<ActionResult> Crear(SolicitudAppDto datos) => Problemas.Desde(await _service.CrearDesdeAppAsync(User.CuentaId(), datos));
 
+    // GET /api/v1/asistencias/parametros → cobertura y tarifas vigentes, para estimar el costo antes de enviar (RF-CLI-25)
+    [HttpGet("parametros")]
+    [ProducesResponseType(typeof(ParametrosAsistenciaDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult> Parametros() => Ok(await _service.ParametrosAsync());
+
     // GET /api/v1/asistencias
     [HttpGet]
     [ProducesResponseType(typeof(List<SolicitudAsistenciaReadDto>), StatusCodes.Status200OK)]
@@ -142,6 +147,11 @@ public class AsistenciaVeterinarioController : ControllerBase
     {
         _service = service;
     }
+
+    // GET /api/v1/veterinario/asistencias/parametros → cobertura, escalado y tarifas vigentes (para la app)
+    [HttpGet("parametros")]
+    [ProducesResponseType(typeof(ParametrosAsistenciaDto), StatusCodes.Status200OK)]
+    public async Task<ActionResult> Parametros() => Ok(await _service.ParametrosAsync());
 
     // GET /api/v1/veterinario/asistencias → ofrecidas a mí y las que acepté
     [HttpGet]
