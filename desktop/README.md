@@ -1,6 +1,6 @@
 # Interfaz para computadora — `Veterinaria.Blazor`
 
-Aplicación **Blazor Web App** en **C# / .NET 10** (interactividad Server, ubicación Global) para Visitante, Cliente, Recepción, Veterinario y Administración. Se construye en la sección A (rama `desarrollo`, DT-ORG-09) con **datos de demostración** y se conecta a la API en la sección C.
+Aplicación **Blazor Web App** en **C# / .NET 10** (interactividad Server, ubicación Global) para Visitante, Cliente, Recepción, Veterinario y Administración. Se construyó en la sección A con datos en memoria y en la sección C se conectó entera a la API (`XxxApiService` con `ApiCliente`). Quedan en memoria solo los servicios que usan las pruebas de la sección A.
 
 - Abrir `Veterinaria.Blazor/Veterinaria.Blazor.slnx` en Visual Studio 2026 y ejecutar con **F5**.
 - Reglas comunes: [principios vigentes](../docs/contexto-base/CONTEXTO_BASE.md#31-principios-vigentes). Convenciones del docente: [`AGENTS.md`](../AGENTS.md).
@@ -185,7 +185,6 @@ flowchart LR
 | `/panel/admin/derechos` | `Pages/AdminDerechos.razor` | A-028 | DerechosService, CuentaService, SesionService · Administrador |
 | Mi cuenta → comunicaciones y datos | `Components/MisComunicaciones.razor`, `Components/MisDerechos.razor` | A-028 | ComunicacionesService, DerechosService · Cliente |
 | Accesibilidad y adaptación (transversal) | `Components/Layout/*`, `wwwroot/app.css` | A-029 | Sin servicios · ver `docs/analisis/ESPECIFICACION_ACCESIBILIDAD.md` |
-| `/demo` | `Pages/Demostracion.razor` | A-030 | RecorridosService · público; franja de simulación en `MainLayout` |
 | `/panel/historia/{AnimalId}` | `Pages/HistoriaClinica.razor` | A-020, A-021 | AnimalService, CuentaService, ConsultaService, SesionService · `RegistroClinico`, `CarnetSanitario` |
 | `/animales/{Id}/historia` | `Pages/HistoriaAnimal.razor` | A-020 | AnimalService, ConsultaService, SesionService · `RegistroClinico`, `RequiereSesion` |
 | `/turnos` | `Pages/Turnos.razor` | A-015, A-016 | AgendaService, AnimalService, PrestacionService, ProfesionalService, ClinicaService, SesionService |

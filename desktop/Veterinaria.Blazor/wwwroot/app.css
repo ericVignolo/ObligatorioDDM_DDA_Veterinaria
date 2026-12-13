@@ -417,25 +417,6 @@ main:focus {
     }
 }
 
-/* A-030: marca de simulación visible en todas las pantallas. */
-.demo-banner {
-    background: var(--v-aviso-suave);
-    color: var(--v-texto-aviso);
-    border-bottom: 1px solid var(--v-aviso-suave);
-    font-size: 0.875rem;
-    padding-top: 0.35rem;
-    padding-bottom: 0.35rem;
-}
-
-.demo-banner a {
-    color: var(--v-texto-aviso);
-    font-weight: 600;
-}
-
-@media print {
-    .demo-banner { display: none; }
-}
-
 /* Foto del animal (RF-CLI-01): miniatura redonda en listas y encabezados, cuadrada en la ficha y el formulario. */
 .foto-animal {
     object-fit: cover;
