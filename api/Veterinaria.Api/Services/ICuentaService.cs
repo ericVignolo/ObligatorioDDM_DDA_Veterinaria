@@ -14,6 +14,8 @@ public interface ICuentaService
     Task<Resultado<MensajeDto>> ConfirmarRecuperacionAsync(NuevaContrasenaDto datos);
 
     Task<Resultado<CuentaReadDto>> ObtenerPerfilAsync(int cuentaId);
+    Task<Resultado<CuentaReadDto>> ActualizarPerfilAsync(int cuentaId, PerfilUpdateDto datos);
+    Task<Resultado<MensajeDto>> CambiarContrasenaAsync(int cuentaId, CambioContrasenaDto datos);
 
     // D-REG-02: borra las cuentas que no se verificaron en 7 días (lo corre la tarea diaria). Devuelve cuántas.
     Task<int> EliminarNoVerificadasAsync();

@@ -18,5 +18,4 @@ Alta de una cuenta del personal por el Administrador (A-027, RF-ADM-01).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminPersonal]]
 - [[AdministracionService]]

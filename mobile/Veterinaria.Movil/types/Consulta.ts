@@ -40,6 +40,8 @@ export type Consulta = {
   indicaciones: string;
   enmiendas: Enmienda[];
   adjuntos: Adjunto[];
+  // Con la API (C-033): las vacunas aplicadas en la consulta, ya descriptas.
+  vacunas?: string[];
 };
 
 // ---------------------------------------------------------------------------------------------------------------

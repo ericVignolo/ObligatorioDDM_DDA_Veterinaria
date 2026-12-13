@@ -11,9 +11,9 @@ generado: true
 
 Turno reservado (B-008, CU-CLI-02). Mismos campos que Models/Turno.cs de Blazor que usa el Cliente.
 
-**Tareas:** B-008
+**Tareas:** B-008, C-033
 
-**Requisitos y decisiones:** CU-CLI-02
+**Requisitos y decisiones:** CU-CLI-02, RN-06
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
@@ -25,7 +25,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[avisos (Móvil)]]
 - [[consentimientoService (Móvil)]]
 - [[consultaService (Móvil)]]
-- [[preferencias (Móvil)]]
 - [[turnos (Móvil)]]
 
 ## En las otras aplicaciones

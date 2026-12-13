@@ -40,11 +40,5 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[TarifaFormulario]]
 - [[VacunaService]]
 
-## Usado por (si cambia, revisar estos)
-- [[AdminHorarios]]
-- [[AdminParametros]]
-- [[AdminPersonal]]
-- [[AdminServicios]]
-
 ## En las otras aplicaciones
 - [[AdministracionService (API)]]

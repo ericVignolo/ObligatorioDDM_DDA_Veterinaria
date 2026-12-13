@@ -79,6 +79,22 @@ public class DeudaClienteApi
     public string Aviso { get; set; } = "";
 }
 
+// Alerta sanitaria del cliente (RF-CLI-07): GET /api/v1/alertas-sanitarias y /animales/{id}/carnet.
+public class ItemCarnetApi
+{
+    public int AplicacionId { get; set; }
+    public int AnimalId { get; set; }
+    public string Animal { get; set; } = "";
+    public string Producto { get; set; } = "";
+    public string Tipo { get; set; } = "";
+    public string Laboratorio { get; set; } = "";
+    public string Lote { get; set; } = "";
+    public DateOnly FechaAplicacion { get; set; }
+    public DateOnly FechaRefuerzo { get; set; }
+    public string Estado { get; set; } = "";
+    public int DiasParaRefuerzo { get; set; }
+}
+
 // Respuesta del envío del comprobante al cliente (RF-REC-07).
 public class ComunicacionEnviadaApi
 {

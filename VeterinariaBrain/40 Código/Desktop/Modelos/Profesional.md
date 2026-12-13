@@ -25,6 +25,8 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 ## Usado por (si cambia, revisar estos)
 - [[AdminHorarios]]
 - [[AdminIndicadores]]
+- [[AdminPersonal]]
+- [[AdministracionApi]]
 - [[AgendaApiService]]
 - [[AgendaRecepcion]]
 - [[AsistenciaService]]

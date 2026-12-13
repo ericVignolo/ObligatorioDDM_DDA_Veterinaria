@@ -1,6 +1,6 @@
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject ComunicacionesService Servicio
+@inject ComunicacionesApiService ComunicacionesApi
 
 @* A-028, RF-CLI-18, RF-CLI-20: preferencias por tipo de comunicación y bandeja del cliente. Los opcionales arrancan apagados (RN-43). *@
 <section class="mb-4" aria-labelledby="titulo-comunicaciones">
@@ -22,18 +22,19 @@
                 @for (var i = 0; i < preferencias.Count; i++)
                 {
                     var fila = preferencias[i];
-                    var nombre = fila.Tipo.Nombre;
+                    var nombre = fila.Tipo;
+                    var tipoId = fila.TipoId;
                     var idCampo = $"pref-comunicacion-{i}";
                     <tr>
                         <td>
                             <label for="@idCampo" class="fw-bold">@nombre</label>
-                            <span class="d-block small text-muted">@fila.Tipo.Descripcion @(fila.Tipo.Esencial ? "Es parte del servicio." : "Es opcional.")</span>
+                            <span class="d-block small text-muted">@fila.Descripcion @(fila.Esencial ? "Es parte del servicio." : "Es opcional.")</span>
                         </td>
                         <td style="min-width: 11rem;">
-                            <select id="@idCampo" class="form-select form-select-sm" value="@fila.Canal" @onchange="e => Cambiar(nombre, e)">
+                            <select id="@idCampo" class="form-select form-select-sm" value="@fila.Canal" @onchange="e => Cambiar(tipoId, nombre, e)">
                                 <option value="@ComunicacionesService.Correo">@ComunicacionesService.Correo</option>
                                 <option value="@ComunicacionesService.SoloApp">@ComunicacionesService.SoloApp</option>
-                                @if (!fila.Tipo.Esencial)
+                                @if (!fila.Esencial)
                                 {
                                     <option value="@ComunicacionesService.Ninguno">@ComunicacionesService.Ninguno</option>
                                 }
@@ -82,39 +83,40 @@
     [Parameter]
     public Cuenta Cuenta { get; set; } = new();
 
-    private List<(TipoComunicacion Tipo, string Canal)> preferencias = new();
-    private List<Comunicacion> mensajes = new();
-    private HashSet<int> abiertos = new();
+    private List<PreferenciaApi> preferencias = new();
+    private List<ComunicacionApi> mensajes = new();
+    private HashSet<long> abiertos = new();
     private string mensaje = "";
     private bool exito;
 
-    protected override void OnParametersSet()
+    // Sección C, tramo 10: preferencias y bandeja del cliente con la API.
+    protected override async Task OnParametersSetAsync()
     {
-        Cargar();
+        await Cargar();
     }
 
-    private void Cargar()
+    private async Task Cargar()
     {
-        preferencias = Servicio.PreferenciasDe(Cuenta.Id);
-        mensajes = Servicio.DeCuenta(Cuenta.Id);
+        preferencias = (await ComunicacionesApi.PreferenciasAsync()).Valor ?? new();
+        mensajes = (await ComunicacionesApi.BandejaAsync()).Valor?.Items ?? new();
     }
 
-    private void Cambiar(string tipo, ChangeEventArgs e)
+    private async Task Cambiar(int tipoId, string tipo, ChangeEventArgs e)
     {
-        var resultado = Servicio.CambiarPreferencia(Cuenta.Id, tipo, e.Value?.ToString() ?? "");
-        mensaje = resultado.Mensaje;
-        exito = resultado.Exito;
-        Cargar();
+        var canal = e.Value?.ToString() ?? "";
+        var r = await ComunicacionesApi.CambiarPreferenciaAsync(tipoId, canal);
+        exito = r.Exito;
+        mensaje = r.Exito ? $"Listo: «{tipo}» → {canal}. Vale para los próximos mensajes." : r.Mensaje;
+        await Cargar();
     }
 
-    private void Alternar(int id)
+    private async Task Alternar(long id)
     {
         if (!abiertos.Remove(id))
         {
             abiertos.Add(id);
-            Servicio.MarcarLeida(id, Cuenta.Id);
+            await ComunicacionesApi.MarcarLeidaAsync(id);
+            await Cargar();
         }
-
-        Cargar();
     }
 }

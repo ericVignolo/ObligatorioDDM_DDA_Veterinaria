@@ -135,6 +135,20 @@ public class AsistenciaService : IAsistenciaService
             Entero(ClaveGuardia, GuardiaPorDefecto));
     }
 
+    // Los mismos valores con los que se calcula el costo, para mostrarlos antes de confirmar.
+    public async Task<ParametrosAsistenciaDto> ParametrosAsync()
+    {
+        var p = await LeerParametrosAsync();
+        return new ParametrosAsistenciaDto
+        {
+            CoberturaKm = p.Cobertura,
+            MinutosEscaladoRojo = p.MinutosRojo,
+            TarifaBase = p.Base,
+            TarifaKm = p.PorKm,
+            TarifaAnimalExtra = p.PorAnimal
+        };
+    }
+
     // RN-58: base + distancia + animales extra; la orientación no tiene costo.
     private static decimal Costo(Parametros p, string modalidad, int km, int cantidad)
         => modalidad == Visita ? p.Base + p.PorKm * km + p.PorAnimal * Math.Max(0, cantidad - 1) : 0;

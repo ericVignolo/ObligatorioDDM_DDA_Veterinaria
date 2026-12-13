@@ -29,7 +29,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Turno]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminParametros]]
 - [[AdministracionService]]
 - [[BitacoraService]]
 - [[ConsultaService]]

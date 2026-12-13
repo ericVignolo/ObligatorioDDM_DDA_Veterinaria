@@ -18,6 +18,5 @@ Alta y edición de un servicio por el Administrador (A-027, RF-ADM-02). El preci
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminServicios]]
 - [[AdministracionService]]
 - [[PrestacionService]]

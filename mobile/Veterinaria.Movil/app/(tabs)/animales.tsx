@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { FotoAnimal } from '../../components/FotoAnimal';
@@ -10,8 +10,10 @@ import { Tarjeta } from '../../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
-import { cargarEjemplos, obtenerDe } from '../../services/animalService';
-import { cargarCarnetEjemplo } from '../../services/vacunaService';
+import { EstadoCarga } from '../../components/EstadoCarga';
+import { useCarga } from '../../hooks/useCarga';
+import { useAviso } from '../../context/AvisoContext';
+import { cargarEjemplos, cargarMisAnimales, obtenerDe } from '../../services/animalService';
 import type { Animal } from '../../types/Animal';
 
 // «Mis animales» del Cliente (B-007, RF-CLI-01). Solo ve los animales de los que es responsable (RN-18).
@@ -19,14 +21,11 @@ export default function Animales() {
   const router = useRouter();
   const { usuario } = useSesion();
   const cuentaId = usuario?.rol === 'Cliente' ? usuario.id : null;
-  const [animales, setAnimales] = useState<Animal[]>([]);
-
-  // Se vuelve a leer cada vez que se entra, para ver los altas y cambios recién guardados.
-  useFocusEffect(
-    useCallback(() => {
-      setAnimales(cuentaId === null ? [] : obtenerDe(cuentaId));
-    }, [cuentaId]),
-  );
+  const avisar = useAviso();
+  const [cargandoEjemplos, setCargandoEjemplos] = useState(false);
+  // Se vuelve a leer de la API cada vez que se entra, para ver las altas y los cambios recién guardados.
+  const carga = useCarga(async () => (cuentaId === null ? null : cargarMisAnimales(cuentaId)), [cuentaId]);
+  const animales: Animal[] = cuentaId === null ? [] : obtenerDe(cuentaId);
 
   if (cuentaId === null) {
     return (
@@ -36,10 +35,15 @@ export default function Animales() {
     );
   }
 
-  const ejemplos = () => {
-    cargarEjemplos(cuentaId);
-    cargarCarnetEjemplo(cuentaId);
-    setAnimales(obtenerDe(cuentaId));
+  if (!carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
+
+  const ejemplos = async () => {
+    if (cargandoEjemplos) return;
+    setCargandoEjemplos(true);
+    const r = await cargarEjemplos(cuentaId);
+    setCargandoEjemplos(false);
+    if (!r.exito) avisar(r.mensaje, 'error');
+    await carga.recargar();
   };
 
   return (

@@ -4,11 +4,16 @@ import { TarjetaPrestacion } from '../../components/TarjetaPrestacion';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
 import { obtenerPublicas } from '../../services/prestacionService';
+import { useCatalogo } from '../../hooks/useCatalogo';
+import { EstadoCarga } from '../../components/EstadoCarga';
 
 // Catálogo público (RF-VIS-01, D-CAT-02/04): solo servicios publicados y con precio.
 export default function Servicios() {
   const router = useRouter();
   const { usuario } = useSesion();
+  const catalogo = useCatalogo();
+
+  if (!catalogo.listo) return <EstadoCarga error={catalogo.error} reintentar={catalogo.recargar} />;
 
   return (
     <FlatList

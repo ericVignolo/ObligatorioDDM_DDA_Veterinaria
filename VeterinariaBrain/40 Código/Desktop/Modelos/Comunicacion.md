@@ -18,9 +18,7 @@ Un mensaje al cliente (resumen clínico, aviso de refuerzo, comprobante, alerta)
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[Comunicaciones]]
 - [[ComunicacionesService]]
-- [[MisComunicaciones]]
 
 ## En las otras aplicaciones
 - [[Comunicacion (Móvil)]]

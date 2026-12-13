@@ -1,9 +1,9 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
-import { FotoAnimal } from '../../components/FotoAnimal';
+import { EstadoCarga } from '../../components/EstadoCarga';
 import { Pantalla } from '../../components/Pantalla';
 import { RegistroClinico } from '../../components/RegistroClinico';
 import { Tarjeta } from '../../components/Tarjeta';
@@ -11,31 +11,42 @@ import { Nota, Parrafo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
-import { historiaParaVeterinario, LARGO_MOTIVO_ACCESO, necesitaMotivo, registrarLectura } from '../../services/historiaService';
+import { useCarga } from '../../hooks/useCarga';
+import { aConsulta, historiaVeterinario, type HistoriaApi } from '../../services/api/atencionApi';
+import { LARGO_MOTIVO_ACCESO } from '../../services/historiaService';
 
-// Historia clínica de un paciente para el Veterinario (B-015, «paciente autorizado»), como HistoriaClinica.razor.
-// Con un turno, una internación o una asistencia activos se lee directamente; si no, pide el motivo del acceso,
-// que queda registrado (P-RC-05, RN-40). Solo lectura: las enmiendas y la consulta nueva llegan en B-016.
+// Historia clínica de un paciente para el Veterinario (B-015, «paciente autorizado») con la API (C-033, tramo 6),
+// como HistoriaClinica.razor. Con un turno o una internación activos la API la entrega directamente; si no, pide
+// el motivo del acceso, que queda registrado (P-RC-05, RN-40). Solo lectura.
 export default function HistoriaPaciente() {
   const router = useRouter();
   const avisar = useAviso();
   const { usuario } = useSesion();
-  const { animalId } = useLocalSearchParams<{ animalId: string }>();
+  const { animalId, nombre } = useLocalSearchParams<{ animalId: string; nombre?: string }>();
   const id = Number(animalId);
   const esVeterinario = usuario?.rol === 'Veterinario';
-  const animal = esVeterinario ? obtenerAnimal(id) : undefined;
-  const pideMotivo = animal ? necesitaMotivo(animal.id) : false;
-  const [autorizado, setAutorizado] = useState(false);
+  const [historia, setHistoria] = useState<HistoriaApi | null>(null);
+  const [pideMotivo, setPideMotivo] = useState(false);
+  const [conMotivo, setConMotivo] = useState(false);
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
+  const [enviando, setEnviando] = useState(false);
 
-  // Sin motivo necesario, la lectura se registra al abrir (RN-40).
-  useEffect(() => {
-    if (animal && !pideMotivo && !autorizado && registrarLectura(usuario, animal.id, '').exito) setAutorizado(true);
-  }, [animal, pideMotivo, autorizado, usuario]);
+  // Primero sin motivo: si la API lo pide (MOTIVO_REQUERIDO), se muestra el campo.
+  const carga = useCarga(async () => {
+    if (!esVeterinario || historia) return null;
+    const r = await historiaVeterinario(id, '');
+    if (r.codigo === 'MOTIVO_REQUERIDO') {
+      setPideMotivo(true);
+      return null;
+    }
+    if (r.estado === 403 || r.estado === 404) return null;
+    if (!r.exito || !r.valor) return r.mensaje;
+    setHistoria(r.valor);
+    return null;
+  }, [id, esVeterinario]);
 
-  if (!animal) {
+  if (!esVeterinario) {
     return (
       <Pantalla>
         <Vacio icono="paw-outline" titulo="Paciente no disponible" texto="La historia clínica completa es solo para veterinarios." accion={{ texto: 'Volver', onPress: () => router.back() }} />
@@ -43,29 +54,41 @@ export default function HistoriaPaciente() {
     );
   }
 
-  const acceder = () => {
+  if (!carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
+
+  const acceder = async () => {
     if (!motivo.trim()) return setError('Escribí el motivo.');
-    const r = registrarLectura(usuario, animal.id, motivo);
-    if (!r.exito) return setError(r.mensaje);
-    setAutorizado(true);
+    if (enviando) return;
+    setEnviando(true);
+    const r = await historiaVeterinario(id, motivo);
+    setEnviando(false);
+    if (!r.exito || !r.valor) return setError(r.mensaje);
+    setError('');
+    setConMotivo(true);
+    setHistoria(r.valor);
   };
 
-  const historia = autorizado ? historiaParaVeterinario(animal.id) : [];
+  const titulo = historia?.animal || nombre || 'Paciente';
+
+  if (!historia && !pideMotivo) {
+    return (
+      <Pantalla>
+        <Vacio icono="paw-outline" titulo="Paciente no disponible" texto="No encontramos ese paciente." accion={{ texto: 'Volver', onPress: () => router.back() }} />
+      </Pantalla>
+    );
+  }
 
   return (
     <Pantalla>
-      <Stack.Screen options={{ title: `Historia de ${animal.nombre}` }} />
-      <View className="flex-row items-center gap-3">
-        <FotoAnimal uri={animal.foto} nombre={animal.nombre} decorativa />
-        <View className="flex-1">
-          <Titulo>{animal.nombre}</Titulo>
-          <Parrafo suave>{[animal.especie, animal.raza].filter(Boolean).join(' · ')}</Parrafo>
-        </View>
+      <Stack.Screen options={{ title: `Historia de ${titulo}` }} />
+      <View className="gap-1">
+        <Titulo>{titulo}</Titulo>
+        {historia?.especie ? <Parrafo suave>{historia.especie}</Parrafo> : null}
       </View>
 
-      {!autorizado ? (
+      {!historia ? (
         <Tarjeta>
-          <Parrafo>Este animal no tiene un turno, una internación ni una asistencia activos con la clínica. Para leer su historia indicá el motivo del acceso; queda registrado.</Parrafo>
+          <Parrafo>Este animal no tiene un turno ni una internación activos con la clínica. Para leer su historia indicá el motivo del acceso; queda registrado.</Parrafo>
           <Campo
             etiqueta="Motivo del acceso"
             value={motivo}
@@ -76,28 +99,24 @@ export default function HistoriaPaciente() {
             error={error}
             maxLength={LARGO_MOTIVO_ACCESO}
           />
-          <Boton texto="Ver la historia" icono="folder-open-outline" onPress={acceder} />
+          <Boton texto="Ver la historia" icono="folder-open-outline" cargando={enviando} onPress={() => void acceder()} />
         </Tarjeta>
       ) : (
         <>
           <Nota>
-            {pideMotivo ? 'Acceso con motivo, registrado. ' : 'Paciente con atención activa: la lectura queda registrada. '}
+            {conMotivo ? 'Acceso con motivo, registrado. ' : 'Paciente con atención activa: la lectura queda registrada. '}
             Consultas firmadas, de la más reciente a la más antigua; las enmiendas van debajo del original.
           </Nota>
-          {animal.antecedentes.trim() ? (
+          {historia.alergias.length > 0 ? (
             <Tarjeta>
-              <Parrafo>Antecedentes que indicó el responsable: {animal.antecedentes}</Parrafo>
+              <Parrafo>Alergias registradas: {historia.alergias.join(', ')}</Parrafo>
             </Tarjeta>
           ) : null}
-          {historia.length === 0 ? (
-            <Vacio icono="document-text-outline" titulo={`Todavía no hay consultas firmadas para ${animal.nombre}`} />
+          {historia.consultas.length === 0 ? (
+            <Vacio icono="document-text-outline" titulo={`Todavía no hay consultas firmadas para ${titulo}`} />
           ) : (
-            historia.map((c) => (
-              <RegistroClinico
-                key={c.id}
-                consulta={c}
-                onAbrirAdjunto={() => avisar('Los archivos se abren con un acceso temporal que emite la API (sección C).', 'info')}
-              />
+            historia.consultas.map((c) => (
+              <RegistroClinico key={c.id} consulta={aConsulta(c)} onAbrirAdjunto={() => avisar('Los adjuntos se abren desde el escritorio.', 'info')} />
             ))
           )}
         </>

@@ -16,8 +16,10 @@ Profesionales publicados (RF-VIS-02, HU-VIS-02), sin matrícula ni datos interno
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
+- [[EstadoCarga (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[Tarjeta (Móvil)]]
 - [[Textos (Móvil)]]
 - [[Vacio (Móvil)]]
 - [[profesionalService (Móvil)]]
+- [[useCatalogo (Móvil)]]

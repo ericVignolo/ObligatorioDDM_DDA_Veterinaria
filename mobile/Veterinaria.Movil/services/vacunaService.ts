@@ -3,6 +3,8 @@ import { AVISO_CATALOGO_DEMO, productosSanitarios } from '../data/productosSanit
 import type { Animal } from '../types/Animal';
 import type { AplicacionSanitaria, EstadoRefuerzo, ItemCarnet } from '../types/Vacuna';
 import { inicioDelDia, sumarDias } from '../utils/fechas';
+import { desdeApi } from '../utils/fechasApi';
+import { api } from './api/apiCliente';
 import { obtenerDe as animalesDe, obtenerPorId as obtenerAnimal } from './animalService';
 
 // Carné sanitario y alertas de refuerzo del Cliente (B-010, RF-CLI-07), misma lógica que VacunaService de Blazor.
@@ -59,29 +61,78 @@ export function estadoDe(a: AplicacionSanitaria): EstadoRefuerzo {
   return dias <= DIAS_AVISO_REFUERZO ? 'Refuerzo próximo' : 'Vigente';
 }
 
-// Todas las aplicaciones de un animal del cliente, de la más reciente a la más antigua (RN-18).
+// ---------- Cliente con la API (C-033, tramo 7): GET /api/v1/animales/{id}/carnet y GET /api/v1/alertas-sanitarias ----------
+// La API calcula el estado y los días para el refuerzo (RN-19); acá queda lo leído.
+
+type ItemApi = {
+  aplicacionId: number;
+  animalId: number;
+  animal: string;
+  producto: string;
+  tipo: string;
+  laboratorio: string;
+  lote: string;
+  fechaAplicacion: string;
+  fechaRefuerzo: string;
+  estado: string;
+  diasParaRefuerzo: number;
+};
+
+const carnets = new Map<number, ItemCarnet[]>();
+let alertas: { animalId: number; nombre: string; item: ItemCarnet }[] = [];
+
+const aItem = (i: ItemApi): ItemCarnet => ({
+  aplicacion: {
+    id: i.aplicacionId,
+    animalId: i.animalId,
+    consultaId: 0,
+    productoId: 0,
+    producto: i.producto,
+    tipo: i.tipo === 'Antiparasitario' ? 'Antiparasitario' : 'Vacuna',
+    laboratorio: i.laboratorio,
+    lote: i.lote,
+    fechaAplicacion: desdeApi(i.fechaAplicacion) ?? 0,
+    fechaRefuerzo: desdeApi(i.fechaRefuerzo) ?? 0,
+    aplicadaPor: '',
+  },
+  estado: (['Vigente', 'Refuerzo próximo', 'Vencida'].includes(i.estado) ? i.estado : 'Vigente') as EstadoRefuerzo,
+  diasParaRefuerzo: i.diasParaRefuerzo,
+});
+
+export async function cargarCarnet(animalId: number): Promise<string | null> {
+  const r = await api.get<ItemApi[]>(`api/v1/animales/${animalId}/carnet`);
+  if (r.estado === 404) {
+    carnets.delete(animalId);
+    return null;
+  }
+  if (!r.exito || !r.valor) return r.mensaje;
+  carnets.set(animalId, r.valor.map(aItem).sort((x, y) => x.aplicacion.fechaRefuerzo - y.aplicacion.fechaRefuerzo));
+  return null;
+}
+
+export async function cargarAlertas(): Promise<string | null> {
+  const r = await api.get<ItemApi[]>('api/v1/alertas-sanitarias');
+  if (!r.exito || !r.valor) return r.mensaje;
+  alertas = r.valor.map((i) => ({ animalId: i.animalId, nombre: i.animal, item: aItem(i) })).sort((x, y) => x.item.diasParaRefuerzo - y.item.diasParaRefuerzo);
+  return null;
+}
+
+// La API ya entrega la última aplicación de cada producto (el historial completo se ve en el escritorio).
 export function historialDe(animalId: number, clienteId: number): AplicacionSanitaria[] {
-  if (!obtenerAnimal(animalId, clienteId)) return [];
-  return aplicaciones.filter((a) => a.animalId === animalId && cuenta(a)).sort((x, y) => y.fechaAplicacion - x.fechaAplicacion || y.id - x.id);
+  return carnetDe(animalId, clienteId).map((i) => i.aplicacion);
 }
 
 // Carné: la última aplicación de cada producto con el estado de su refuerzo; primero lo más urgente.
-export function carnetDe(animalId: number, clienteId: number): ItemCarnet[] {
-  const vistos = new Set<number>();
-  const items: ItemCarnet[] = [];
-  for (const a of historialDe(animalId, clienteId)) {
-    if (vistos.has(a.productoId)) continue;
-    vistos.add(a.productoId);
-    items.push({ aplicacion: a, estado: estadoDe(a), diasParaRefuerzo: diasEntre(Date.now(), a.fechaRefuerzo) });
-  }
-  return items.sort((x, y) => x.aplicacion.fechaRefuerzo - y.aplicacion.fechaRefuerzo);
+export function carnetDe(animalId: number, _clienteId: number): ItemCarnet[] {
+  return carnets.get(animalId) ?? [];
 }
 
 // RF-CLI-07: refuerzos próximos o vencidos de los animales del cliente, primero lo más urgente.
 export function alertasDe(clienteId: number): { animal: Animal; item: ItemCarnet }[] {
-  return animalesDe(clienteId)
-    .flatMap((animal) => carnetDe(animal.id, clienteId).filter((i) => i.estado !== 'Vigente').map((item) => ({ animal, item })))
-    .sort((x, y) => x.item.diasParaRefuerzo - y.item.diasParaRefuerzo);
+  return alertas.map(({ animalId, nombre, item }) => ({
+    animal: obtenerAnimal(animalId, clienteId) ?? ({ id: animalId, responsableId: clienteId, nombre, foto: '' } as Animal),
+    item,
+  }));
 }
 
 // Vacunas y antiparasitarios aplicados en una consulta firmada (para la historia clínica).

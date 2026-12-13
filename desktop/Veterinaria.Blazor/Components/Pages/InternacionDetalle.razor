@@ -1,23 +1,27 @@
 @page "/panel/internacion/{Id:int}"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject InternacionService Internaciones
-@inject AnimalService Animales
-@inject CuentaService Cuentas
+@inject InternacionApiService Internaciones
 @inject SesionService Sesion
 
-<PageTitle>Internación de @animal?.Nombre — VITALIA</PageTitle>
+<PageTitle>Internación de @internacion?.Animal — VITALIA</PageTitle>
+
+@* A-024 con la API (sección C, tramo 8). La API manda las notas internas solo al veterinario (RN-23). *@
 
 <RequierePersonal>
-    @if (internacion is null || animal is null)
+    @if (cargando)
     {
-        <div class="alert alert-warning">Esa internación no existe.</div>
+        <p class="text-muted">Cargando internación…</p>
+    }
+    else if (internacion is null)
+    {
+        <div class="alert alert-warning" role="alert">@(string.IsNullOrEmpty(error) ? "Esa internación no existe." : error)</div>
     }
     else
     {
-        <h1>Internación de @animal.Nombre</h1>
+        <h1>Internación de @internacion.Animal</h1>
         <p class="lead">
-            @animal.Especie · @NombreCliente() ·
+            @internacion.Especie · @internacion.Cliente ·
             <span class="badge @ClaseEstado()">@TextoEstado()</span>
         </p>
 
@@ -35,7 +39,7 @@
                     <dt class="col-sm-4">Contacto</dt>
                     <dd class="col-sm-8">@internacion.TelefonoContacto</dd>
                     <dt class="col-sm-4">Admitido</dt>
-                    <dd class="col-sm-8">@internacion.FechaAdmision.ToString("dd/MM/yyyy HH:mm") por @internacion.AdmitidoPor</dd>
+                    <dd class="col-sm-8">@internacion.FechaAdmision.ToString("dd/MM/yyyy HH:mm")</dd>
                     @if (!string.IsNullOrEmpty(internacion.Observaciones))
                     {
                         <dt class="col-sm-4">Observaciones</dt>
@@ -55,9 +59,9 @@
                     <h2 class="h5" id="titulo-clinico">Ingreso clínico</h2>
                     <dl class="row small mb-0">
                         <dt class="col-sm-4">Box</dt>
-                        <dd class="col-sm-8">@(Internaciones.ObtenerBox(internacion.BoxId)?.Nombre)</dd>
+                        <dd class="col-sm-8">@internacion.Box</dd>
                         <dt class="col-sm-4">Ingresó</dt>
-                        <dd class="col-sm-8">@internacion.FechaIngreso?.ToString("dd/MM/yyyy HH:mm") con @internacion.VeterinarioIngreso</dd>
+                        <dd class="col-sm-8">@internacion.FechaIngreso?.ToString("dd/MM/yyyy HH:mm")</dd>
                         @if (EsVeterinario)
                         {
                             <dt class="col-sm-4">Plan</dt>
@@ -77,7 +81,7 @@
                 <div class="input-group" style="max-width: 36rem;">
                     <label class="visually-hidden" for="motivoAnular">Motivo</label>
                     <input id="motivoAnular" class="form-control" maxlength="200" placeholder="Motivo" @bind="motivoAnulacion" />
-                    <button type="button" class="btn btn-outline-danger" @onclick="AnularAdmision">Anular</button>
+                    <button type="button" class="btn btn-outline-danger" disabled="@enviando" @onclick="AnularAdmision">Anular</button>
                 </div>
             </section>
         }
@@ -89,7 +93,7 @@
                 <h2 class="h5" id="titulo-ingreso">Ingreso clínico</h2>
                 @if (boxesLibres.Count == 0)
                 {
-                    <div class="alert alert-warning">No hay boxes libres de @InternacionService.TipoDeBoxPara(animal).ToLower(). Dá un alta o esperá a que se libere uno.</div>
+                    <div class="alert alert-warning">No hay boxes libres para la especie de @internacion.Animal. Dá un alta o esperá a que se libere uno.</div>
                 }
                 <EditForm Model="ingreso" OnValidSubmit="IngresarClinico" FormName="ingreso">
                     <DataAnnotationsValidator />
@@ -109,7 +113,7 @@
                         <InputTextArea id="planIngreso" class="form-control" rows="3" maxlength="2000" @bind-Value="ingreso.PlanTerapeutico" />
                         <ValidationMessage For="() => ingreso.PlanTerapeutico" />
                     </div>
-                    <button type="submit" class="btn btn-primary">Internar</button>
+                    <button type="submit" class="btn btn-primary" disabled="@enviando">Internar</button>
                 </EditForm>
             </section>
         }
@@ -151,7 +155,7 @@
                     {
                         <p class="small text-muted">La rectificación es @(rectificando.Visible ? "visible para el responsable" : "interna"), igual que la entrada que corrige. La original no se borra.</p>
                     }
-                    <button type="submit" class="btn btn-primary">@(rectificando is null ? "Publicar" : "Publicar rectificación")</button>
+                    <button type="submit" class="btn btn-primary" disabled="@enviando">@(rectificando is null ? "Publicar" : "Publicar rectificación")</button>
                     @if (rectificando is not null)
                     {
                         <button type="button" class="btn btn-outline-secondary ms-2" @onclick="CancelarRectificacion">Cancelar</button>
@@ -177,10 +181,10 @@
                     <li class="list-group-item">
                         <div class="d-flex flex-wrap justify-content-between gap-2">
                             <span class="small text-muted">
-                                @entrada.Fecha.ToString("dd/MM HH:mm") · @entrada.AutorNombre · @entrada.Tipo
-                                @if (entrada.RectificaId != 0)
+                                @entrada.Fecha.ToString("dd/MM HH:mm") · @entrada.Autor · @entrada.Tipo
+                                @if (entrada.RectificaId is int corrige && corrige != 0)
                                 {
-                                    <span>(corrige la del @(Internaciones.ObtenerNovedad(entrada.RectificaId)?.Fecha.ToString("dd/MM HH:mm")))</span>
+                                    <span>(corrige la del @(novedades.FirstOrDefault(n => n.Id == corrige)?.Fecha.ToString("dd/MM HH:mm")))</span>
                                 }
                             </span>
                             <span>
@@ -204,7 +208,7 @@
                 <h2 class="h5" id="titulo-alta">Alta</h2>
                 <dl class="row small">
                     <dt class="col-sm-3">Fecha</dt>
-                    <dd class="col-sm-9">@internacion.FechaAlta?.ToString("dd/MM/yyyy HH:mm") por @internacion.VeterinarioAlta</dd>
+                    <dd class="col-sm-9">@internacion.FechaAlta?.ToString("dd/MM/yyyy HH:mm")</dd>
                     <dt class="col-sm-3">Evolución final</dt>
                     <dd class="col-sm-9">@internacion.EvolucionFinal</dd>
                     <dt class="col-sm-3">Indicaciones</dt>
@@ -228,7 +232,7 @@
                         <InputTextArea id="indicacionesAlta" class="form-control" rows="3" maxlength="2000" @bind-Value="alta.IndicacionesDomicilio" />
                         <ValidationMessage For="() => alta.IndicacionesDomicilio" />
                     </div>
-                    <button type="submit" class="btn btn-success">Dar el alta</button>
+                    <button type="submit" class="btn btn-success" disabled="@enviando">Dar el alta</button>
                 </EditForm>
             </section>
         }
@@ -241,43 +245,49 @@
     [Parameter]
     public int Id { get; set; }
 
-    private Internacion? internacion;
-    private Animal? animal;
-    private List<NovedadInternacion> novedades = new();
-    private List<Box> boxesLibres = new();
+    private InternacionApi? internacion;
+    private List<NovedadApi> novedades = new();
+    private List<BoxApi> boxesLibres = new();
     private IngresoClinicoFormulario ingreso = new();
     private NovedadFormulario novedad = new();
     private AltaFormulario alta = new();
-    private NovedadInternacion? rectificando;
+    private NovedadApi? rectificando;
     private string motivoAnulacion = "";
     private string mensaje = "";
+    private string error = "";
     private bool exito;
+    private bool cargando = true;
+    private bool enviando;
 
     private bool EsRecepcion => Sesion.TieneRol(PersonalService.Recepcion);
     private bool EsVeterinario => Sesion.TieneRol(PersonalService.Veterinario);
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        Cargar();
+        cargando = true;
+        if (Sesion.PersonalActual is not null)
+        {
+            await CargarAsync();
+        }
+
+        cargando = false;
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        internacion = Internaciones.ObtenerPorId(Id);
-        animal = internacion is null ? null : Animales.ObtenerParaPersonal(internacion.AnimalId);
-        if (internacion is null || animal is null)
+        var r = await Internaciones.ObtenerAsync(Id);
+        internacion = r.Valor;
+        error = r.Exito || r.Estado == 404 ? "" : r.Mensaje;
+        if (internacion is null)
         {
             return;
         }
 
-        novedades = EsVeterinario ? Internaciones.Novedades(internacion.Id) : Internaciones.NovedadesVisibles(internacion.Id);
-        boxesLibres = Internaciones.BoxesLibresPara(animal);
-    }
-
-    private string NombreCliente()
-    {
-        var cuenta = Cuentas.ObtenerPorId(internacion!.ClienteId);
-        return cuenta is null ? "Responsable" : $"{cuenta.Nombre} {cuenta.Apellido}";
+        // Más reciente primero; la API ya filtra las internas si no es veterinario (RN-23).
+        novedades = internacion.Novedades.OrderByDescending(n => n.Fecha).ThenByDescending(n => n.Id).ToList();
+        boxesLibres = EsVeterinario && internacion.Estado == InternacionService.Admitida
+            ? (await Internaciones.BoxesLibresAsync(Id)).Valor ?? new()
+            : new();
     }
 
     private string TextoEstado()
@@ -296,32 +306,40 @@
         };
     }
 
-    private void Mostrar(ResultadoOperacion resultado)
+    // Manda a la API y muestra el resultado; devuelve true si salió bien.
+    private async Task<bool> EnviarAsync(Func<Task<RespuestaApi<InternacionApi>>> pedido, string textoExito)
     {
-        exito = resultado.Exito;
-        mensaje = resultado.Mensaje;
-        Cargar();
+        if (enviando)
+        {
+            return false;
+        }
+
+        enviando = true;
+        var r = await pedido();
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? (string.IsNullOrEmpty(r.Valor?.Mensaje) ? textoExito : r.Valor!.Mensaje) : r.Mensaje;
+        await CargarAsync();
+        return r.Exito;
     }
 
-    private void AnularAdmision()
+    private async Task AnularAdmision()
     {
-        Mostrar(Internaciones.AnularAdmision(Id, motivoAnulacion, Sesion.PersonalActual));
-        if (exito)
+        if (await EnviarAsync(() => Internaciones.AnularAsync(Id, motivoAnulacion), "La admisión quedó anulada."))
         {
             motivoAnulacion = "";
         }
     }
 
-    private void IngresarClinico()
+    private async Task IngresarClinico()
     {
-        Mostrar(Internaciones.IngresarClinico(Id, ingreso, Sesion.PersonalActual));
-        if (exito)
+        if (await EnviarAsync(() => Internaciones.IngresarAsync(Id, ingreso), "El paciente quedó internado."))
         {
             ingreso = new();
         }
     }
 
-    private void EmpezarRectificacion(NovedadInternacion entrada)
+    private void EmpezarRectificacion(NovedadApi entrada)
     {
         rectificando = entrada;
         novedad = new();
@@ -334,23 +352,22 @@
         novedad = new();
     }
 
-    private void Publicar()
+    private async Task Publicar()
     {
-        var resultado = rectificando is null
-            ? Internaciones.Publicar(Id, novedad, Sesion.PersonalActual)
-            : Internaciones.Rectificar(Id, rectificando.Id, novedad, Sesion.PersonalActual);
-        Mostrar(resultado);
-        if (resultado.Exito)
+        var corregida = rectificando;
+        var ok = corregida is null
+            ? await EnviarAsync(() => Internaciones.PublicarAsync(Id, novedad), "Publicado.")
+            : await EnviarAsync(() => Internaciones.RectificarAsync(Id, corregida.Id, novedad.Texto), "Rectificación publicada. La original se conserva.");
+        if (ok)
         {
             novedad = new();
             rectificando = null;
         }
     }
 
-    private void DarAlta()
+    private async Task DarAlta()
     {
-        Mostrar(Internaciones.DarAlta(Id, alta, Sesion.PersonalActual));
-        if (exito)
+        if (await EnviarAsync(() => Internaciones.DarAltaAsync(Id, alta), "Alta registrada."))
         {
             alta = new();
         }

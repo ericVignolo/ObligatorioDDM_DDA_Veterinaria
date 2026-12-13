@@ -11,12 +11,17 @@ import { useSesion } from '../../context/SesionContext';
 import { llamar, obtenerClinica } from '../../services/clinicaService';
 import { formatearPrecio, obtenerPorId } from '../../services/prestacionService';
 import { obtenerPublicos } from '../../services/profesionalService';
+import { useCatalogo } from '../../hooks/useCatalogo';
+import { EstadoCarga } from '../../components/EstadoCarga';
 
 export default function DetalleServicio() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { usuario } = useSesion();
+  const catalogo = useCatalogo();
   const prestacion = obtenerPorId(Number(id));
+
+  if (!catalogo.listo) return <EstadoCarga error={catalogo.error} reintentar={catalogo.recargar} />;
 
   if (!prestacion) {
     return (

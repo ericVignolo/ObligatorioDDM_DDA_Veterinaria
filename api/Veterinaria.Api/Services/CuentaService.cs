@@ -256,6 +256,64 @@ public class CuentaService : ICuentaService
         });
     }
 
+    // «Mi cuenta» (A-009): el cliente cambia sus datos; el correo y el documento, no (RN-42).
+    public async Task<Resultado<CuentaReadDto>> ActualizarPerfilAsync(int cuentaId, PerfilUpdateDto datos)
+    {
+        var c = await _repository.ObtenerPorIdAsync(cuentaId);
+        if (c == null || c.Eliminada || !c.Activa)
+        {
+            return Resultado<CuentaReadDto>.Error(404, "CUENTA_NO_ENCONTRADA", "Cuenta no encontrada", "No encontramos tu cuenta. Volvé a ingresar.");
+        }
+
+        var telefono = ValidacionDatos.NormalizarTelefono(datos.Telefono);
+        if (telefono == null)
+        {
+            return Resultado<CuentaReadDto>.Error(400, "TELEFONO_INVALIDO", "Teléfono no válido", "El teléfono no es válido. Ejemplo: 099 123 456 o +598 99 123 456.");
+        }
+
+        c.Nombre = datos.Nombre.Trim();
+        c.Apellido = datos.Apellido.Trim();
+        c.Telefono = telefono;
+        c.Calle = datos.Calle.Trim();
+        c.NumeroPuerta = datos.NumeroPuerta.Trim();
+        c.Apartamento = (datos.Apartamento ?? "").Trim();
+        c.Localidad = datos.Localidad.Trim();
+        c.Departamento = datos.Departamento.Trim();
+        c.Referencias = (datos.Referencias ?? "").Trim();
+        await _repository.GuardarAsync();
+        return await ObtenerPerfilAsync(cuentaId);
+    }
+
+    // D-PER-05: exige la contraseña actual; la nueva tiene que ser distinta y se cierran todas las sesiones.
+    public async Task<Resultado<MensajeDto>> CambiarContrasenaAsync(int cuentaId, CambioContrasenaDto datos)
+    {
+        var c = await _repository.ObtenerPorIdAsync(cuentaId);
+        if (c == null || c.Eliminada || !c.Activa)
+        {
+            return Resultado<MensajeDto>.Error(404, "CUENTA_NO_ENCONTRADA", "Cuenta no encontrada", "No encontramos tu cuenta. Volvé a ingresar.");
+        }
+
+        if (!Seguridad.ContrasenaCoincide(datos.ContrasenaActual ?? "", c.HashContrasena))
+        {
+            return Resultado<MensajeDto>.Error(400, "CONTRASENA_ACTUAL_INCORRECTA", "Contraseña incorrecta", "La contraseña actual no es correcta.");
+        }
+
+        if (datos.Contrasena == datos.ContrasenaActual)
+        {
+            return Resultado<MensajeDto>.Error(400, "CONTRASENA_REPETIDA", "Contraseña repetida", "La contraseña nueva tiene que ser distinta de la actual.");
+        }
+
+        var ahora = Ahora;
+        c.HashContrasena = Seguridad.DerivarContrasena(datos.Contrasena);
+        foreach (var sesion in await _repository.ObtenerSesionesActivasAsync(c.Id, ahora))
+        {
+            sesion.RevocadaEn = ahora;
+        }
+
+        await _repository.GuardarAsync();
+        return Resultado<MensajeDto>.Ok(new MensajeDto { Mensaje = "Tu contraseña cambió. Por seguridad cerramos la sesión: ingresá con la contraseña nueva." });
+    }
+
     public static List<string> NombresRoles(Cuenta cuenta)
     {
         return cuenta.Roles.Where(r => r.Rol != null).Select(r => r.Rol!.Nombre).OrderBy(n => n).ToList();

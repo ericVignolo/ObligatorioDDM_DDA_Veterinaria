@@ -19,6 +19,5 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usado por (si cambia, revisar estos)
 - [[FormularioAnimal (Móvil)]]
 - [[[turnoId] (Móvil)]]
-- [[mi-cuenta (Móvil)]]
 - [[nueva (Móvil)]]
 - [[registro (Móvil)]]

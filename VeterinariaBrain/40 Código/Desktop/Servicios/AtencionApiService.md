@@ -13,7 +13,7 @@ Atención clínica con la API (sección C, tramo 6): agenda del veterinario, con
 
 **Tareas:** A-025
 
-**Requisitos y decisiones:** RF-VET-03, RN-10, RN-12, RN-17, RN-18, RN-20, RN-26, RN-31, RN-40, RNF-SEG-07
+**Requisitos y decisiones:** RF-CLI-07, RF-VET-03, RN-10, RN-12, RN-17, RN-18, RN-20, RN-26, RN-31, RN-40, RNF-SEG-07
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
@@ -32,7 +32,9 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 ## Usado por (si cambia, revisar estos)
 - [[AgendaVeterinario]]
 - [[AtencionConsulta]]
+- [[CarnetSanitario]]
 - [[FirmarConsentimiento]]
 - [[HistoriaAnimal]]
 - [[HistoriaClinica]]
+- [[MiCuenta]]
 - [[Turnos]]

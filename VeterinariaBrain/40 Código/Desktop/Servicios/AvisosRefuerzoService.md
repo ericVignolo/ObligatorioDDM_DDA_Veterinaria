@@ -21,6 +21,3 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[ComunicacionesService]]
 - [[CuentaService]]
 - [[VacunaService]]
-
-## Usado por (si cambia, revisar estos)
-- [[Comunicaciones]]

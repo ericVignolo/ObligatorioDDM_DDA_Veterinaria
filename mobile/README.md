@@ -1,6 +1,6 @@
 # Aplicación móvil
 
-Aplicación React Native para Visitante, Cliente y Veterinario (sección B). Las reglas que aplican están en los [principios vigentes](../docs/contexto-base/CONTEXTO_BASE.md#31-principios-vigentes). Como en la sección A, usa **datos de demostración**: la conexión con la API llega en la sección C.
+Aplicación React Native para Visitante, Cliente y Veterinario. Las reglas que aplican están en los [principios vigentes](../docs/contexto-base/CONTEXTO_BASE.md#31-principios-vigentes). Desde la sección C (C-033, 2026-12-08) **usa la API** para la sesión, el catálogo, la cuenta, los animales, los turnos, la consulta, la historia, el consentimiento, la cuenta corriente, el carné, la internación y las preferencias. La **asistencia** sigue con datos de demostración (en Blazor también).
 
 ## Tecnología
 
@@ -19,7 +19,16 @@ npm install          # solo la primera vez o cuando cambie package.json
 npx expo start       # abrir con Expo Go (escanear el QR) o tocar «a» para el emulador de Android
 ```
 
-Si Expo Go no conecta desde el celular: `npx expo start --tunnel`. Para revisar los tipos: `npm run typecheck`. Para verla en el navegador: `npm run web`.
+### Conectarla a la API (C-033)
+
+1. En Visual Studio, arrancá la API con el perfil **`movil`**: con un solo proyecto, flechita del botón verde → `movil`; con varios proyectos de inicio, en «Configurar proyectos de inicio» la columna «Perfil de inicio» de `Veterinaria.Api`. Escucha en `https://localhost:7191` (para Blazor) y en `http://0.0.0.0:5191` (para el celular, por la red). La primera vez Windows pregunta por el firewall: permití **redes privadas**.
+2. Buscá la IP de la PC: en una terminal, `ipconfig` → «Dirección IPv4» (por ejemplo `192.168.1.10`).
+3. Copiá `mobile/Veterinaria.Movil/.env.example` como `.env` y poné esa IP: `EXPO_PUBLIC_API_URL=http://192.168.1.10:5191`. El `.env` no se sube a GitHub.
+4. `npx expo start -c` (la `-c` borra la caché para que tome el `.env`). El celular y la PC tienen que estar en la **misma red wifi**.
+
+En el emulador de Android la dirección es `http://10.0.2.2:5191`. Los tokens se guardan cifrados con `expo-secure-store`; en la versión web quedan solo en memoria.
+
+Si Expo Go no conecta desde el celular: `npx expo start --tunnel` (con la API igual hace falta la IP de la red local). Para revisar los tipos: `npm run typecheck`. Para verla en el navegador: `npm run web`.
 
 ## Estructura (estilo del curso)
 

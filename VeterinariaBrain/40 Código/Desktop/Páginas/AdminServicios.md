@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/admin/servicios`
 
-A-027, RF-ADM-02: alta y edición de servicios y precios con fecha de vigencia (RN-33).
+A-027, RF-ADM-02: alta y edición de servicios y precios con fecha de vigencia (RN-33). Sección C, tramo 12: todo con la API (/api/v1/admin/servicios y /tarifas).
 
 **Tareas:** A-027
 
@@ -20,11 +20,6 @@ A-027, RF-ADM-02: alta y edición de servicios y precios con fecha de vigencia (
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[AdministracionService]]
-- [[Prestacion]]
-- [[PrestacionFormulario]]
-- [[PrestacionService]]
+- [[AdministracionApiService]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
-- [[SesionService]]
 - [[TarifaFormulario]]

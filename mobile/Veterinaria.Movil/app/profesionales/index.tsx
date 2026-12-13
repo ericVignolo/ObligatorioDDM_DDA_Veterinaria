@@ -5,10 +5,15 @@ import { Tarjeta } from '../../components/Tarjeta';
 import { Nota } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { obtenerPublicos } from '../../services/profesionalService';
+import { useCatalogo } from '../../hooks/useCatalogo';
+import { EstadoCarga } from '../../components/EstadoCarga';
 
 // Profesionales publicados (RF-VIS-02, HU-VIS-02), sin matrícula ni datos internos.
 export default function Profesionales() {
   const router = useRouter();
+  const catalogo = useCatalogo();
+
+  if (!catalogo.listo) return <EstadoCarga error={catalogo.error} reintentar={catalogo.recargar} />;
 
   return (
     <FlatList

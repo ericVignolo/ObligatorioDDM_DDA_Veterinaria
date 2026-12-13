@@ -1,15 +1,15 @@
 @page "/panel/internacion"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject InternacionService Servicio
-@inject AnimalService Animales
+@inject InternacionApiService Servicio
+@inject AgendaService Agenda
 @inject CuentaService Cuentas
 @inject SesionService Sesion
 
 <PageTitle>Internación — VITALIA</PageTitle>
 
 @* A-024: Recepción admite; el Veterinario hace el ingreso clínico, publica novedades y da el alta.
-   El Administrador mira el estado de los boxes. *@
+   El Administrador mira el estado de los boxes. Sección C, tramo 8: todo viene de la API. *@
 <RequierePersonal>
     <h1>Internación</h1>
     <p class="text-muted">
@@ -27,8 +27,6 @@
         }
     </p>
 
-    <div class="alert alert-secondary small">@InternacionService.AvisoDemo</div>
-
     @if (!string.IsNullOrEmpty(mensaje))
     {
         <div class="alert @(exito ? "alert-success" : "alert-danger")" role="@(exito ? "status" : "alert")">@mensaje</div>
@@ -38,22 +36,28 @@
     <section class="mb-4" aria-labelledby="titulo-boxes">
         <h2 class="h4" id="titulo-boxes">Boxes</h2>
         <div class="row g-3">
-            @foreach (var box in Servicio.Boxes())
+            @foreach (var box in boxes)
             {
-                var ocupante = Servicio.OcupanteDe(box.Id);
                 <div class="col-md-3">
                     <div class="card h-100">
                         <div class="card-body">
                             <h3 class="h6 mb-1">@box.Nombre</h3>
                             <p class="small text-muted mb-2">@box.Tipo</p>
-                            @if (ocupante is null)
+                            @if (!box.Activo)
+                            {
+                                <span class="badge bg-light text-dark border">Fuera de servicio</span>
+                            }
+                            else if (!box.Ocupado)
                             {
                                 <span class="badge bg-success">Libre</span>
                             }
                             else
                             {
                                 <span class="badge bg-secondary">Ocupado</span>
-                                <a class="d-block small mt-1" href="@($"panel/internacion/{ocupante.Id}")">@NombreAnimal(ocupante.AnimalId)</a>
+                                @if (box.InternacionId is not null)
+                                {
+                                    <a class="d-block small mt-1" href="@($"panel/internacion/{box.InternacionId}")">@box.Animal</a>
+                                }
                             }
                         </div>
                     </div>
@@ -88,17 +92,16 @@
                     <tbody>
                         @foreach (var internacion in abiertas)
                         {
-                            var animal = Animales.ObtenerParaPersonal(internacion.AnimalId);
                             <tr>
-                                <th scope="row">@animal?.Nombre <span class="fw-normal text-muted">(@animal?.Especie)</span></th>
-                                <td>@NombreCliente(internacion.ClienteId)<span class="d-block small">@internacion.TelefonoContacto</span></td>
+                                <th scope="row">@internacion.Animal <span class="fw-normal text-muted">(@internacion.Especie)</span></th>
+                                <td>@internacion.Cliente<span class="d-block small">@internacion.TelefonoContacto</span></td>
                                 <td>@internacion.Motivo</td>
                                 <td>
                                     <span class="badge @(internacion.Estado == InternacionService.Admitida ? "bg-warning text-dark" : "bg-primary")">
                                         @(internacion.Estado == InternacionService.Admitida ? "Espera ingreso clínico" : "Internado")
                                     </span>
                                 </td>
-                                <td>@(Servicio.ObtenerBox(internacion.BoxId)?.Nombre ?? "—")</td>
+                                <td>@(string.IsNullOrEmpty(internacion.Box) ? "—" : internacion.Box)</td>
                                 <td>@internacion.FechaAdmision.ToString("dd/MM HH:mm")</td>
                                 <td><a class="btn btn-outline-primary btn-sm" href="@($"panel/internacion/{internacion.Id}")">Abrir</a></td>
                             </tr>
@@ -121,9 +124,12 @@
                         <label class="form-label" for="animalAdmision">Animal</label>
                         <InputSelect id="animalAdmision" class="form-select" @bind-Value="admision.AnimalId">
                             <option value="0">Elegí un animal…</option>
-                            @foreach (var animal in Animales.ObtenerTodos().Where(a => !a.EsGrupo))
+                            @foreach (var cliente in clientes)
                             {
-                                <option value="@animal.Id">@animal.Nombre (@animal.Especie) · @NombreCliente(animal.ResponsableId)</option>
+                                @foreach (var animal in cliente.Animales.Where(a => !a.EsGrupo))
+                                {
+                                    <option value="@animal.Id">@animal.Nombre (@animal.Especie) · @cliente.Nombre</option>
+                                }
                             }
                         </InputSelect>
                         <ValidationMessage For="() => admision.AnimalId" />
@@ -145,7 +151,7 @@
                     </div>
                 </div>
                 <p class="small text-muted mt-2">Los grupos de animales no se internan. Un animal no puede tener dos internaciones abiertas.</p>
-                <button type="submit" class="btn btn-primary">Admitir</button>
+                <button type="submit" class="btn btn-primary" disabled="@enviando">Admitir</button>
             </EditForm>
         </section>
     }
@@ -158,8 +164,8 @@
                 @foreach (var internacion in altas.Take(10))
                 {
                     <li>
-                        <a href="@($"panel/internacion/{internacion.Id}")">@NombreAnimal(internacion.AnimalId)</a>
-                        · alta el @internacion.FechaAlta?.ToString("dd/MM HH:mm") por @internacion.VeterinarioAlta
+                        <a href="@($"panel/internacion/{internacion.Id}")">@internacion.Animal</a>
+                        · alta el @internacion.FechaAlta?.ToString("dd/MM HH:mm")
                     </li>
                 }
             </ul>
@@ -170,47 +176,64 @@
 </RequierePersonal>
 
 @code {
-    private List<Internacion> abiertas = new();
-    private List<Internacion> altas = new();
+    private List<InternacionApi> abiertas = new();
+    private List<InternacionApi> altas = new();
+    private List<BoxApi> boxes = new();
+    private List<ClienteMostrador> clientes = new();
     private AdmisionFormulario admision = new();
     private string mensaje = "";
     private bool exito;
+    private bool enviando;
 
     private bool EsRecepcion => Sesion.TieneRol(PersonalService.Recepcion);
     private bool EsVeterinario => Sesion.TieneRol(PersonalService.Veterinario);
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        Cargar();
+        if (Sesion.PersonalActual is null)
+        {
+            return;
+        }
+
+        await CargarAsync();
+        if (EsRecepcion)
+        {
+            // Los animales para admitir salen de GET recepcion/clientes (los mismos del turno por mostrador).
+            clientes = await Agenda.ClientesMostradorAsync(Cuentas.Todas().Where(c => !c.Eliminada && c.Verificada));
+        }
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        abiertas = Servicio.Abiertas();
-        altas = Servicio.Altas();
+        var a = await Servicio.AbiertasAsync();
+        abiertas = a.Valor ?? new();
+        if (!a.Exito)
+        {
+            exito = false;
+            mensaje = a.Mensaje;
+        }
+
+        altas = (await Servicio.AltasAsync()).Valor ?? new();
+        boxes = (await Servicio.BoxesAsync()).Valor ?? new();
     }
 
-    private string NombreAnimal(int animalId)
+    private async Task Admitir()
     {
-        return Animales.ObtenerParaPersonal(animalId)?.Nombre ?? "Animal";
-    }
+        if (enviando)
+        {
+            return;
+        }
 
-    private string NombreCliente(int clienteId)
-    {
-        var cuenta = Cuentas.ObtenerPorId(clienteId);
-        return cuenta is null ? "Responsable" : $"{cuenta.Nombre} {cuenta.Apellido}";
-    }
-
-    private void Admitir()
-    {
-        var resultado = Servicio.Admitir(admision, Sesion.PersonalActual);
-        exito = resultado.Exito;
-        mensaje = resultado.Mensaje;
-        if (resultado.Exito)
+        enviando = true;
+        var r = await Servicio.AdmitirAsync(admision);
+        enviando = false;
+        exito = r.Exito;
+        mensaje = r.Exito ? (string.IsNullOrEmpty(r.Valor?.Mensaje) ? "Admisión registrada. Un veterinario hace el ingreso clínico." : r.Valor!.Mensaje) : r.Mensaje;
+        if (r.Exito)
         {
             admision = new();
         }
 
-        Cargar();
+        await CargarAsync();
     }
 }

@@ -18,5 +18,6 @@ Solicitud de asistencia que Recepción registra cuando el cliente llama (A-026).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AsistenciaApiService]]
 - [[AsistenciaService]]
 - [[Asistencias]]

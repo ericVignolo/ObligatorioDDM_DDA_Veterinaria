@@ -18,6 +18,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usa
 - [[AvisoContext (Móvil)]]
 - [[Boton (Móvil)]]
+- [[Cuenta (Móvil)]]
 - [[Fila (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[Pantalla (Móvil)]]

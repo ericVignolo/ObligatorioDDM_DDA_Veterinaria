@@ -19,7 +19,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[comunicacionesService (Móvil)]]
-- [[preferencias (Móvil)]]
 
 ## En las otras aplicaciones
 - [[Comunicacion]]

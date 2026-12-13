@@ -9,9 +9,9 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/services/profesionalService.ts` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Igual que DescribirJornada de Blazor: «Lunes: 09:00 a 14:00 (descanso 11:30 a 12:00)», de lunes a domingo.
+Profesionales públicos desde la API (C-033, tramo 2): GET /api/v1/profesionales y /profesionales/{id}
 
-**Tareas:** B-017
+**Tareas:** B-017, C-033
 
 **Requisitos y decisiones:** RN-13
 
@@ -19,7 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Profesional (Móvil)]]
-- [[profesionales (Móvil)]]
+- [[apiCliente (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[PerfilVeterinario (Móvil)]]
@@ -27,3 +27,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[[id] (Móvil)]]
 - [[agendaService (Móvil)]]
 - [[consultaService (Móvil)]]
+- [[useCatalogo (Móvil)]]

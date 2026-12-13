@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Text, View } from 'react-native';
-import { seguimientoDe } from '../services/internacionService';
+import { cargarInternaciones, seguimientoDe } from '../services/internacionService';
 import type { SeguimientoInternacion as Seguimiento } from '../types/Internacion';
 import { diaCorto, hora } from '../utils/fechas';
 import { Boton } from './Boton';
@@ -52,7 +52,7 @@ export function SeguimientoInternacion({ animalId, clienteId, nombre }: Props) {
               <Parrafo>{i.alta.evolucionFinal}</Parrafo>
               <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">Indicaciones para casa</Text>
               <Parrafo>{i.alta.indicaciones}</Parrafo>
-              <Nota>Alta firmada por {i.alta.veterinario}</Nota>
+              <Nota>Alta firmada por {i.alta.veterinario}.</Nota>
             </View>
           ) : null}
 
@@ -72,7 +72,7 @@ export function SeguimientoInternacion({ animalId, clienteId, nombre }: Props) {
 
           {i.estado !== 'Alta' ? (
             <>
-              <Boton texto="Actualizar novedades" icono="refresh-outline" variante="secundario" onPress={() => setActualizado(Date.now())} />
+              <Boton texto="Actualizar novedades" icono="refresh-outline" variante="secundario" onPress={() => void cargarInternaciones().then(() => setActualizado(Date.now()))} />
               {actualizado !== null ? (
                 <View accessibilityLiveRegion="polite">
                   <Nota>Actualizado a las {hora(actualizado)}.</Nota>

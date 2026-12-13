@@ -1,6 +1,8 @@
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
 @inject VacunaService Vacunas
+@inject AgendaService Agenda
+@inject AtencionApiService Atencion
 
 @* Carnet de vacunas y antiparasitarios de un animal (A-021, RF-CLI-07). Es de solo lectura.
    Muestra la última aplicación de cada producto con el estado de su refuerzo, y el historial completo debajo. *@
@@ -61,7 +63,10 @@
         }
     }
 
-    <p class="small text-muted mb-0">@VacunaService.AvisoCatalogoDemo</p>
+    @if (!Agenda.UsaApi)
+    {
+        <p class="small text-muted mb-0">@VacunaService.AvisoCatalogoDemo</p>
+    }
 </section>
 
 @code {
@@ -71,10 +76,37 @@
     private List<ItemCarnet> carnet = new();
     private List<AplicacionSanitaria> historial = new();
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        carnet = Vacunas.CarnetDe(AnimalId);
-        historial = Vacunas.HistorialDe(AnimalId);
+        if (!Agenda.UsaApi)
+        {
+            carnet = Vacunas.CarnetDe(AnimalId);
+            historial = Vacunas.HistorialDe(AnimalId);
+            return;
+        }
+
+        // Con la API (tramo 8): GET animales/{id}/carnet, que ya trae la última aplicación de cada producto.
+        var r = await Atencion.CarnetAsync(AnimalId);
+        carnet = (r.Valor ?? new())
+            .Select(i => new ItemCarnet
+            {
+                Aplicacion = new AplicacionSanitaria
+                {
+                    Id = i.AplicacionId,
+                    AnimalId = i.AnimalId,
+                    Producto = i.Producto,
+                    Tipo = i.Tipo,
+                    Laboratorio = i.Laboratorio,
+                    Lote = i.Lote,
+                    FechaAplicacion = i.FechaAplicacion,
+                    FechaRefuerzo = i.FechaRefuerzo
+                },
+                Estado = i.Estado,
+                DiasParaRefuerzo = i.DiasParaRefuerzo
+            })
+            .OrderBy(i => i.Aplicacion.FechaRefuerzo)
+            .ToList();
+        historial = carnet.Select(i => i.Aplicacion).ToList();
     }
 
     private static string TextoAlerta(ItemCarnet item)

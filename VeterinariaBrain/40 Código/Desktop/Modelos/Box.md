@@ -18,8 +18,10 @@ Box de internación (A-024, RF-ADM-03). Admite un solo paciente a la vez (RN-22)
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AdminAuditoria]]
 - [[AdminParametros]]
 - [[AdministracionService]]
+- [[InternacionApi]]
 - [[InternacionDetalle]]
 - [[InternacionService]]
 - [[Internaciones]]

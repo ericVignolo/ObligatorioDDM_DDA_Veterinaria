@@ -1,46 +1,49 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
-import { EstadoConsentimiento } from '../../components/EstadoConsentimiento';
+import { EstadoCarga } from '../../components/EstadoCarga';
 import { EstadoTurno } from '../../components/EstadoTurno';
 import { FilaAcciones } from '../../components/FilaAcciones';
-import { FotoAnimal } from '../../components/FotoAnimal';
-import { Insignia } from '../../components/Insignia';
 import { Pantalla } from '../../components/Pantalla';
 import { Tarjeta } from '../../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { obtenerParaVeterinario, serviciosAnteriores, simularLlegada, ultimoDelMismoServicio } from '../../services/agendaService';
-import { mostrarFecha, obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
-import { llamar } from '../../services/clinicaService';
-import { estadoDe as estadoConsentimiento, requiere } from '../../services/consentimientoService';
-import { iniciar } from '../../services/consultaService';
-import { obtenerPorId as obtenerCuenta } from '../../services/cuentaService';
+import { useCarga } from '../../hooks/useCarga';
+import { turnoGuardado } from '../../services/agendaService';
+import { iniciarORetomar, serviciosAnteriores, type ServicioAnterior } from '../../services/api/atencionApi';
 import { obtenerPorId as obtenerPrestacion } from '../../services/prestacionService';
-import { obtenerPorId as obtenerProfesional } from '../../services/profesionalService';
-import { diaCorto, diaLargo, hora, mismoDia } from '../../utils/fechas';
+import { diaCorto, diaLargo, hora } from '../../utils/fechas';
 
-// Detalle de un turno de la agenda del Veterinario (B-015, RF-VET-01): paciente, responsable, servicio, consentimiento
-// y acceso a la historia (paciente autorizado, P-RC-05). Solo ve sus propios turnos.
-// «Iniciar atención» abre la consulta (B-016).
+// Detalle de un turno de la agenda del Veterinario (B-015, RF-VET-01) con la API (C-033, tramo 6): paciente,
+// responsable, servicio, servicios anteriores y acceso a la historia (P-RC-05). Solo ve sus propios turnos.
+// «Iniciar atención» abre la consulta (B-016); la API controla el consentimiento de las cirugías (RN-10).
 export default function TurnoVeterinario() {
   const router = useRouter();
   const avisar = useAviso();
   const { usuario } = useSesion();
   const { turnoId } = useLocalSearchParams<{ turnoId: string }>();
-  const profesionalId = usuario?.rol === 'Veterinario' ? usuario.profesionalId : undefined;
-  const [, setVersion] = useState(0);
-  const refrescar = () => setVersion((v) => v + 1);
+  const esVeterinario = usuario?.rol === 'Veterinario';
+  // El turno se leyó con la agenda; si se llegó por un enlace directo, se vuelve a la agenda.
+  const turno = esVeterinario ? turnoGuardado(Number(turnoId)) : undefined;
+  const [anteriores, setAnteriores] = useState<ServicioAnterior[]>([]);
+  const [ultimo, setUltimo] = useState<ServicioAnterior | null>(null);
+  const [abriendo, setAbriendo] = useState(false);
 
-  useFocusEffect(useCallback(() => refrescar(), []));
-
-  const turno = profesionalId === undefined ? undefined : obtenerParaVeterinario(Number(turnoId), profesionalId);
+  // Servicios ya hechos (precisión de RF-VET-01, 2026-12-03): datos de agenda, sin el turno actual.
+  const carga = useCarga(async () => {
+    if (!turno) return null;
+    const r = await serviciosAnteriores(turno.animalId, turno.prestacionId);
+    if (!r.exito || !r.valor) return r.mensaje;
+    setAnteriores(r.valor.servicios.filter((s) => s.turnoId !== turno.id));
+    setUltimo(r.valor.ultimo && r.valor.ultimo.turnoId !== turno.id ? r.valor.ultimo : null);
+    return null;
+  }, [turno?.id]);
 
   // Un turno de otro profesional no se distingue de uno que no existe.
-  if (profesionalId === undefined || !turno) {
+  if (!esVeterinario || !turno) {
     return (
       <Pantalla>
         <Vacio icono="today-outline" titulo="Turno no disponible" texto="No encontramos ese turno en tu agenda." accion={{ texto: 'Volver a la agenda', onPress: () => router.navigate('/agenda') }} />
@@ -48,17 +51,10 @@ export default function TurnoVeterinario() {
     );
   }
 
-  const animal = obtenerAnimal(turno.animalId);
-  const responsable = obtenerCuenta(turno.clienteId);
+  if (!carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
+
   const prestacion = obtenerPrestacion(turno.prestacionId);
-  const consentimiento = estadoConsentimiento(turno);
-  // RN-10: una cirugía no empieza sin el consentimiento firmado.
-  const faltaConsentimiento = requiere(turno) && consentimiento !== 'Firmado';
-  // Servicios ya hechos (precisión de RF-VET-01, 2026-12-03): datos de agenda, sin el turno actual.
-  const anteriores = serviciosAnteriores(turno.animalId).filter((t) => t.id !== turno.id);
-  const ultimo = ultimoDelMismoServicio(turno.animalId, turno.prestacionId, turno.id);
-  const nombreProfesional = (id: number) => obtenerProfesional(id)?.nombre ?? 'otro profesional';
-  const dato =(etiqueta: string, valor: string) =>
+  const dato = (etiqueta: string, valor: string) =>
     valor.trim() ? (
       <View className="gap-0.5">
         <Text className="font-nunito-semi text-sm text-texto-suave dark:text-texto-suave-oscuro">{etiqueta}</Text>
@@ -66,23 +62,18 @@ export default function TurnoVeterinario() {
       </View>
     ) : null;
 
-  // B-016: crea la consulta (o retoma la que ya existe) y la abre.
-  const abrirConsulta = () => {
-    if (turno.estado === 'En espera') {
-      const r = iniciar(turno.id, usuario);
-      if (!r.exito) {
-        avisar(r.mensaje, 'error');
-        refrescar();
-        return;
-      }
+  // B-016: la API crea la consulta (o devuelve la que ya existe) y se abre.
+  const abrirConsulta = async () => {
+    if (abriendo) return;
+    setAbriendo(true);
+    const r = await iniciarORetomar(turno.id);
+    setAbriendo(false);
+    if (!r.exito) {
+      avisar(r.mensaje, 'error');
+      return;
     }
+    if (turno.estado === 'En espera') turno.estado = 'En curso';
     router.push({ pathname: '/consulta/[turnoId]', params: { turnoId: String(turno.id) } });
-  };
-
-  const llegadaDemo = () => {
-    const r = simularLlegada(turno.id, profesionalId);
-    avisar(r.mensaje, r.exito ? 'info' : 'error');
-    refrescar();
   };
 
   return (
@@ -95,59 +86,50 @@ export default function TurnoVeterinario() {
       <Tarjeta>
         <View className="flex-row flex-wrap gap-2">
           <EstadoTurno estado={turno.estado} />
-          <EstadoConsentimiento estado={consentimiento} />
         </View>
-        <Parrafo>{prestacion?.nombre ?? 'Servicio'}{prestacion?.duracionMinutos ? ` · ${prestacion.duracionMinutos} min` : ''}</Parrafo>
+        <Parrafo>
+          {turno.nombrePrestacion || prestacion?.nombre || 'Servicio'}
+          {prestacion?.duracionMinutos ? ` · ${prestacion.duracionMinutos} min` : ''}
+        </Parrafo>
         {ultimo ? (
           <View accessibilityRole="text" className="rounded-boton bg-info-suave p-3 dark:bg-info-suave-oscuro">
             <Text className="font-nunito text-base text-texto dark:text-texto-oscuro">
               <Text className="font-nunito-negrita">Ya tuvo este servicio </Text>
-              el {diaCorto(ultimo.inicio)} con {nombreProfesional(ultimo.profesionalId)}.
+              el {diaCorto(ultimo.fecha)} con {ultimo.profesional}.
             </Text>
           </View>
         ) : null}
         {turno.estado === 'Pendiente de seña' ? <Nota>Espera la seña en Recepción: todavía no está confirmado.</Nota> : null}
         {turno.estado === 'Cancelado' && turno.motivoCancelacion ? <Nota>Motivo de la cancelación: {turno.motivoCancelacion}</Nota> : null}
+        {prestacion?.requiereConsentimiento && turno.estado === 'En espera' ? (
+          <Nota>Este procedimiento necesita el consentimiento informado firmado por el responsable (RN-10): si falta, la atención no se inicia.</Nota>
+        ) : null}
 
         {turno.estado === 'En espera' ? (
-          <>
-            {faltaConsentimiento ? (
-              <View accessibilityRole="alert" className="rounded-boton bg-aviso-suave p-3 dark:bg-aviso-suave-oscuro">
-                <Text className="font-nunito text-base text-texto dark:text-texto-oscuro">
-                  Este procedimiento necesita el consentimiento informado firmado por el responsable (RN-10). Todavía no está firmado.
-                </Text>
-              </View>
-            ) : null}
-            <Boton texto="Iniciar atención" icono="play-outline" deshabilitado={faltaConsentimiento} onPress={abrirConsulta} />
-          </>
+          <Boton texto={abriendo ? 'Abriendo…' : 'Iniciar atención'} icono="play-outline" onPress={abrirConsulta} />
         ) : turno.estado === 'En curso' || turno.estado === 'Finalizado' ? (
-          <Boton texto={turno.estado === 'En curso' ? 'Continuar consulta' : 'Ver consulta'} icono="document-text-outline" variante="secundario" onPress={abrirConsulta} />
+          <Boton
+            texto={turno.estado === 'En curso' ? 'Continuar consulta' : 'Ver consulta'}
+            icono="document-text-outline"
+            variante="secundario"
+            onPress={abrirConsulta}
+          />
         ) : null}
+        {turno.estado === 'Confirmado' ? <Nota>«Iniciar atención» aparece cuando Recepción registra la llegada.</Nota> : null}
       </Tarjeta>
 
       <Subtitulo punto="primario">Paciente</Subtitulo>
       <Tarjeta>
-        <View className="flex-row items-center gap-3">
-          <FotoAnimal uri={animal?.foto ?? ''} nombre={animal?.nombre ?? 'Paciente'} decorativa />
-          <View className="flex-1 gap-1">
-            <Text className="font-nunito-negrita text-lg text-texto dark:text-texto-oscuro">{animal?.nombre ?? 'Paciente'}</Text>
-            <Parrafo suave>{[animal?.especie, animal?.raza, animal?.sexo].filter(Boolean).join(' · ')}</Parrafo>
-            {animal?.esGrupo ? <Insignia texto={`Grupo de ${animal.cantidadGrupo}`} tipo="info" /> : null}
-          </View>
-        </View>
-        {animal?.fechaNacimiento ? dato('Nacimiento', mostrarFecha(animal.fechaNacimiento)) : null}
-        {dato('Microchip', animal?.microchip ?? '')}
-        {dato('Caravana', animal?.caravana ?? '')}
-        {dato('Señas particulares', animal?.senasParticulares ?? '')}
-        {dato('Antecedentes que indicó el responsable', animal?.antecedentes ?? '')}
+        <Text className="font-nunito-negrita text-lg text-texto dark:text-texto-oscuro">{turno.nombreAnimal || 'Paciente'}</Text>
+        {dato('Especie', turno.especie ?? '')}
         <View className="gap-0.5">
           <Text className="font-nunito-semi text-sm text-texto-suave dark:text-texto-suave-oscuro">Servicios anteriores</Text>
           {anteriores.length === 0 ? (
             <Parrafo suave>Sin servicios anteriores en la clínica.</Parrafo>
           ) : (
             anteriores.slice(0, 5).map((t) => (
-              <Parrafo key={t.id}>
-                • {diaCorto(t.inicio)} · {obtenerPrestacion(t.prestacionId)?.nombre ?? 'Servicio'} · {nombreProfesional(t.profesionalId)}
+              <Parrafo key={t.turnoId}>
+                • {diaCorto(t.fecha)} · {t.prestacion} · {t.profesional}
               </Parrafo>
             ))
           )}
@@ -157,32 +139,16 @@ export default function TurnoVeterinario() {
             texto="Ver historia clínica"
             icono="folder-open-outline"
             variante="secundario"
-            onPress={() => router.push({ pathname: '/paciente/[animalId]', params: { animalId: String(turno.animalId) } })}
+            onPress={() => router.push({ pathname: '/paciente/[animalId]', params: { animalId: String(turno.animalId), nombre: turno.nombreAnimal ?? '' } })}
           />
         </FilaAcciones>
       </Tarjeta>
 
       <Subtitulo punto="suave">Responsable</Subtitulo>
       <Tarjeta>
-        <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">
-          {responsable ? `${responsable.nombre} ${responsable.apellido}` : 'Responsable'}
-        </Text>
-        {dato('Teléfono', responsable?.telefono ?? '')}
-        {responsable?.telefono ? (
-          <FilaAcciones>
-            <Boton texto="Llamar" icono="call-outline" variante="secundario" onPress={() => llamar(responsable.telefono)} />
-          </FilaAcciones>
-        ) : null}
+        <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">{turno.nombreCliente || 'Responsable'}</Text>
+        <Nota>Los datos de contacto están en el escritorio (Recepción).</Nota>
       </Tarjeta>
-
-      {/* SOLO DEMOSTRACIÓN: en la versión final la llegada la registra Recepción desde el escritorio. */}
-      {turno.estado === 'Confirmado' && mismoDia(turno.inicio, new Date()) ? (
-        <Tarjeta>
-          <Insignia texto="Demostración" tipo="aviso" />
-          <Nota>Simula que Recepción registró la llegada, para ver el paciente En espera.</Nota>
-          <Boton texto="Marcar la llegada" icono="enter-outline" variante="secundario" onPress={llegadaDemo} />
-        </Tarjeta>
-      ) : null}
     </Pantalla>
   );
 }

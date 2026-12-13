@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/cuenta`
 
-Perfil del Cliente (A-009): datos personales con quién ve cada uno, animales con su historia, turnos y servicios usados con «Reservar de nuevo». Los datos son de demostración.
+Perfil del Cliente (A-009): datos personales con quién ve cada uno, animales con su historia, turnos y servicios usados con «Reservar de nuevo». Con la API (tramo 13) todo sale de la API.
 
 **Tareas:** A-009, A-021, A-023, A-025, A-028
 
@@ -23,9 +23,11 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[AgendaService]]
 - [[Animal]]
 - [[AnimalService]]
+- [[AtencionApiService]]
 - [[CambioContrasenaFormulario]]
 - [[CambioCorreoFormulario]]
-- [[Cargo]]
+- [[CobroApi]]
+- [[CobroApiService]]
 - [[CobroService]]
 - [[CodigoVerificacion]]
 - [[ConsentimientoService]]
@@ -33,10 +35,10 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Cuenta]]
 - [[CuentaService]]
 - [[EstadoRefuerzo]]
-- [[ItemCarnet]]
 - [[MisComunicaciones]]
 - [[MisDerechos]]
 - [[PerfilFormulario]]
+- [[Prestacion]]
 - [[PrestacionService]]
 - [[RequiereSesion]]
 - [[SesionService]]

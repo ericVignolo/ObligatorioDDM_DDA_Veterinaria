@@ -17,6 +17,3 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Animal (Móvil)]]
-
-## Usado por (si cambia, revisar estos)
-- [[animalService (Móvil)]]

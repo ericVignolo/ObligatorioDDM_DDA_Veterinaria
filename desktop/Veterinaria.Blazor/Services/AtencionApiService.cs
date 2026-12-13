@@ -120,6 +120,12 @@ public class AtencionApiService
         return Convertir(r, e => baseApi + e.Url);
     }
 
+    // ---------- Carnet (cliente, RF-CLI-07) ----------
+
+    public Task<RespuestaApi<List<ItemCarnetApi>>> AlertasSanitariasAsync() => _api.GetAsync<List<ItemCarnetApi>>("api/v1/alertas-sanitarias");
+
+    public Task<RespuestaApi<List<ItemCarnetApi>>> CarnetAsync(int animalId) => _api.GetAsync<List<ItemCarnetApi>>($"api/v1/animales/{animalId}/carnet");
+
     // ---------- Consentimiento informado (cliente, A-025, RN-10) ----------
 
     public Task<RespuestaApi<List<ConsentimientoEstadoApi>>> ConsentimientosPendientesAsync()

@@ -83,6 +83,19 @@ public class ApiCatalogoTests
     }
 
     [Fact]
+    public async Task El_servicio_publico_dice_si_requiere_consentimiento()
+    {
+        var cirugia = Servicio(8);
+        cirugia.RequiereConsentimiento = true;
+        var servicio = new PrestacionService(new RepositorioEnMemoria(Servicio(1), cirugia));
+
+        var pagina = await servicio.ListarPublicasAsync(1, 20);
+
+        Assert.False(pagina.Items.Single(s => s.Id == 1).RequiereConsentimiento);
+        Assert.True(pagina.Items.Single(s => s.Id == 8).RequiereConsentimiento);
+    }
+
+    [Fact]
     public async Task CAT04_lista_vacia_devuelve_items_vacio()
     {
         var resultado = await Controlador().Listar(1, 20);

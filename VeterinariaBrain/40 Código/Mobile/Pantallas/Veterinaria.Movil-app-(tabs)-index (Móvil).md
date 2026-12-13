@@ -11,12 +11,15 @@ generado: true
 
 Inicio del Visitante y del Cliente (RF-VIS-01, RF-VIS-06). El Veterinario empieza en su agenda.
 
+**Tareas:** C-033
+
 **Requisitos y decisiones:** HU-VIS-06, RF-VIS-01, RF-VIS-06
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Boton (Móvil)]]
+- [[Esqueleto (Móvil)]]
 - [[Fila (Móvil)]]
 - [[Pantalla (Móvil)]]
 - [[SesionContext (Móvil)]]
@@ -25,4 +28,5 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Textos (Móvil)]]
 - [[clinicaService (Móvil)]]
 - [[prestacionService (Móvil)]]
+- [[useCatalogo (Móvil)]]
 - [[vacunaService (Móvil)]]

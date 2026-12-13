@@ -11,7 +11,7 @@ generado: true
 
 Consulta firmada de la historia clínica (B-009, RF-CLI-05). Mismos campos que Models/Consulta.cs de Blazor
 
-**Tareas:** B-009, B-016
+**Tareas:** B-009, B-016, C-033
 
 **Requisitos y decisiones:** CU-CLI-05, CU-VET-01, RF-CLI-05, RF-CLI-08, RN-12, RN-17, RN-18, RN-20, RNF-CON-03
 
@@ -25,6 +25,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[agenda (Móvil)]]
 - [[agendaService (Móvil)]]
 - [[asistenciaService (Móvil)]]
+- [[atencionApi (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]
 - [[consultaService (Móvil)]]
 - [[consultasDemo (Móvil)]]

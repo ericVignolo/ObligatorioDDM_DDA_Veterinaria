@@ -180,6 +180,16 @@ public class GuardiaDto
     public int CuentaId { get; set; }
 }
 
+// Parámetros vigentes de la asistencia, para que Recepción informe el costo antes de confirmar (RF-CLI-25, RN-58).
+public class ParametrosAsistenciaDto
+{
+    public int CoberturaKm { get; set; }
+    public int MinutosEscaladoRojo { get; set; }
+    public decimal TarifaBase { get; set; }
+    public decimal TarifaKm { get; set; }
+    public decimal TarifaAnimalExtra { get; set; }
+}
+
 public class PlazosRevisadosDto
 {
     public int RojosEscalados { get; set; }

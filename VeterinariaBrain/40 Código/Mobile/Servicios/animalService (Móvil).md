@@ -9,9 +9,9 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/services/animalService.ts` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Animales de demostración en memoria (sección B): se pierden al cerrar la app. Misma lógica que AnimalService de Blazor.
+«Mis animales» con la API (C-033, tramo 4): GET/POST/PUT /api/v1/animales y la foto en /animales/{id}/foto.
 
-**Tareas:** A-013, B-015
+**Tareas:** A-013, B-015, C-033
 
 **Requisitos y decisiones:** CU-CLI-01, RN-18, RN-41
 
@@ -20,15 +20,13 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usa
 - [[Animal (Móvil)]]
 - [[Cuenta (Móvil)]]
-- [[animalesDemo (Móvil)]]
+- [[apiCliente (Móvil)]]
+- [[fechasApi (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[FormularioAnimal (Móvil)]]
+- [[FotoAnimal (Móvil)]]
 - [[Veterinaria.Movil-app-animales-[id]-index (Móvil)]]
-- [[[animalId] (Móvil)]]
-- [[[turnoId] (Móvil)]]
-- [[agenda (Móvil)]]
-- [[agendaService (Móvil)]]
 - [[animales (Móvil)]]
 - [[asistenciaService (Móvil)]]
 - [[asistencias (Móvil)]]

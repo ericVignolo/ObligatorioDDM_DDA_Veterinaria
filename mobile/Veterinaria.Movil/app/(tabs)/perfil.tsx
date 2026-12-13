@@ -40,6 +40,7 @@ export default function Perfil() {
       {usuario.rol === 'Cliente' ? (
         <Tarjeta>
           <Fila icono="person-outline" texto="Mi cuenta" detalle="Tus datos y tu contraseña" onPress={() => router.push('/mi-cuenta')} />
+          <Fila icono="wallet-outline" texto="Cuenta corriente" detalle="Cargos, pagos y comprobantes" onPress={() => router.push('/cuenta-corriente')} />
           <Fila icono="options-outline" texto="Preferencias y privacidad" detalle="Avisos, aceptaciones y consentimientos" onPress={() => router.push('/preferencias')} />
         </Tarjeta>
       ) : null}

@@ -31,13 +31,9 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[ResultadoOperacion]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminParametros]]
 - [[AdministracionService]]
-- [[AnimalDetalle]]
 - [[BitacoraService]]
 - [[DerechosService]]
-- [[InternacionDetalle]]
-- [[Internaciones]]
 
 ## En las otras aplicaciones
 - [[InternacionService (API)]]

@@ -58,6 +58,9 @@ public class AnimalService
     // Con la API, las especies salen de GET especies (las mismas de esta lista).
     public virtual Task CargarEspeciesAsync() => Task.CompletedTask;
 
+    // Id de la especie en la API (solicitud de asistencia de un animal no registrado). En memoria no hay ids.
+    public virtual int? IdDeEspecie(string nombre) => null;
+
     public virtual Task<List<Animal>> ObtenerDeAsync(int cuentaId) => Task.FromResult(ObtenerDe(cuentaId));
 
     public virtual Task<Animal?> ObtenerPorIdAsync(int id, int cuentaId) => Task.FromResult(ObtenerPorId(id, cuentaId));

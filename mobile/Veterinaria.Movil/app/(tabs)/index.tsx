@@ -1,4 +1,5 @@
-import { Redirect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { Fila } from '../../components/Fila';
@@ -9,13 +10,24 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { useSesion } from '../../context/SesionContext';
 import { llamar, obtenerClinica } from '../../services/clinicaService';
 import { obtenerPublicas } from '../../services/prestacionService';
-import { alertasDe } from '../../services/vacunaService';
+import { alertasDe, cargarAlertas } from '../../services/vacunaService';
+import { useCatalogo } from '../../hooks/useCatalogo';
+import { Esqueleto } from '../../components/Esqueleto';
 
 // Inicio del Visitante y del Cliente (RF-VIS-01, RF-VIS-06). El Veterinario empieza en su agenda.
 export default function Inicio() {
   const router = useRouter();
   const { usuario } = useSesion();
+  const catalogo = useCatalogo();
   const clinica = obtenerClinica();
+  const [, setAlertasLeidas] = useState(0);
+
+  // C-033: las alertas sanitarias del cliente salen de la API.
+  useFocusEffect(
+    useCallback(() => {
+      if (usuario?.rol === 'Cliente') void cargarAlertas().then(() => setAlertasLeidas((n) => n + 1));
+    }, [usuario?.rol]),
+  );
 
   if (usuario?.rol === 'Veterinario') return <Redirect href="/agenda" />;
 
@@ -63,6 +75,8 @@ export default function Inicio() {
       )}
 
       <Subtitulo punto="primario">Servicios destacados</Subtitulo>
+      {!catalogo.listo && !catalogo.error ? <Esqueleto lineas={2} /> : null}
+      {catalogo.error ? <Nota>{catalogo.error}</Nota> : null}
       {destacados.map((p) => (
         <TarjetaPrestacion
           key={p.id}

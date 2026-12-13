@@ -1,4 +1,4 @@
-# Compila el proyecto Blazor y corre las pruebas en cada PR y en cada cambio de desarrollo y main.
+# Compila Blazor y la API, corre las pruebas y revisa el móvil en cada PR y en cada cambio de desarrollo y main.
 # Así el código que escribe Claude (que no puede compilar) llega verificado antes de probarlo con F5.
 name: Compilar y probar
 
@@ -34,3 +34,27 @@ jobs:
         with:
           name: resultados-pruebas
           path: tests/Veterinaria.Tests/TestResults/
+
+  # Móvil (C-033): revisa los tipos de TypeScript y la accesibilidad. No reemplaza probarlo en el celular.
+  movil:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/Veterinaria.Movil
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/Veterinaria.Movil/package-lock.json
+
+      - name: Instalar paquetes
+        run: npm ci --no-audit --no-fund
+
+      - name: Revisar tipos
+        run: npm run typecheck
+
+      - name: Revisar accesibilidad y privacidad
+        run: npm run revisar

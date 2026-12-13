@@ -9,9 +9,9 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/app/verificar.tsx` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Verificación del correo con un código de 6 números (A-007, D-REG-02). Verificada la cuenta, se ingresa sin pedir la contraseña
+Verificación del correo con un código de 6 números (A-007, D-REG-02) contra la API (C-033, tramo 3).
 
-**Tareas:** A-007, A-011
+**Tareas:** A-007, A-011, C-033
 
 **Requisitos y decisiones:** D-REG-02
 
@@ -23,8 +23,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Campo (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[Pantalla (Móvil)]]
-- [[SesionContext (Móvil)]]
 - [[Tarjeta (Móvil)]]
 - [[Textos (Móvil)]]
-- [[cuentaService (Móvil)]]
-- [[intencionService (Móvil)]]
+- [[cuentaApi (Móvil)]]

@@ -45,13 +45,11 @@ export function RegistroClinico({ consulta, onAbrirAdjunto }: Props) {
       {dato('Tratamiento', consulta.tratamiento)}
       {dato('Indicaciones', consulta.indicaciones)}
 
-      {deConsulta(consulta.id).length > 0 ? (
+      {(consulta.vacunas ?? deConsulta(consulta.id).map((a) => `${a.producto} · ${a.laboratorio} · lote ${a.lote} · refuerzo ${diaCorto(a.fechaRefuerzo)}`)).length > 0 ? (
         <View className="gap-0.5">
           <Text className="font-nunito-semi text-sm text-texto-suave dark:text-texto-suave-oscuro">Vacunas y antiparasitarios aplicados</Text>
-          {deConsulta(consulta.id).map((a) => (
-            <Parrafo key={a.id}>
-              • {a.producto} · {a.laboratorio} · lote {a.lote} · refuerzo {diaCorto(a.fechaRefuerzo)}
-            </Parrafo>
+          {(consulta.vacunas ?? deConsulta(consulta.id).map((a) => `${a.producto} · ${a.laboratorio} · lote ${a.lote} · refuerzo ${diaCorto(a.fechaRefuerzo)}`)).map((v, i) => (
+            <Parrafo key={i}>• {v}</Parrafo>
           ))}
         </View>
       ) : null}

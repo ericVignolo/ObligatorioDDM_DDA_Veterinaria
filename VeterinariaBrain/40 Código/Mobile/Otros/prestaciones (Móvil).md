@@ -16,6 +16,3 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usa
 - [[Consulta (Móvil)]]
 - [[Prestacion (Móvil)]]
-
-## Usado por (si cambia, revisar estos)
-- [[prestacionService (Móvil)]]

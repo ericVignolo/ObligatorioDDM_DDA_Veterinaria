@@ -51,4 +51,12 @@ public class SolicitudAsistencia
     public string MotivoCoordinacion { get; set; } = "";
     public string MotivoCierre { get; set; } = "";
     public string Resultado { get; set; } = "";
+
+    // Con la API (sección C, tramo 9): nombres para mostrar sin otra consulta, a quiénes se ofreció,
+    // si queda para el próximo día de atención y el historial, todo calculado por la API.
+    public string ClienteNombre { get; set; } = "";
+    public string AnimalNombre { get; set; } = "";
+    public List<string> OfrecidaANombres { get; set; } = new();
+    public bool? ParaProximoDiaSegunApi { get; set; }
+    public List<EventoAsistencia> EventosApi { get; set; } = new();
 }

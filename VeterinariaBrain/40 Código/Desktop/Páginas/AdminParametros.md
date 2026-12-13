@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/admin/parametros`
 
-A-027: boxes (RF-ADM-03), asistencia (RF-ADM-13), avisos y stock mínimo (RF-ADM-10) y versiones del consentimiento.
+A-027: boxes (RF-ADM-03), asistencia y guardia (RF-ADM-13), avisos y stock mínimo (RF-ADM-10), reglas de agenda y cobro (RN-06, RN-08, RN-35, RN-36) y versiones del consentimiento. Sección C, tramo 12: con la API, que valida el rango de cada valor y deja el cambio en la auditoría.
 
 **Tareas:** A-025, A-027
 
@@ -20,17 +20,10 @@ A-027: boxes (RF-ADM-03), asistencia (RF-ADM-13), avisos y stock mínimo (RF-ADM
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[AdministracionService]]
-- [[AgendaService]]
-- [[AsistenciaService]]
+- [[AdministracionApiService]]
+- [[Animal]]
 - [[Box]]
-- [[CobroService]]
 - [[Consentimiento]]
-- [[ConsentimientoService]]
-- [[InternacionService]]
-- [[InventarioService]]
-- [[PersonalService]]
+- [[InventarioApiService]]
+- [[Prestacion]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
-- [[SesionService]]
-- [[VacunaService]]

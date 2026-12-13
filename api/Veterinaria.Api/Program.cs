@@ -173,7 +173,14 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi().AllowAnonymous();
 }
 
-app.UseHttpsRedirection();
+// Perfil «movil» (solo Development): el celular entra por http a la red local y no se lo redirige a https,
+// que usa el certificado de desarrollo de la PC. Blazor sigue entrando por https://localhost:7191.
+var sinRedireccionParaMovil = app.Environment.IsDevelopment() && app.Configuration.GetValue<bool>("Movil:SinRedireccionHttps");
+if (!sinRedireccionParaMovil)
+{
+    app.UseHttpsRedirection();
+}
+
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

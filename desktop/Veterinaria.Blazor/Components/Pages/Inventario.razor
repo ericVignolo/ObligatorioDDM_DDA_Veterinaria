@@ -1,152 +1,186 @@
 @page "/panel/inventario"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject InventarioService Stock
+@inject InventarioApiService Stock
 @inject SesionService Sesion
 
 <PageTitle>Inventario — VITALIA</PageTitle>
 
-@* A-022: el Administrador gestiona (RF-ADM-05, RN-31); el Veterinario solo mira (decisión de Eric, 2026-11-11). *@
+@* A-022: el Administrador gestiona (RF-ADM-05, RN-31); el Veterinario solo mira (decisión de Eric, 2026-11-11).
+   Sección C, tramo 11: todo viene de la API, que aplica FEFO, los mínimos y las alertas (RN-26 a RN-31). *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador, PersonalService.Veterinario })">
     <h1>Inventario</h1>
     <p class="text-muted">
         @(EsAdministrador ? "Compras, ajustes, bajas y alertas de stock." : "Vista de solo lectura: las compras, ajustes y bajas las registra el Administrador.")
     </p>
 
-    <div class="alert alert-secondary small">@InventarioService.AvisoDemo</div>
-
     @if (!string.IsNullOrEmpty(mensaje))
     {
         <div class="alert @(exito ? "alert-success" : "alert-danger")" role="@(exito ? "status" : "alert")">@mensaje</div>
     }
 
-    @* Tablero de alertas (RF-ADM-06, RN-28) *@
-    <section class="mb-4" aria-labelledby="titulo-tablero">
-        <h2 class="h4" id="titulo-tablero">Alertas</h2>
-        <div class="row g-3">
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h3 class="h6">Por debajo del mínimo (@bajoMinimo.Count)</h3>
-                        @if (bajoMinimo.Count == 0)
-                        {
-                            <p class="small text-muted mb-0">Todo el stock está en el mínimo o por encima.</p>
-                        }
-                        <ul class="small mb-0 ps-3">
-                            @foreach (var articulo in bajoMinimo)
+    @if (cargando)
+    {
+        <p class="text-muted">Cargando inventario…</p>
+    }
+    else if (!EsAdministrador)
+    {
+        @* El veterinario ve lo que puede usar en una consulta (GET veterinario/insumos). *@
+        <section class="mb-4" aria-labelledby="titulo-insumos">
+            <h2 class="h4" id="titulo-insumos">Insumos disponibles</h2>
+            @if (insumos.Count == 0)
+            {
+                <p class="text-muted">No hay insumos disponibles.</p>
+            }
+            else
+            {
+                <div class="table-responsive">
+                    <table class="table table-sm align-middle">
+                        <caption class="visually-hidden">Insumos con stock disponible para las consultas</caption>
+                        <thead>
+                            <tr><th scope="col">Artículo</th><th scope="col" class="text-end">Disponible</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var insumo in insumos)
                             {
-                                <li>@articulo.Nombre: @Stock.Stock(articulo.Id) de @articulo.StockMinimo @articulo.Unidad</li>
+                                <tr><th scope="row">@insumo.Nombre</th><td class="text-end">@insumo.Disponible @insumo.Unidad</td></tr>
                             }
-                        </ul>
-                    </div>
+                        </tbody>
+                    </table>
                 </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h3 class="h6">Vencen en @Stock.DiasProximoAVencer días (@proximos.Count)</h3>
-                        @if (proximos.Count == 0)
-                        {
-                            <p class="small text-muted mb-0">Ningún lote vence pronto.</p>
-                        }
-                        <ul class="small mb-0 ps-3">
-                            @foreach (var lote in proximos)
+            }
+        </section>
+    }
+    else
+    {
+        @* Tablero de alertas (RF-ADM-06, RN-28) *@
+        <section class="mb-4" aria-labelledby="titulo-tablero">
+            <h2 class="h4" id="titulo-tablero">Alertas</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Por debajo del mínimo (@articulos.Count(a => a.BajoMinimo))</h3>
+                            @if (!articulos.Any(a => a.BajoMinimo))
                             {
-                                <li>@NombreDe(lote.ArticuloId), lote @lote.Numero: @lote.Cantidad, vence @lote.Vencimiento.ToString("dd/MM/yyyy")</li>
+                                <p class="small text-muted mb-0">Todo el stock está en el mínimo o por encima.</p>
                             }
-                        </ul>
-                    </div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <div class="card h-100">
-                    <div class="card-body">
-                        <h3 class="h6">Avisos de stock mínimo (@alertas.Count)</h3>
-                        @if (alertas.Count == 0)
-                        {
-                            <p class="small text-muted mb-0">Sin avisos todavía.</p>
-                        }
-                        <ul class="small mb-0 ps-3">
-                            @foreach (var alerta in alertas.Take(8))
-                            {
-                                <li>@alerta.Fecha.ToString("dd/MM HH:mm") · @alerta.Articulo quedó en @alerta.StockQueQuedo (mínimo @alerta.StockMinimo) · @alerta.Origen</li>
-                            }
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    @* Stock por artículo y lotes *@
-    <section class="mb-4" aria-labelledby="titulo-stock">
-        <h2 class="h4" id="titulo-stock">Stock</h2>
-        <div class="table-responsive">
-            <table class="table table-sm align-middle">
-                <caption class="visually-hidden">Stock de cada artículo, lo apartado por consultas abiertas y su mínimo</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Artículo</th>
-                        <th scope="col">Tipo</th>
-                        <th scope="col" class="text-end">Stock</th>
-                        <th scope="col" class="text-end">Apartado</th>
-                        <th scope="col" class="text-end">Mínimo</th>
-                        <th scope="col">Lotes</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var articulo in articulos)
-                    {
-                        var stock = Stock.Stock(articulo.Id);
-                        <tr>
-                            <th scope="row">@articulo.Nombre</th>
-                            <td>@articulo.Tipo</td>
-                            <td class="text-end">
-                                @stock @articulo.Unidad
-                                @if (stock < articulo.StockMinimo)
+                            <ul class="small mb-0 ps-3">
+                                @foreach (var articulo in articulos.Where(a => a.BajoMinimo))
                                 {
-                                    <span class="badge bg-warning text-dark ms-1">Bajo mínimo</span>
+                                    <li>@articulo.Nombre: @articulo.Stock de @articulo.StockMinimo @articulo.Unidad</li>
                                 }
-                            </td>
-                            <td class="text-end">@(stock - Stock.StockDisponible(articulo.Id))</td>
-                            <td class="text-end">@articulo.StockMinimo</td>
-                            <td>
-                                <button type="button" class="btn btn-link btn-sm p-0" @onclick="() => VerLotes(articulo.Id)">
-                                    @(articuloAbierto == articulo.Id ? "Ocultar" : "Ver") lotes
-                                </button>
-                            </td>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Con lotes que vencen pronto (@articulos.Count(a => a.LotesProximosAVencer > 0))</h3>
+                            @if (!articulos.Any(a => a.LotesProximosAVencer > 0))
+                            {
+                                <p class="small text-muted mb-0">Ningún lote vence pronto.</p>
+                            }
+                            <ul class="small mb-0 ps-3">
+                                @foreach (var articulo in articulos.Where(a => a.LotesProximosAVencer > 0))
+                                {
+                                    <li>@articulo.Nombre: @articulo.LotesProximosAVencer @(articulo.LotesProximosAVencer == 1 ? "lote" : "lotes")</li>
+                                }
+                            </ul>
+                            <button type="button" class="btn btn-outline-danger btn-sm mt-2" disabled="@enviando" @onclick="BajarVencidos">Dar de baja los vencidos</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h3 class="h6">Avisos de stock mínimo (@alertas.Count)</h3>
+                            @if (alertas.Count == 0)
+                            {
+                                <p class="small text-muted mb-0">Sin avisos pendientes.</p>
+                            }
+                            <ul class="small mb-0 ps-3">
+                                @foreach (var alerta in alertas.Take(8))
+                                {
+                                    <li>
+                                        @alerta.Fecha.ToString("dd/MM HH:mm") · @alerta.Articulo quedó en @alerta.StockQueQuedo (mínimo @alerta.StockMinimo) · @alerta.Origen
+                                        <button type="button" class="btn btn-link btn-sm p-0 ms-1" @onclick="() => Atender(alerta.Id)">Atendida</button>
+                                    </li>
+                                }
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        @* Stock por artículo y lotes *@
+        <section class="mb-4" aria-labelledby="titulo-stock">
+            <h2 class="h4" id="titulo-stock">Stock</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle">
+                    <caption class="visually-hidden">Stock de cada artículo, lo apartado por consultas abiertas y su mínimo</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Artículo</th>
+                            <th scope="col">Tipo</th>
+                            <th scope="col" class="text-end">Stock</th>
+                            <th scope="col" class="text-end">Apartado</th>
+                            <th scope="col" class="text-end">Mínimo</th>
+                            <th scope="col">Lotes</th>
                         </tr>
-                        if (articuloAbierto == articulo.Id)
+                    </thead>
+                    <tbody>
+                        @foreach (var articulo in articulos)
                         {
                             <tr>
-                                <td colspan="6" class="bg-light">
-                                    <ul class="small mb-0">
-                                        @foreach (var lote in Stock.LotesDe(articulo.Id))
-                                        {
-                                            <li>
-                                                Lote <strong>@lote.Numero</strong> · vence @lote.Vencimiento.ToString("dd/MM/yyyy") · @lote.Cantidad @articulo.Unidad
-                                                @if (lote.Inhabilitado)
-                                                {
-                                                    <span class="badge bg-danger ms-1">Vencido, inhabilitado</span>
-                                                }
-                                                else if (Stock.Reservado(lote) > 0)
-                                                {
-                                                    <span class="text-muted">(@Stock.Reservado(lote) apartadas)</span>
-                                                }
-                                            </li>
-                                        }
-                                    </ul>
+                                <th scope="row">@articulo.Nombre</th>
+                                <td>@articulo.Tipo</td>
+                                <td class="text-end">
+                                    @articulo.Stock @articulo.Unidad
+                                    @if (articulo.BajoMinimo)
+                                    {
+                                        <span class="badge bg-warning text-dark ms-1">Bajo mínimo</span>
+                                    }
+                                </td>
+                                <td class="text-end">@(articulo.Stock - articulo.Disponible)</td>
+                                <td class="text-end">@articulo.StockMinimo</td>
+                                <td>
+                                    <button type="button" class="btn btn-link btn-sm p-0" @onclick="() => VerLotes(articulo.Id)">
+                                        @(articuloAbierto == articulo.Id ? "Ocultar" : "Ver") lotes
+                                    </button>
                                 </td>
                             </tr>
+                            if (articuloAbierto == articulo.Id)
+                            {
+                                <tr>
+                                    <td colspan="6" class="bg-light">
+                                        <ul class="small mb-0">
+                                            @foreach (var lote in lotesAbiertos)
+                                            {
+                                                <li>
+                                                    Lote <strong>@lote.Numero</strong> · vence @lote.Vencimiento.ToString("dd/MM/yyyy") · @lote.Cantidad @articulo.Unidad
+                                                    @if (lote.Inhabilitado)
+                                                    {
+                                                        <span class="badge bg-danger ms-1">Vencido, inhabilitado</span>
+                                                    }
+                                                    else if (lote.Apartado > 0)
+                                                    {
+                                                        <span class="text-muted">(@lote.Apartado apartadas)</span>
+                                                    }
+                                                </li>
+                                            }
+                                        </ul>
+                                    </td>
+                                </tr>
+                            }
                         }
-                    }
-                </tbody>
-            </table>
-        </div>
-    </section>
+                    </tbody>
+                </table>
+            </div>
+        </section>
 
-    @if (EsAdministrador)
-    {
         @* Acciones del Administrador (RF-ADM-05, RN-31) *@
         <section class="mb-4" aria-labelledby="titulo-acciones">
             <h2 class="h4" id="titulo-acciones">Registrar</h2>
@@ -188,7 +222,7 @@
                             <ValidationMessage For="() => compra.Cantidad" />
                         </div>
                     </div>
-                    <button type="submit" class="btn btn-primary mt-3">Ingresar lote</button>
+                    <button type="submit" class="btn btn-primary mt-3" disabled="@enviando">Ingresar lote</button>
                 </EditForm>
             }
             else if (accion == "ajuste" || accion == "baja")
@@ -200,12 +234,9 @@
                             <label class="form-label" for="loteAjuste">Lote</label>
                             <InputSelect id="loteAjuste" class="form-select" @bind-Value="ajuste.LoteId">
                                 <option value="0">Elegí un lote…</option>
-                                @foreach (var articulo in articulos)
+                                @foreach (var (articulo, lote) in todosLosLotes.Where(x => !x.Lote.Inhabilitado))
                                 {
-                                    foreach (var lote in Stock.LotesDe(articulo.Id).Where(l => !l.Inhabilitado))
-                                    {
-                                        <option value="@lote.Id">@articulo.Nombre · @lote.Numero (@lote.Cantidad, vence @lote.Vencimiento.ToString("dd/MM/yyyy"))</option>
-                                    }
+                                    <option value="@lote.Id">@articulo · @lote.Numero (@lote.Cantidad, vence @lote.Vencimiento.ToString("dd/MM/yyyy"))</option>
                                 }
                             </InputSelect>
                             <ValidationMessage For="() => ajuste.LoteId" />
@@ -223,67 +254,69 @@
                         </div>
                     </div>
                     <p class="small text-muted mt-2">
-                        @(accion == "ajuste" ? "Positivo si sobra, negativo si falta." : "La baja por vencimiento es automática; esta es para rotura, pérdida u otro motivo.")
+                        @(accion == "ajuste" ? "Positivo si sobra, negativo si falta." : "La baja por vencimiento se hace con «Dar de baja los vencidos»; esta es para rotura, pérdida u otro motivo.")
                         El stock nunca queda negativo ni por debajo de lo apartado por consultas abiertas.
                     </p>
-                    <button type="submit" class="btn btn-primary">@(accion == "ajuste" ? "Registrar ajuste" : "Registrar baja")</button>
+                    <button type="submit" class="btn btn-primary" disabled="@enviando">@(accion == "ajuste" ? "Registrar ajuste" : "Registrar baja")</button>
                 </EditForm>
             }
         </section>
-    }
 
-    @* Movimientos (RN-30) *@
-    <section class="mb-4" aria-labelledby="titulo-movimientos">
-        <h2 class="h4" id="titulo-movimientos">Movimientos</h2>
-        <div class="mb-2" style="max-width: 22rem;">
-            <label class="form-label small" for="filtroMovimientos">Artículo</label>
-            <select id="filtroMovimientos" class="form-select form-select-sm" @bind="filtroArticulo">
-                <option value="0">Todos</option>
-                @foreach (var articulo in articulos)
-                {
-                    <option value="@articulo.Id">@articulo.Nombre</option>
-                }
-            </select>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-sm">
-                <caption class="visually-hidden">Últimos movimientos del inventario</caption>
-                <thead>
-                    <tr>
-                        <th scope="col">Fecha</th>
-                        <th scope="col">Artículo · lote</th>
-                        <th scope="col">Tipo</th>
-                        <th scope="col" class="text-end">Cantidad</th>
-                        <th scope="col">Origen y motivo</th>
-                        <th scope="col">Quién</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var movimiento in Stock.Movimientos(filtroArticulo).Take(40))
+        @* Movimientos (RN-30) *@
+        <section class="mb-4" aria-labelledby="titulo-movimientos">
+            <h2 class="h4" id="titulo-movimientos">Movimientos</h2>
+            <div class="mb-2" style="max-width: 22rem;">
+                <label class="form-label small" for="filtroMovimientos">Artículo</label>
+                <select id="filtroMovimientos" class="form-select form-select-sm" @bind="filtroArticulo" @bind:after="CargarMovimientosAsync">
+                    <option value="0">Todos</option>
+                    @foreach (var articulo in articulos)
                     {
-                        <tr>
-                            <td>@movimiento.Fecha.ToString("dd/MM HH:mm")</td>
-                            <td>@NombreDe(movimiento.ArticuloId) · @(Stock.ObtenerLote(movimiento.LoteId)?.Numero)</td>
-                            <td>@movimiento.Tipo</td>
-                            <td class="text-end">@movimiento.Cantidad.ToString("+#;-#;0")</td>
-                            <td>@OrigenYMotivo(movimiento)</td>
-                            <td>@movimiento.PersonaNombre</td>
-                        </tr>
+                        <option value="@articulo.Id">@articulo.Nombre</option>
                     }
-                </tbody>
-            </table>
-        </div>
-        <p class="small text-muted">Se muestran los últimos 40. El inventario es solo de material de trabajo de la clínica: no hay venta al público.</p>
-    </section>
+                </select>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm">
+                    <caption class="visually-hidden">Últimos movimientos del inventario</caption>
+                    <thead>
+                        <tr>
+                            <th scope="col">Fecha</th>
+                            <th scope="col">Artículo · lote</th>
+                            <th scope="col">Tipo</th>
+                            <th scope="col" class="text-end">Cantidad</th>
+                            <th scope="col">Origen y motivo</th>
+                            <th scope="col">Quién</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var movimiento in movimientos)
+                        {
+                            <tr>
+                                <td>@movimiento.Fecha.ToString("dd/MM HH:mm")</td>
+                                <td>@movimiento.Articulo · @movimiento.Lote</td>
+                                <td>@movimiento.Tipo</td>
+                                <td class="text-end">@movimiento.Cantidad.ToString("+#;-#;0")</td>
+                                <td>@(string.IsNullOrEmpty(movimiento.Motivo) ? movimiento.Origen : $"{movimiento.Origen}: {movimiento.Motivo}")</td>
+                                <td>@movimiento.Persona</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <p class="small text-muted">Se muestran los últimos 40. El inventario es solo de material de trabajo de la clínica: no hay venta al público.</p>
+        </section>
+    }
 
     <a href="panel">← Volver al panel</a>
 </RequierePersonal>
 
 @code {
-    private List<Articulo> articulos = new();
-    private List<Articulo> bajoMinimo = new();
-    private List<LoteProducto> proximos = new();
-    private List<AlertaStock> alertas = new();
+    private List<ArticuloStockApi> articulos = new();
+    private List<AlertaStockApi> alertas = new();
+    private List<MovimientoApi> movimientos = new();
+    private List<LoteApi> lotesAbiertos = new();
+    private List<(string Articulo, LoteApi Lote)> todosLosLotes = new();
+    private List<InsumoDisponibleApi> insumos = new();
     private int articuloAbierto;
     private int filtroArticulo;
     private string accion = "";
@@ -291,70 +324,129 @@
     private AjusteFormulario ajuste = new();
     private string mensaje = "";
     private bool exito;
+    private bool cargando = true;
+    private bool enviando;
 
     private bool EsAdministrador => Sesion.TieneRol(PersonalService.Administrador);
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        Cargar();
+        if (Sesion.PersonalActual is not null)
+        {
+            await CargarAsync();
+        }
+
+        cargando = false;
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        articulos = Stock.Articulos();
-        bajoMinimo = Stock.BajoMinimo();
-        proximos = Stock.ProximosAVencer();
-        alertas = Stock.Alertas();
+        if (!EsAdministrador)
+        {
+            insumos = (await Stock.InsumosVeterinarioAsync()).Valor ?? new();
+            return;
+        }
+
+        var r = await Stock.ArticulosAsync();
+        articulos = r.Valor ?? new();
+        if (!r.Exito)
+        {
+            exito = false;
+            mensaje = r.Mensaje;
+        }
+
+        alertas = (await Stock.AlertasAsync()).Valor ?? new();
+        await CargarMovimientosAsync();
+        if (articuloAbierto != 0)
+        {
+            lotesAbiertos = (await Stock.LotesAsync(articuloAbierto)).Valor ?? new();
+        }
     }
 
-    private string NombreDe(int articuloId)
+    private async Task CargarMovimientosAsync()
     {
-        return Stock.ObtenerArticulo(articuloId)?.Nombre ?? "";
+        movimientos = (await Stock.MovimientosAsync(filtroArticulo)).Valor?.Items ?? new();
     }
 
-    private static string OrigenYMotivo(MovimientoStock movimiento)
-    {
-        return string.IsNullOrEmpty(movimiento.Motivo) ? movimiento.Origen : $"{movimiento.Origen}: {movimiento.Motivo}";
-    }
-
-    private void VerLotes(int articuloId)
+    private async Task VerLotes(int articuloId)
     {
         articuloAbierto = articuloAbierto == articuloId ? 0 : articuloId;
+        lotesAbiertos = articuloAbierto == 0 ? new() : (await Stock.LotesAsync(articuloAbierto)).Valor ?? new();
     }
 
-    private void Elegir(string tipo)
+    // Para ajustar o dar de baja hace falta la lista de lotes de todos los artículos.
+    private async Task CargarTodosLosLotesAsync()
+    {
+        var lista = new List<(string, LoteApi)>();
+        foreach (var articulo in articulos)
+        {
+            foreach (var lote in (await Stock.LotesAsync(articulo.Id)).Valor ?? new())
+            {
+                lista.Add((articulo.Nombre, lote));
+            }
+        }
+
+        todosLosLotes = lista;
+    }
+
+    private async Task Elegir(string tipo)
     {
         accion = accion == tipo ? "" : tipo;
         compra = new();
         ajuste = new();
         mensaje = "";
+        if (accion == "ajuste" || accion == "baja")
+        {
+            await CargarTodosLosLotesAsync();
+        }
     }
 
-    private void RegistrarCompra()
+    private async Task Mostrar<T>(RespuestaApi<T> r, string textoExito)
     {
-        Mostrar(Stock.IngresarCompra(compra, Sesion.PersonalActual));
+        exito = r.Exito;
+        mensaje = r.Exito ? textoExito : r.Mensaje;
+        await CargarAsync();
+        if (accion == "ajuste" || accion == "baja")
+        {
+            await CargarTodosLosLotesAsync();
+        }
+    }
+
+    private async Task RegistrarCompra()
+    {
+        enviando = true;
+        var r = await Stock.CompraAsync(compra);
+        enviando = false;
+        await Mostrar(r, $"Lote {r.Valor?.Numero} ingresado.");
         if (exito)
         {
             compra = new();
         }
     }
 
-    private void RegistrarAjusteOBaja()
+    private async Task RegistrarAjusteOBaja()
     {
-        var resultado = accion == "ajuste"
-            ? Stock.Ajustar(ajuste, Sesion.PersonalActual)
-            : Stock.DarDeBaja(ajuste, Sesion.PersonalActual);
-        Mostrar(resultado);
+        enviando = true;
+        var r = accion == "ajuste" ? await Stock.AjusteAsync(ajuste) : await Stock.BajaAsync(ajuste);
+        enviando = false;
+        await Mostrar(r, accion == "ajuste" ? "Ajuste registrado." : "Baja registrada.");
         if (exito)
         {
             ajuste = new();
         }
     }
 
-    private void Mostrar(ResultadoOperacion resultado)
+    private async Task BajarVencidos()
     {
-        exito = resultado.Exito;
-        mensaje = resultado.Mensaje;
-        Cargar();
+        enviando = true;
+        var r = await Stock.BajarVencidosAsync();
+        enviando = false;
+        await Mostrar(r, "Se dieron de baja los lotes vencidos.");
+    }
+
+    private async Task Atender(int id)
+    {
+        var r = await Stock.AtenderAlertaAsync(id);
+        await Mostrar(r, "Aviso marcado como atendido.");
     }
 }

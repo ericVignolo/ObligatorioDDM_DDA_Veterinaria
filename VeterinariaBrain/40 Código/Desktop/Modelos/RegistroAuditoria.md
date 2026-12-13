@@ -23,6 +23,5 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Personal]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminAuditoria]]
 - [[AuditoriaService]]
 - [[BitacoraService]]

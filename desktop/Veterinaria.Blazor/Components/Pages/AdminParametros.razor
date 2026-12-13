@@ -1,20 +1,14 @@
 @page "/panel/admin/parametros"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject AdministracionService Admin
-@inject AsistenciaService Asistencias
-@inject InternacionService Internaciones
-@inject InventarioService Inventario
-@inject VacunaService Vacunas
-@inject ConsentimientoService Consentimientos
-@inject PersonalService Equipo
-@inject SesionService Sesion
-@inject AgendaService Agenda
-@inject CobroService Cobros
+@inject AdministracionApiService Admin
+@inject InventarioApiService Inventario
 
 <PageTitle>Parámetros — VITALIA</PageTitle>
 
-@* A-027: boxes (RF-ADM-03), asistencia (RF-ADM-13), avisos y stock mínimo (RF-ADM-10) y versiones del consentimiento. *@
+@* A-027: boxes (RF-ADM-03), asistencia y guardia (RF-ADM-13), avisos y stock mínimo (RF-ADM-10), reglas de agenda y
+   cobro (RN-06, RN-08, RN-35, RN-36) y versiones del consentimiento. Sección C, tramo 12: con la API, que valida el
+   rango de cada valor y deja el cambio en la auditoría. *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Parámetros</h1>
 
@@ -23,193 +17,272 @@
         <div class="alert @(exito ? "alert-success" : "alert-danger")" role="@(exito ? "status" : "alert")">@mensaje</div>
     }
 
-    @* Asistencia (RF-ADM-13) *@
-    <section class="mb-4 border rounded p-3" aria-labelledby="titulo-asistencia">
-        <h2 class="h5" id="titulo-asistencia">Asistencia a domicilio</h2>
-        <div class="input-group mb-3" style="max-width: 30rem;">
-            <label class="input-group-text" for="guardia">Guardia</label>
-            <select id="guardia" class="form-select" @bind="guardiaId">
-                @foreach (var vet in Equipo.ObtenerTodos().Where(p => p.Rol == PersonalService.Veterinario && p.Activo))
-                {
-                    <option value="@vet.Id">@vet.Nombre</option>
-                }
-            </select>
-            <button type="button" class="btn btn-primary" @onclick="CambiarGuardia">Asignar</button>
-        </div>
-        <div class="row g-2">
-            <div class="col-md-2"><label class="form-label" for="cob">Cobertura (km)</label><input id="cob" type="number" class="form-control" @bind="cobertura" /></div>
-            <div class="col-md-2"><label class="form-label" for="minRojo">Rojo a Recepción (min)</label><input id="minRojo" type="number" class="form-control" @bind="minutosRojo" /></div>
-            <div class="col-md-2"><label class="form-label" for="base">Tarifa base ($)</label><input id="base" type="number" class="form-control" @bind="tarifaBase" /></div>
-            <div class="col-md-2"><label class="form-label" for="km">Por km ($)</label><input id="km" type="number" class="form-control" @bind="porKm" /></div>
-            <div class="col-md-2"><label class="form-label" for="animal">Por animal extra ($)</label><input id="animal" type="number" class="form-control" @bind="porAnimal" /></div>
-        </div>
-        <button type="button" class="btn btn-primary mt-2" @onclick="GuardarAsistencia">Guardar asistencia</button>
-    </section>
-
-    @* Boxes (RF-ADM-03) *@
-    <section class="mb-4 border rounded p-3" aria-labelledby="titulo-boxes">
-        <h2 class="h5" id="titulo-boxes">Boxes de internación</h2>
-        <ul class="small">
-            @foreach (var box in Internaciones.Boxes())
-            {
-                <li>
-                    @box.Nombre · @box.Tipo ·
-                    <span class="badge @(box.Activo ? "bg-success" : "bg-secondary")">@(box.Activo ? "En servicio" : "Fuera de servicio")</span>
-                    @if (Internaciones.OcupanteDe(box.Id) is not null)
+    @if (cargando)
+    {
+        <p class="text-muted">Cargando parámetros…</p>
+    }
+    else
+    {
+        @* Valores con rango (agenda, avisos, cobro y asistencia) *@
+        @foreach (var grupo in parametros.Where(p => p.Maximo > 0).GroupBy(p => Grupo(p.Clave)))
+        {
+            <section class="mb-4 border rounded p-3" aria-labelledby="@($"titulo-{grupo.Key.Id}")">
+                <h2 class="h5" id="@($"titulo-{grupo.Key.Id}")">@grupo.Key.Titulo</h2>
+                <div class="row g-3">
+                    @foreach (var parametro in grupo)
                     {
-                        <span class="text-muted">(ocupado)</span>
+                        var clave = parametro.Clave;
+                        <div class="col-md-6 col-lg-4">
+                            <label class="form-label small" for="@($"p-{clave}")">@parametro.Descripcion</label>
+                            <div class="input-group input-group-sm">
+                                <input id="@($"p-{clave}")" type="number" class="form-control" min="@parametro.Minimo" max="@parametro.Maximo" @bind="valores[clave]" />
+                                <button type="button" class="btn btn-outline-primary" disabled="@enviando" @onclick="() => GuardarParametro(clave)">Guardar</button>
+                            </div>
+                            <span class="form-text">Entre @parametro.Minimo.ToString("N0") y @parametro.Maximo.ToString("N0").</span>
+                        </div>
                     }
-                    <button type="button" class="btn btn-link btn-sm" @onclick="() => CambiarBox(box)">@(box.Activo ? "Sacar de servicio" : "Poner en servicio")</button>
-                </li>
-            }
-        </ul>
-        <div class="input-group" style="max-width: 36rem;">
-            <label class="visually-hidden" for="nombreBox">Nombre</label>
-            <input id="nombreBox" class="form-control" maxlength="40" placeholder="Nombre del box" @bind="nombreBox" />
-            <label class="visually-hidden" for="tipoBox">Tipo</label>
-            <select id="tipoBox" class="form-select" @bind="tipoBox">
-                <option value="@InternacionService.PequenosAnimales">@InternacionService.PequenosAnimales</option>
-                <option value="@InternacionService.GrandesAnimales">@InternacionService.GrandesAnimales</option>
-            </select>
-            <button type="button" class="btn btn-primary" @onclick="AgregarBox">Agregar box</button>
-        </div>
-    </section>
+                </div>
+            </section>
+        }
 
-    @* Avisos y stock mínimo (RF-ADM-10) *@
-    <section class="mb-4 border rounded p-3" aria-labelledby="titulo-avisos">
-        <h2 class="h5" id="titulo-avisos">Avisos e inventario</h2>
-        <div class="row g-2">
-            <div class="col-md-3"><label class="form-label" for="diasVenc">Próximo a vencer (días)</label><input id="diasVenc" type="number" class="form-control" @bind="diasVencimiento" /></div>
-            <div class="col-md-3"><label class="form-label" for="diasRef">Aviso de refuerzo (3 a 5 días)</label><input id="diasRef" type="number" class="form-control" @bind="diasRefuerzo" /></div>
-        </div>
-        <button type="button" class="btn btn-primary mt-2 mb-3" @onclick="GuardarAvisos">Guardar avisos</button>
+        @* Guardia (RF-ADM-13) *@
+        <section class="mb-4 border rounded p-3" aria-labelledby="titulo-guardia">
+            <h2 class="h5" id="titulo-guardia">Veterinario de guardia</h2>
+            <div class="input-group" style="max-width: 30rem;">
+                <label class="input-group-text" for="guardia">Guardia</label>
+                <select id="guardia" class="form-select" @bind="guardiaId">
+                    <option value="0">Elegí…</option>
+                    @foreach (var vet in veterinarios)
+                    {
+                        <option value="@vet.Id">@vet.Nombre @vet.Apellido</option>
+                    }
+                </select>
+                <button type="button" class="btn btn-primary" disabled="@enviando" @onclick="CambiarGuardia">Asignar</button>
+            </div>
+            <p class="small text-muted mt-2 mb-0">Recibe las asistencias en rojo fuera de su jornada.</p>
+        </section>
 
-        <div class="input-group" style="max-width: 36rem;">
-            <label class="visually-hidden" for="articuloMin">Artículo</label>
-            <select id="articuloMin" class="form-select" @bind="articuloId">
-                <option value="0">Artículo…</option>
-                @foreach (var articulo in Inventario.Articulos())
+        @* Boxes (RF-ADM-03) *@
+        <section class="mb-4 border rounded p-3" aria-labelledby="titulo-boxes">
+            <h2 class="h5" id="titulo-boxes">Boxes de internación</h2>
+            <ul class="small">
+                @foreach (var box in boxes)
                 {
-                    <option value="@articulo.Id">@articulo.Nombre (mínimo @articulo.StockMinimo)</option>
+                    var b = box;
+                    <li>
+                        @box.Nombre · @box.Tipo ·
+                        <span class="badge @(box.Activo ? "bg-success" : "bg-secondary")">@(box.Activo ? "En servicio" : "Fuera de servicio")</span>
+                        @if (box.Ocupado)
+                        {
+                            <span class="text-muted">(ocupado@(string.IsNullOrEmpty(box.Animal) ? "" : $" por {box.Animal}"))</span>
+                        }
+                        <button type="button" class="btn btn-link btn-sm" disabled="@enviando" @onclick="() => CambiarBox(b)">@(box.Activo ? "Sacar de servicio" : "Poner en servicio")</button>
+                    </li>
                 }
-            </select>
-            <label class="visually-hidden" for="minimo">Mínimo nuevo</label>
-            <input id="minimo" type="number" class="form-control" placeholder="Mínimo" @bind="minimo" />
-            <button type="button" class="btn btn-primary" @onclick="GuardarMinimo">Cambiar mínimo</button>
-        </div>
-    </section>
+            </ul>
+            <div class="input-group" style="max-width: 36rem;">
+                <label class="visually-hidden" for="nombreBox">Nombre</label>
+                <input id="nombreBox" class="form-control" maxlength="40" placeholder="Nombre del box" @bind="nombreBox" />
+                <label class="visually-hidden" for="tipoBox">Tipo</label>
+                <select id="tipoBox" class="form-select" @bind="tipoBox">
+                    <option value="@InternacionService.PequenosAnimales">@InternacionService.PequenosAnimales</option>
+                    <option value="@InternacionService.GrandesAnimales">@InternacionService.GrandesAnimales</option>
+                </select>
+                <button type="button" class="btn btn-primary" disabled="@enviando" @onclick="AgregarBox">Agregar box</button>
+            </div>
+        </section>
 
-    @* Reglas de agenda y cobro (RN-08, RN-35, RN-36) *@
-    <section class="mb-4 border rounded p-3" aria-labelledby="titulo-reglas-agenda">
-        <h2 class="h5" id="titulo-reglas-agenda">Ausencias, seña y deuda</h2>
-        <div class="row g-2">
-            <div class="col-md-4"><label class="form-label" for="limAus">Ausencias en 12 meses para reservar solo por Recepción</label><input id="limAus" type="number" class="form-control" @bind="limiteAusencias" /></div>
-            <div class="col-md-4"><label class="form-label" for="porSena">Seña de cirugía (% del precio)</label><input id="porSena" type="number" class="form-control" @bind="porcentajeSena" /></div>
-            <div class="col-md-4"><label class="form-label" for="limDeuda">Aviso por deuda vencida desde ($)</label><input id="limDeuda" type="number" class="form-control" @bind="limiteDeuda" /></div>
-        </div>
-        <p class="small text-muted mt-2 mb-0">Desde @AgendaService.AvisoAusencias ausencias se le avisa al cliente. La deuda vence a los @CobroService.DiasParaVencer días y nunca bloquea un turno ni una urgencia.</p>
-        <button type="button" class="btn btn-primary mt-2" @onclick="GuardarReglasAgenda">Guardar</button>
-    </section>
+        @* Stock mínimo (RF-ADM-10) *@
+        <section class="mb-4 border rounded p-3" aria-labelledby="titulo-minimo">
+            <h2 class="h5" id="titulo-minimo">Stock mínimo</h2>
+            <div class="input-group" style="max-width: 36rem;">
+                <label class="visually-hidden" for="articuloMin">Artículo</label>
+                <select id="articuloMin" class="form-select" @bind="articuloId">
+                    <option value="0">Artículo…</option>
+                    @foreach (var articulo in articulos)
+                    {
+                        <option value="@articulo.Id">@articulo.Nombre (mínimo @articulo.StockMinimo)</option>
+                    }
+                </select>
+                <label class="visually-hidden" for="minimo">Mínimo nuevo</label>
+                <input id="minimo" type="number" class="form-control" placeholder="Mínimo" min="0" @bind="minimo" />
+                <button type="button" class="btn btn-primary" disabled="@enviando" @onclick="GuardarMinimo">Cambiar mínimo</button>
+            </div>
+        </section>
 
-    @* Consentimiento (A-025, K-07) *@
-    <section class="mb-4 border rounded p-3" aria-labelledby="titulo-consentimiento">
-        <h2 class="h5" id="titulo-consentimiento">Consentimiento de castración</h2>
-        @{ var vigente = Consentimientos.DocumentoVigente(8); }
-        <p class="small mb-2">Versión vigente: <strong>@vigente?.Version</strong>. Publicar una versión nueva obliga a volver a firmar lo que esté firmado con la anterior.</p>
-        <div class="mb-2" style="max-width: 10rem;">
-            <label class="form-label" for="versionCi">Versión nueva</label>
-            <input id="versionCi" class="form-control" maxlength="10" @bind="versionNueva" />
-        </div>
-        <label class="form-label" for="textoCi">Texto</label>
-        <textarea id="textoCi" class="form-control" rows="4" @bind="textoNuevo"></textarea>
-        <button type="button" class="btn btn-primary mt-2" @onclick="PublicarConsentimiento">Publicar versión</button>
-    </section>
-
-    @* Lo que todavía no se edita *@
-    <section class="mb-4" aria-labelledby="titulo-fijos">
-        <h2 class="h5" id="titulo-fijos">Reglas de la agenda (fijas en la demostración)</h2>
-        <ul class="small">
-            <li>Cancelar o reprogramar sin costo hasta @AgendaService.HorasParaCancelar h antes (RN-06).</li>
-            <li>Reservar con al menos @AgendaService.HorasDeAnticipacion h de anticipación y hasta @AgendaService.DiasHaciaAdelante días.</li>
-            <li>Horarios cada @AgendaService.MinutosEntreHorarios minutos; tolerancia de ausencia @AgendaService.MinutosToleranciaAusencia minutos.</li>
-        </ul>
-        <p class="small text-muted">Se vuelven editables con la API, porque cambiarlas afecta turnos ya reservados.</p>
-    </section>
+        @* Consentimiento (A-025, K-07) *@
+        <section class="mb-4 border rounded p-3" aria-labelledby="titulo-consentimiento">
+            <h2 class="h5" id="titulo-consentimiento">Consentimiento informado</h2>
+            <div class="mb-2" style="max-width: 22rem;">
+                <label class="form-label" for="servicioCi">Servicio</label>
+                <select id="servicioCi" class="form-select" @bind="servicioCiId" @bind:after="CargarConsentimientoAsync">
+                    @foreach (var servicio in conConsentimiento)
+                    {
+                        <option value="@servicio.Id">@servicio.Nombre</option>
+                    }
+                </select>
+            </div>
+            @if (conConsentimiento.Count == 0)
+            {
+                <p class="small text-muted mb-0">Ningún servicio pide consentimiento. Se marca en «Servicios y tarifas».</p>
+            }
+            else
+            {
+                <p class="small mb-2">
+                    Versión vigente: <strong>@(vigente?.Version ?? "ninguna")</strong>@(vigente is null ? "" : $" desde el {vigente.FechaVigencia:dd/MM/yyyy}").
+                    Publicar una versión nueva obliga a volver a firmar lo que esté firmado con la anterior.
+                </p>
+                <div class="row g-2">
+                    <div class="col-md-3">
+                        <label class="form-label" for="versionCi">Versión nueva</label>
+                        <input id="versionCi" class="form-control" maxlength="20" @bind="versionNueva" />
+                    </div>
+                    <div class="col-md-9">
+                        <label class="form-label" for="tituloCi">Título</label>
+                        <input id="tituloCi" class="form-control" maxlength="200" @bind="tituloNuevo" />
+                    </div>
+                </div>
+                <label class="form-label mt-2" for="textoCi">Texto (al menos 50 caracteres)</label>
+                <textarea id="textoCi" class="form-control" rows="5" maxlength="8000" @bind="textoNuevo"></textarea>
+                <button type="button" class="btn btn-primary mt-2" disabled="@enviando" @onclick="PublicarConsentimiento">Publicar versión</button>
+            }
+        </section>
+    }
 
     <a href="panel">← Volver al panel</a>
 </RequierePersonal>
 
 @code {
+    private List<ParametroApi> parametros = new();
+    private Dictionary<string, int> valores = new();
+    private List<PersonalApi> veterinarios = new();
+    private List<BoxApi> boxes = new();
+    private List<ArticuloStockApi> articulos = new();
+    private List<ServicioAdminApi> conConsentimiento = new();
+    private DocumentoConsentimientoApi? vigente;
     private int guardiaId;
-    private int cobertura;
-    private int minutosRojo;
-    private int tarifaBase;
-    private int porKm;
-    private int porAnimal;
     private string nombreBox = "";
     private string tipoBox = InternacionService.PequenosAnimales;
-    private int diasVencimiento;
-    private int diasRefuerzo;
     private int articuloId;
     private int minimo;
+    private int servicioCiId;
     private string versionNueva = "";
+    private string tituloNuevo = "";
     private string textoNuevo = "";
     private string mensaje = "";
     private bool exito;
+    private bool cargando = true;
+    private bool enviando;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        guardiaId = Asistencias.GuardiaId;
-        cobertura = Asistencias.Cobertura;
-        minutosRojo = Asistencias.MinutosEscalarRojo;
-        tarifaBase = (int)Asistencias.Base;
-        porKm = (int)Asistencias.PorKm;
-        porAnimal = (int)Asistencias.PorAnimalExtra;
-        diasVencimiento = Inventario.DiasProximoAVencer;
-        diasRefuerzo = Vacunas.DiasAvisoRefuerzo;
-        limiteAusencias = Agenda.LimiteAusencias;
-        porcentajeSena = Cobros.PorcentajeSena;
-        limiteDeuda = Cobros.LimiteDeuda;
-        textoNuevo = Consentimientos.DocumentoVigente(8)?.Texto ?? "";
+        await CargarAsync();
+        conConsentimiento = ((await Admin.ServiciosAsync()).Valor ?? new()).Where(s => s.RequiereConsentimiento).ToList();
+        servicioCiId = conConsentimiento.FirstOrDefault()?.Id ?? 0;
+        await CargarConsentimientoAsync();
+        cargando = false;
     }
 
-    private void CambiarGuardia() => Mostrar(Admin.CambiarGuardia(guardiaId, Sesion.PersonalActual));
-
-    private void GuardarAsistencia() => Mostrar(Admin.CambiarParametrosAsistencia(cobertura, minutosRojo, tarifaBase, porKm, porAnimal, Sesion.PersonalActual));
-
-    private void CambiarBox(Box box) => Mostrar(Admin.CambiarServicioBox(box.Id, !box.Activo, Sesion.PersonalActual));
-
-    private void AgregarBox()
+    private async Task CargarAsync()
     {
-        Mostrar(Admin.AgregarBox(nombreBox, tipoBox, Sesion.PersonalActual));
+        var r = await Admin.ParametrosAsync();
+        parametros = r.Valor ?? new();
+        if (!r.Exito)
+        {
+            exito = false;
+            mensaje = r.Mensaje;
+        }
+
+        valores = parametros.ToDictionary(p => p.Clave, p => int.TryParse(p.Valor, out var v) ? v : 0);
+        guardiaId = valores.GetValueOrDefault("asistencia.guardia_cuenta_id");
+        veterinarios = ((await Admin.PersonalAsync()).Valor ?? new()).Where(p => p.Rol == PersonalService.Veterinario && p.Activa).ToList();
+        boxes = (await Admin.BoxesAsync()).Valor ?? new();
+        articulos = (await Inventario.ArticulosAsync()).Valor ?? new();
+    }
+
+    private async Task CargarConsentimientoAsync()
+    {
+        vigente = servicioCiId == 0 ? null : ((await Admin.ConsentimientosAsync(servicioCiId)).Valor ?? new()).FirstOrDefault(d => d.Vigente);
+        tituloNuevo = vigente?.Titulo ?? "";
+        textoNuevo = vigente?.Texto ?? "";
+        versionNueva = "";
+    }
+
+    // Agrupa por el prefijo de la clave (agenda., cobro., avisos., asistencia.).
+    private static (string Id, string Titulo) Grupo(string clave) => clave.Split('.')[0] switch
+    {
+        "agenda" => ("agenda", "Agenda"),
+        "cobro" => ("cobro", "Seña y deuda"),
+        "avisos" => ("avisos", "Avisos"),
+        "asistencia" => ("asistencia", "Asistencia a domicilio"),
+        "registro" => ("registro", "Registro de clientes"),
+        var otro => (otro, otro)
+    };
+
+    private async Task GuardarParametro(string clave)
+    {
+        enviando = true;
+        var r = await Admin.CambiarParametroAsync(clave, valores.GetValueOrDefault(clave).ToString());
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Guardado: {r.Valor?.Descripcion} → {r.Valor?.Valor}." : r.Mensaje);
+    }
+
+    private async Task CambiarGuardia()
+    {
+        enviando = true;
+        var r = await Admin.CambiarGuardiaAsync(guardiaId);
+        enviando = false;
+        var nombre = veterinarios.FirstOrDefault(v => v.Id == guardiaId);
+        await MostrarAsync(r.Exito, r.Exito ? $"Guardia asignada a {nombre?.Nombre} {nombre?.Apellido}." : r.Mensaje);
+    }
+
+    private async Task CambiarBox(BoxApi box)
+    {
+        enviando = true;
+        var r = await Admin.CambiarServicioBoxAsync(box.Id, !box.Activo);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"{box.Nombre} quedó {(box.Activo ? "fuera de servicio" : "en servicio")}." : r.Mensaje);
+    }
+
+    private async Task AgregarBox()
+    {
+        enviando = true;
+        var r = await Admin.AgregarBoxAsync(nombreBox, tipoBox);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Box «{r.Valor?.Nombre}» agregado." : r.Mensaje);
         if (exito)
         {
             nombreBox = "";
         }
     }
 
-    private int limiteAusencias;
-    private int porcentajeSena;
-    private int limiteDeuda;
-
-    private void GuardarReglasAgenda() => Mostrar(Admin.CambiarParametrosAgenda(limiteAusencias, porcentajeSena, limiteDeuda, Sesion.PersonalActual));
-
-    private void GuardarAvisos() => Mostrar(Admin.CambiarDiasAvisos(diasVencimiento, diasRefuerzo, Sesion.PersonalActual));
-
-    private void GuardarMinimo() => Mostrar(Admin.CambiarStockMinimo(articuloId, minimo, Sesion.PersonalActual));
-
-    private void PublicarConsentimiento()
+    private async Task GuardarMinimo()
     {
-        Mostrar(Admin.PublicarConsentimiento(8, versionNueva, textoNuevo, Sesion.PersonalActual));
+        enviando = true;
+        var r = await Admin.CambiarStockMinimoAsync(articuloId, minimo);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? r.Valor?.Mensaje ?? "Mínimo cambiado." : r.Mensaje);
+    }
+
+    private async Task PublicarConsentimiento()
+    {
+        enviando = true;
+        var r = await Admin.PublicarConsentimientoAsync(servicioCiId, versionNueva, tituloNuevo, textoNuevo);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Versión {r.Valor?.Version} publicada para {r.Valor?.Prestacion}." : r.Mensaje);
         if (exito)
         {
-            versionNueva = "";
+            await CargarConsentimientoAsync();
         }
     }
 
-    private void Mostrar(ResultadoOperacion r)
+    private async Task MostrarAsync(bool ok, string texto)
     {
-        exito = r.Exito;
-        mensaje = r.Mensaje;
+        exito = ok;
+        mensaje = texto;
+        if (ok)
+        {
+            await CargarAsync();
+        }
     }
 }

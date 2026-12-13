@@ -11,9 +11,9 @@ generado: true
 
 Registro, verificación por código y recuperación de la contraseña (A-006, A-007, D-REG-01 a D-REG-04).
 
-**Tareas:** A-006, A-007
+**Tareas:** A-006, A-007, A-009
 
-**Requisitos y decisiones:** D-REG-01, D-REG-02, D-REG-03, D-REG-04, RN-43
+**Requisitos y decisiones:** D-PER-05, D-REG-01, D-REG-02, D-REG-03, D-REG-04, RN-42, RN-43
 
 Parte de [[Mapa Código]] · [[Carpeta api]]
 

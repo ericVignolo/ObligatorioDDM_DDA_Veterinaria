@@ -34,5 +34,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[[turnoId] (Móvil)]]
-- [[agenda (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]

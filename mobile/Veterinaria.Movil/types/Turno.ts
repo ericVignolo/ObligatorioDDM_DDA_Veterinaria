@@ -18,4 +18,14 @@ export type Turno = {
   canceladoPor: string;
   // Reprogramación: el turno conserva su número y se guarda el horario anterior.
   inicioAnterior: number | null;
+  // Datos que manda la API (C-033): nombres para mostrar sin otra consulta y si el cliente todavía puede
+  // cancelar o reprogramar (RN-06, lo decide la API).
+  nombreCliente?: string;
+  nombreAnimal?: string;
+  especie?: string;
+  nombrePrestacion?: string;
+  nombreProfesional?: string;
+  puedeGestionarApi?: boolean;
+  esSobreturno?: boolean;
+  horaLlegada?: number | null;
 };

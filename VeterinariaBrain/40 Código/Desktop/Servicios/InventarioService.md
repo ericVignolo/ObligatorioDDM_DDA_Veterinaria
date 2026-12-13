@@ -30,12 +30,10 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[ResultadoOperacion]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AdminParametros]]
 - [[AdministracionService]]
 - [[BitacoraService]]
 - [[ConsultaService]]
 - [[IndicadoresService]]
-- [[Inventario]]
 - [[VacunaService]]
 
 ## En las otras aplicaciones

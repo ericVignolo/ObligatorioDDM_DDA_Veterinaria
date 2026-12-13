@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
 import { Text, View } from 'react-native';
 import { Fila } from '../components/Fila';
 import { Opcion } from '../components/Opcion';
@@ -10,13 +10,10 @@ import { textoPantallaBloqueada } from '../services/notificacionService';
 import { Vacio } from '../components/Vacio';
 import { useAviso } from '../context/AvisoContext';
 import { useSesion } from '../context/SesionContext';
-import { cambiarPreferencia, canalDe, canalesDe, eleccionDe, tipos } from '../services/comunicacionesService';
-import { respuestasDeCliente } from '../services/consentimientoService';
-import { obtenerPorId as obtenerCuenta } from '../services/cuentaService';
+import { EstadoCarga } from '../components/EstadoCarga';
+import { useCarga } from '../hooks/useCarga';
+import { cambiarPreferencia, canalesDe, cargarPreferencias, tiposLeidos, type TipoConCanal } from '../services/comunicacionesService';
 import { obtenerPorCodigo } from '../services/legalService';
-import { obtenerPorId as obtenerPrestacion } from '../services/prestacionService';
-import type { TipoComunicacion } from '../types/Comunicacion';
-import { diaCorto, hora } from '../utils/fechas';
 
 // Preferencias y privacidad del Cliente (B-012, RF-CLI-18, RF-CLI-20, CU-CLI-17). Separa lo que se puede cambiar,
 // las aceptaciones obligatorias y los consentimientos clínicos (RN-43). Exportar o eliminar datos no está en la app.
@@ -25,12 +22,12 @@ export default function Preferencias() {
   const avisar = useAviso();
   const { usuario } = useSesion();
   const [, setCambios] = useState(0);
-  const cuenta = usuario?.rol === 'Cliente' ? obtenerCuenta(usuario.id) : undefined;
+  const [guardando, setGuardando] = useState(false);
+  const esCliente = usuario?.rol === 'Cliente';
+  // C-033, tramo 7: las preferencias y su canal salen de la API.
+  const carga = useCarga(async () => (esCliente ? cargarPreferencias() : null), [esCliente]);
 
-  // Al volver de un consentimiento se vuelve a leer el historial.
-  useFocusEffect(useCallback(() => setCambios((n) => n + 1), []));
-
-  if (!cuenta) {
+  if (!esCliente) {
     return (
       <Pantalla>
         <Vacio icono="options-outline" titulo="Ingresá como cliente para ver tus preferencias" accion={{ texto: 'Ir al inicio', onPress: () => router.navigate('/') }} />
@@ -38,8 +35,10 @@ export default function Preferencias() {
     );
   }
 
-  const grupo = (tipo: TipoComunicacion) => {
-    const eleccion = eleccionDe(cuenta.id, tipo.nombre);
+  if (!carga.listo) return <EstadoCarga error={carga.error} reintentar={carga.recargar} />;
+
+  const tipos = tiposLeidos();
+  const grupo = (tipo: TipoConCanal) => {
     return (
       <Tarjeta key={tipo.nombre}>
         <Text className="font-nunito-negrita text-base text-texto dark:text-texto-oscuro">{tipo.nombre}</Text>
@@ -49,30 +48,34 @@ export default function Preferencias() {
             <Opcion
               key={canal}
               titulo={canal}
-              elegida={canalDe(cuenta.id, tipo) === canal}
-              onPress={() => {
-                if (canalDe(cuenta.id, tipo) === canal) return;
-                const r = cambiarPreferencia(cuenta.id, tipo.nombre, canal);
+              elegida={tipo.canal === canal}
+              onPress={async () => {
+                if (tipo.canal === canal || guardando) return;
+                setGuardando(true);
+                const r = await cambiarPreferencia(tipo, canal);
+                setGuardando(false);
                 avisar(r.mensaje, r.exito ? 'exito' : 'error');
                 setCambios((n) => n + 1);
               }}
             />
           ))}
         </View>
-        <Nota>{eleccion ? `Lo cambiaste el ${diaCorto(eleccion.fecha)} a las ${hora(eleccion.fecha)} desde la app.` : 'Es el valor inicial: todavía no lo cambiaste.'}</Nota>
       </Tarjeta>
     );
   };
 
-  const aceptado = (codigo: 'terminos' | 'privacidad', version: string) => {
+  // La API guarda la versión aceptada al crear la cuenta; acá se muestra la vigente.
+  const aceptado = (codigo: 'terminos' | 'privacidad') => {
     const vigente = obtenerPorCodigo(codigo);
-    const detalle = version
-      ? `Aceptaste la versión ${version} el ${diaCorto(cuenta.fechaAceptacion)}${vigente && vigente.version !== version ? ` · la vigente es ${vigente.version}` : ''}`
-      : `Versión vigente ${vigente?.version} · cuenta de demostración sin aceptación registrada`;
-    return <Fila icono="document-text-outline" texto={vigente?.titulo ?? codigo} detalle={detalle} onPress={() => router.push({ pathname: '/legales/[codigo]', params: { codigo } })} />;
+    return (
+      <Fila
+        icono="document-text-outline"
+        texto={vigente?.titulo ?? codigo}
+        detalle={`Versión vigente ${vigente?.version ?? ''}. La aceptaste al crear la cuenta.`}
+        onPress={() => router.push({ pathname: '/legales/[codigo]', params: { codigo } })}
+      />
+    );
   };
-
-  const consentimientos = respuestasDeCliente(cuenta.id);
 
   return (
     <Pantalla>
@@ -91,25 +94,13 @@ export default function Preferencias() {
       <Tarjeta>
         <Subtitulo>Aceptaciones obligatorias</Subtitulo>
         <Nota>Se aceptan al crear la cuenta y no se cambian desde las preferencias.</Nota>
-        {aceptado('terminos', cuenta.versionTerminosAceptada)}
-        {aceptado('privacidad', cuenta.versionPrivacidadAceptada)}
+        {aceptado('terminos')}
+        {aceptado('privacidad')}
       </Tarjeta>
 
       <Tarjeta>
         <Subtitulo>Consentimientos clínicos</Subtitulo>
-        {consentimientos.length === 0 ? (
-          <Parrafo suave>Todavía no respondiste ninguno. Cuando un turno lo pida, lo vas a ver en Turnos y en Avisos.</Parrafo>
-        ) : (
-          consentimientos.map((c) => (
-            <Fila
-              key={c.id}
-              icono={c.respuesta === 'Aceptado' ? 'checkmark-circle-outline' : 'close-circle-outline'}
-              texto={`${obtenerPrestacion(c.prestacionId)?.nombre ?? 'Procedimiento'} · ${c.respuesta}`}
-              detalle={`Turno n.º ${c.turnoId} · versión ${c.version} · ${diaCorto(c.fecha)} ${hora(c.fecha)}`}
-              onPress={() => router.push({ pathname: '/consentimiento/[turnoId]', params: { turnoId: String(c.turnoId) } })}
-            />
-          ))
-        )}
+        <Parrafo suave>Cada consentimiento se firma desde el turno que lo pide, en Turnos o en Avisos. El historial completo lo guarda la clínica.</Parrafo>
       </Tarjeta>
 
       <Tarjeta>
@@ -118,7 +109,6 @@ export default function Preferencias() {
         <Nota>Descargar tus datos o pedir que se eliminen todavía no está en la app: se hace en «Mi cuenta» del sitio web.</Nota>
       </Tarjeta>
 
-      <Nota>Demostración: las preferencias se pierden al cerrar la app y no se envían mensajes.</Nota>
     </Pantalla>
   );
 }

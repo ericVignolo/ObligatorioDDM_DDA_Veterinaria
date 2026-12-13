@@ -21,6 +21,8 @@ public class AnimalApiService : AnimalService
 
     public override bool PermiteEjemplos => false;
 
+    public override int? IdDeEspecie(string nombre) => _especieIds.TryGetValue(nombre, out var id) ? id : null;
+
     public override async Task CargarEspeciesAsync()
     {
         if (_especieIds.Count > 0)

@@ -18,9 +18,11 @@ Solicitud de orientación o asistencia veterinaria (A-026, RF-CLI-21 a RF-CLI-25
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
+- [[EventoAsistencia]]
 - [[Personal]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AsistenciaApiService]]
 - [[AsistenciaDetalle]]
 - [[AsistenciaService]]
 - [[Asistencias]]

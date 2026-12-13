@@ -9,7 +9,7 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/context/SesionContext.tsx` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Sesión simulada de la sección B: vive en memoria y se pierde al cerrar la app (PM-01).
+Sesión con la API (C-033): los tokens viven en expo-secure-store (services/api/tokens.ts), así que la sesión
 
 **Tareas:** C-033
 
@@ -17,7 +17,10 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Usuario (Móvil)]]
+- [[apiCliente (Móvil)]]
+- [[sesionApi (Móvil)]]
 - [[sesionService (Móvil)]]
+- [[tokens (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AvisosVeterinario (Móvil)]]
@@ -35,6 +38,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[animales (Móvil)]]
 - [[asistencias (Móvil)]]
 - [[avisos (Móvil)]]
+- [[cuenta-corriente (Móvil)]]
 - [[editar (Móvil)]]
 - [[historia (Móvil)]]
 - [[ingresar (Móvil)]]
@@ -48,4 +52,3 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[servicios (Móvil)]]
 - [[turnos (Móvil)]]
 - [[urgencias (Móvil)]]
-- [[verificar (Móvil)]]

@@ -12,14 +12,15 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
 import { CONTRASENA_DEMO } from '../../data/cuentasDemo';
-import { marcarPendiente, validarCredenciales } from '../../services/cuentaService';
+import { ingresar as ingresarEnLaApi, salir as salirDeLaApi } from '../../services/api/sesionApi';
+import { marcarPendiente } from '../../services/api/cuentaApi';
 import { asistenciaPendiente, guardarIntencion, intencionVigente, rutaPendiente } from '../../services/intencionService';
 import { obtenerPorId } from '../../services/prestacionService';
 import { correoValido } from '../../utils/validacion';
 
-// Cuentas de prueba para la demostración: completan el formulario, no lo saltean.
+// Cuentas de prueba del personal que trae la base de la API (contraseña Vitalia2026!).
+// Los clientes se crean con «Crear cuenta». Completan el formulario, no lo saltean.
 const PRUEBAS = [
-  { texto: 'Ana Rodríguez · Cliente', correo: 'ana.demo@vitalia.uy' },
   { texto: 'Dra. Lucía Ferreira · Veterinario', correo: 'ferreira@vitalia.uy' },
   { texto: 'Laura Benítez · Recepción', correo: 'recepcion@vitalia.uy' },
 ];
@@ -34,13 +35,17 @@ export default function Ingresar() {
   const [contrasena, setContrasena] = useState('');
   const [errores, setErrores] = useState<{ correo?: string; contrasena?: string }>({});
   const [mensaje, setMensaje] = useState('');
+  const [codigo, setCodigo] = useState('');
+  const [pideCodigo, setPideCodigo] = useState(false);
+  const [enviando, setEnviando] = useState(false);
 
   // La intención se guarda en el cliente y dura 30 minutos (REG-09).
   if (servicio) guardarIntencion(Number(servicio));
   if (asistencia) guardarIntencion('asistencia');
   const elegido = intencionVigente() !== null ? obtenerPorId(intencionVigente() as number) : undefined;
 
-  const entrar = () => {
+  const entrar = async () => {
+    if (enviando) return;
     const e: { correo?: string; contrasena?: string } = {};
     if (!correo.trim()) e.correo = 'Ingresá tu correo electrónico.';
     else if (!correoValido(correo)) e.correo = 'El correo no tiene un formato válido.';
@@ -49,14 +54,21 @@ export default function Ingresar() {
     setMensaje('');
     if (e.correo || e.contrasena) return;
 
-    const r = validarCredenciales(correo, contrasena);
-    if (r.tipo === 'invalida') {
-      // No se distingue entre correo inexistente y contraseña incorrecta.
-      setMensaje('El correo o la contraseña no son correctos.');
+    setEnviando(true);
+    const r = await ingresarEnLaApi(correo, contrasena, pideCodigo ? codigo : undefined);
+    setEnviando(false);
+    if (r.tipo === 'error') {
+      // La API no distingue entre correo inexistente y contraseña incorrecta.
+      setMensaje(r.mensaje);
+      return;
+    }
+    if (r.tipo === 'segundo-factor') {
+      setPideCodigo(true);
+      setMensaje(pideCodigo ? 'El código no es correcto.' : 'Escribí el código de 6 cifras de tu app de verificación.');
       return;
     }
     if (r.tipo === 'sin-verificar') {
-      marcarPendiente(r.correo);
+      marcarPendiente(correo.trim().toLowerCase());
       avisar('Tu correo todavía no está verificado.', 'info');
       router.push('/verificar');
       return;
@@ -65,6 +77,7 @@ export default function Ingresar() {
     const usuario = r.usuario;
     // Recepción y Administrador trabajan en escritorio (MAPA_MOVIL.md).
     if (usuario.rol === 'Recepcionista' || usuario.rol === 'Administrador') {
+      await salirDeLaApi();
       setMensaje(`${usuario.rol}: usá la versión de escritorio para tu trabajo.`);
       return;
     }
@@ -115,12 +128,23 @@ export default function Ingresar() {
           autoComplete="current-password"
           onSubmitEditing={entrar}
         />
+        {pideCodigo ? (
+          <Campo
+            etiqueta="Código de verificación"
+            value={codigo}
+            onChangeText={setCodigo}
+            keyboardType="number-pad"
+            maxLength={6}
+            autoComplete="one-time-code"
+            onSubmitEditing={entrar}
+          />
+        ) : null}
         {mensaje ? (
           <View accessibilityLiveRegion="polite" className="rounded-boton bg-peligro-suave p-3 dark:bg-peligro-suave-oscuro">
             <Text className="font-nunito-semi text-base text-peligro dark:text-peligro-oscuro">{mensaje}</Text>
           </View>
         ) : null}
-        <Boton texto="Ingresar" icono="log-in-outline" onPress={entrar} />
+        <Boton texto={enviando ? 'Ingresando…' : 'Ingresar'} icono="log-in-outline" onPress={entrar} />
         <Pressable accessibilityRole="link" onPress={() => router.push('/recuperar')} className="min-h-12 justify-center">
           <Text className="font-nunito-semi text-base text-primario dark:text-primario-oscuro">¿Olvidaste tu contraseña?</Text>
         </Pressable>

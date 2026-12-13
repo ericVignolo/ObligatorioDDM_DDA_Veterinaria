@@ -12,6 +12,3 @@ generado: true
 SHA-256 en TypeScript, sin dependencias, para la huella del consentimiento (K-04) en la demostración.
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
-
-## Usado por (si cambia, revisar estos)
-- [[consentimientoService (Móvil)]]

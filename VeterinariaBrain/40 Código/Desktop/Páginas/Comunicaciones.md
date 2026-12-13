@@ -21,12 +21,10 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[AnimalService]]
-- [[AvisosRefuerzoService]]
-- [[Comunicacion]]
+- [[ComunicacionApi]]
+- [[ComunicacionesApiService]]
 - [[ComunicacionesService]]
-- [[CuentaService]]
 - [[RequierePersonal]]
-- [[ResultadoOperacion]]
 - [[SesionService]]
 
 ## En las otras aplicaciones

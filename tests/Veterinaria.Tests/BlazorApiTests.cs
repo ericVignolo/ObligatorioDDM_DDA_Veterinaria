@@ -881,4 +881,315 @@ public class BlazorApiTests
         Assert.Equal("Simulado", r.Valor!.Estado);
         Assert.Equal((HttpMethod.Post, "/api/v1/recepcion/comunicaciones/comprobantes/3"), (falsa.Pedidos.Single().Metodo, falsa.Pedidos.Single().Ruta));
     }
+
+    // ---------- Tramo 13: Mi cuenta ----------
+
+    [Fact]
+    public async Task Mi_cuenta_guarda_con_la_API_y_actualiza_la_cuenta_de_la_sesion()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { id = 10, nombre = "Ana María", apellido = "Pérez", telefono = "+59899123456", calle = "Rivera", numeroPuerta = "12", localidad = "Montevideo", departamento = "Montevideo" });
+        var cuentas = new CuentaApiService(new DocumentoLegalService(), api);
+        var cuenta = new Cuenta { Id = 10, Nombre = "Ana", Correo = "ana@correo.uy" };
+
+        var r = await cuentas.ActualizarPerfilAsync(cuenta, new PerfilFormulario { Nombre = " Ana María ", Apellido = "Pérez", Telefono = "099123456", Calle = "Rivera", NumeroPuerta = "12", Localidad = "Montevideo", Departamento = "Montevideo" });
+
+        Assert.True(r.Exito);
+        Assert.Equal("Ana María", cuenta.Nombre);
+        Assert.Equal("+59899123456", cuenta.Telefono);
+        var pedido = falsa.Pedidos.Single();
+        Assert.Equal((HttpMethod.Put, "/api/v1/cuentas/yo"), (pedido.Metodo, pedido.Ruta));
+        Assert.Contains("\"nombre\":\"Ana Mar", pedido.Cuerpo);
+        Assert.False(cuentas.PermiteCambioCorreo);
+    }
+
+    [Fact]
+    public async Task Cambiar_contrasena_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(400, "CONTRASENA_ACTUAL_INCORRECTA", "La contraseña actual no es correcta.");
+        var cuentas = new CuentaApiService(new DocumentoLegalService(), api);
+
+        var r = await cuentas.CambiarContrasenaAsync(10, new CambioContrasenaFormulario { ContrasenaActual = "x", Contrasena = "Nueva12345", RepetirContrasena = "Nueva12345" });
+
+        Assert.False(r.Exito);
+        Assert.Equal("CONTRASENA_ACTUAL_INCORRECTA", r.Codigo);
+        Assert.Equal("/api/v1/cuentas/yo/contrasena", falsa.Pedidos.Single().Ruta);
+    }
+
+    [Fact]
+    public async Task Mis_cargos_del_cliente_vienen_de_la_cuenta_corriente()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { items = new[] { new { id = 7, descripcion = "Consulta", saldo = 500m, estado = "Pago parcial", pagos = new[] { new { id = 1, numero = "C-000001", anulado = false } } } }, totalItems = 1 });
+
+        var r = await new CobroApiService(api).MisCargosAsync();
+
+        Assert.Equal("Pago parcial", r.Valor!.Single().Estado);
+        Assert.Equal("C-000001", r.Valor.Single().Pagos.Single().Numero);
+        Assert.Equal("/api/v1/cobros", falsa.Pedidos.Single().Ruta);
+    }
+
+    // ---------- Tramo 8: internación ----------
+
+    [Fact]
+    public async Task Internacion_admite_y_publica_con_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 3, animal = "Toby", estado = "Admitida", mensaje = "Admisión registrada." });
+        var servicio = new InternacionApiService(api);
+
+        var admitida = await servicio.AdmitirAsync(new AdmisionFormulario { AnimalId = 1, Motivo = " Postoperatorio ", TelefonoContacto = "099123456" });
+        var publicada = await servicio.PublicarAsync(3, new NovedadFormulario { Tipo = InternacionService.Evolucion, Texto = "Comió bien", Visible = true });
+
+        Assert.Equal("Admitida", admitida.Valor!.Estado);
+        Assert.True(publicada.Exito);
+        Assert.Equal((HttpMethod.Post, "/api/v1/internaciones"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Contains("\"motivo\":\"Postoperatorio\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("/api/v1/internaciones/3/novedades", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"visible\":true", falsa.Pedidos[1].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Rectificar_y_dar_alta_van_a_sus_rutas()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { id = 3, estado = "Alta" });
+        var servicio = new InternacionApiService(api);
+
+        await servicio.RectificarAsync(3, 7, "Corrección");
+        var alta = await servicio.DarAltaAsync(3, new AltaFormulario { EvolucionFinal = "Bien", IndicacionesDomicilio = "Reposo" });
+
+        Assert.Equal("Alta", alta.Valor!.Estado);
+        Assert.Equal("/api/v1/internaciones/3/novedades/7/rectificacion", falsa.Pedidos[0].Ruta);
+        Assert.Equal("/api/v1/internaciones/3/alta", falsa.Pedidos[1].Ruta);
+    }
+
+    [Fact]
+    public async Task Ocupar_un_box_ocupado_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "BOX_OCUPADO", "Ese box ya está ocupado.");
+
+        var r = await new InternacionApiService(api).IngresarAsync(3, new IngresoClinicoFormulario { BoxId = 1, PlanTerapeutico = "Suero" });
+
+        Assert.Equal(("BOX_OCUPADO", "Ese box ya está ocupado."), (r.Codigo, r.Mensaje));
+    }
+
+    // ---------- Tramo 9: asistencia ----------
+
+    [Fact]
+    public async Task La_cola_de_asistencia_trae_los_nombres_y_el_historial_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new[]
+        {
+            new
+            {
+                id = 4, clienteId = 10, cliente = "Ana Pérez", animalId = (int?)null, animal = "", especie = "Vaca", cantidad = 3,
+                nivel = "Rojo", estado = "Ofrecida", ofrecidaA = new[] { "Dra. Lucía Ferreira" }, paraProximoDia = false,
+                eventos = new[] { new { id = 1L, tipo = "Creada", autor = "Recepción" }, new { id = 2L, tipo = "Ofrecida", autor = "Recepción" } }
+            }
+        });
+
+        var r = await new AsistenciaApiService(api).ColaAsync();
+
+        var s = Assert.Single(r.Valor!);
+        Assert.Equal(("Ana Pérez", 0, "Vaca"), (s.ClienteNombre, s.AnimalId, s.Especie));
+        Assert.Equal("Dra. Lucía Ferreira", Assert.Single(s.OfrecidaANombres));
+        Assert.False(s.ParaProximoDiaSegunApi);
+        Assert.Equal(2, s.EventosApi.Count);
+        Assert.Equal("/api/v1/recepcion/asistencias", falsa.Pedidos.Single().Ruta);
+    }
+
+    [Fact]
+    public async Task Solicitud_telefonica_sin_animal_manda_la_especie()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 5, estado = "Pendiente de asignación", mensaje = "Solicitud registrada." });
+
+        var r = await new AsistenciaApiService(api).CrearTelefonicaAsync(new SolicitudTelefonicaFormulario
+        {
+            ClienteId = 10, AnimalId = 0, Especie = "Vaca", Cantidad = 3, Sintomas = "Cojea", Nivel = "Naranja",
+            Modalidad = AsistenciaService.Visita, DistanciaKm = 12, Direccion = "Ruta 5 km 30", TelefonoContacto = "099123456"
+        }, especieId: 5);
+
+        Assert.True(r.Exito);
+        Assert.Equal("Solicitud registrada.", r.Mensaje);
+        var cuerpo = falsa.Pedidos.Single().Cuerpo;
+        Assert.Contains("\"animalId\":null", cuerpo);
+        Assert.Contains("\"especieId\":5", cuerpo);
+        Assert.Contains("\"distanciaKm\":12", cuerpo);
+    }
+
+    [Fact]
+    public async Task El_veterinario_acepta_y_lee_su_asistencia_por_su_ruta()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { id = 4, estado = "Aceptada", veterinarioId = 2, veterinario = "Dra. Lucía Ferreira" });
+        var servicio = new AsistenciaApiService(api);
+
+        var aceptada = await servicio.AceptarAsync(4);
+        await servicio.ObtenerAsync(4, comoVeterinario: true);
+
+        Assert.Equal(2, aceptada.Valor!.VeterinarioId);
+        Assert.Equal("/api/v1/veterinario/asistencias/4/aceptacion", falsa.Pedidos[0].Ruta);
+        Assert.Equal("/api/v1/veterinario/asistencias/4", falsa.Pedidos[1].Ruta);
+    }
+
+    // ---------- Tramo 10: comunicaciones ----------
+
+    [Fact]
+    public async Task La_bandeja_de_salida_filtra_por_estado_tipo_y_texto()
+    {
+        var (api, _, falsa) = Cliente();
+        var consultas = new List<string>();
+        falsa.Responder = (pedido, _) =>
+        {
+            consultas.Add(pedido.RequestUri!.Query);
+            return Json(200, new { items = new[] { new { id = 12L, tipo = "Aviso de refuerzo", estado = "Simulado", cliente = "Ana Pérez" } }, totalItems = 1 });
+        };
+
+        var r = await new ComunicacionesApiService(api).SalidaAsync("Fallido", ComunicacionesService.AvisoRefuerzo, " ana ");
+
+        Assert.Equal("Simulado", r.Valor!.Items.Single().Estado);
+        Assert.Contains("estado=Fallido", consultas[0]);
+        Assert.Contains("tipoId=4", consultas[0]);
+        Assert.Contains("texto=ana", consultas[0]);
+    }
+
+    [Fact]
+    public async Task Los_ids_de_los_tipos_coinciden_con_la_semilla_de_la_API()
+    {
+        Assert.Equal(1, ComunicacionesApiService.IdDeTipo(ComunicacionesService.ResumenClinico));
+        Assert.Equal(3, ComunicacionesApiService.IdDeTipo(ComunicacionesService.AvisoOperativo));
+        Assert.Equal(5, ComunicacionesApiService.IdDeTipo(ComunicacionesService.AlertaSanitaria));
+        await Task.CompletedTask;
+    }
+
+    [Fact]
+    public async Task Cambiar_una_preferencia_va_al_tipo_con_el_canal()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { tipoId = 5, tipo = "Alerta sanitaria", canal = "Correo" });
+
+        var r = await new ComunicacionesApiService(api).CambiarPreferenciaAsync(5, "Correo");
+
+        Assert.Equal("Correo", r.Valor!.Canal);
+        var pedido = falsa.Pedidos.Single();
+        Assert.Equal((HttpMethod.Put, "/api/v1/comunicaciones/preferencias/5"), (pedido.Metodo, pedido.Ruta));
+        Assert.Contains("\"canal\":\"Correo\"", pedido.Cuerpo);
+    }
+
+    // ---------- Tramo 11: inventario ----------
+
+    [Fact]
+    public async Task Compra_y_baja_del_inventario_van_a_la_API_del_Administrador()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 9, numero = "L-77" });
+        var stock = new InventarioApiService(api);
+
+        var compra = await stock.CompraAsync(new IngresoLoteFormulario { ArticuloId = 3, Numero = " L-77 ", Vencimiento = new DateOnly(2027, 6, 30), Cantidad = 20 });
+        await stock.BajaAsync(new AjusteFormulario { LoteId = 9, Cantidad = 2, Motivo = " frasco roto " });
+
+        Assert.Equal("L-77", compra.Valor!.Numero);
+        Assert.Equal("/api/v1/admin/inventario/compras", falsa.Pedidos[0].Ruta);
+        Assert.Contains("\"vencimiento\":\"2027-06-30\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("/api/v1/admin/inventario/bajas", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"motivo\":\"frasco roto\"", falsa.Pedidos[1].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Un_ajuste_que_deja_stock_negativo_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "STOCK_INSUFICIENTE", "El stock no puede quedar negativo.");
+
+        var r = await new InventarioApiService(api).AjusteAsync(new AjusteFormulario { LoteId = 9, Cantidad = -500, Motivo = "conteo" });
+
+        Assert.Equal(("STOCK_INSUFICIENTE", "El stock no puede quedar negativo."), (r.Codigo, r.Mensaje));
+    }
+
+    // ---------- Tramo 12: administración y derechos ----------
+
+    [Fact]
+    public async Task El_alta_de_personal_manda_apellido_contrasena_y_el_rol_con_el_nombre_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 12, nombre = "Ana", apellido = "Pérez", rol = "Recepcionista", activa = true });
+        var admin = new AdministracionApiService(api);
+
+        var r = await admin.CrearPersonalAsync(new PersonalApiFormulario { Nombre = " Ana ", Apellido = "Pérez", Correo = "ana@vitalia.uy", Rol = AdministracionApiService.Roles[0], Contrasena = "Segura123" });
+
+        Assert.True(r.Exito);
+        Assert.Equal("/api/v1/admin/personal", falsa.Pedidos[0].Ruta);
+        Assert.Contains("\"rol\":\"Recepcionista\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Contains("\"profesionalId\":null", falsa.Pedidos[0].Cuerpo);
+        Assert.Contains("\"nombre\":\"Ana\"", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("Recepción", AdministracionApiService.Etiqueta(r.Valor!.Rol));
+    }
+
+    [Fact]
+    public async Task Ausencias_feriados_y_parametros_usan_sus_rutas_de_administracion()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { mensaje = "Listo." });
+        var admin = new AdministracionApiService(api);
+
+        await admin.QuitarAusenciaAsync(4);
+        await admin.QuitarFeriadoAsync(new DateOnly(2026, 12, 25));
+        await admin.CambiarParametroAsync("cobro.porcentaje_sena", " 40 ");
+        await admin.CambiarGuardiaAsync(7);
+
+        Assert.Equal((HttpMethod.Delete, "/api/v1/admin/ausencias/4"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Equal((HttpMethod.Delete, "/api/v1/admin/feriados/2026-12-25"), (falsa.Pedidos[1].Metodo, falsa.Pedidos[1].Ruta));
+        Assert.Equal("/api/v1/admin/parametros/cobro.porcentaje_sena", falsa.Pedidos[2].Ruta);
+        Assert.Contains("\"valor\":\"40\"", falsa.Pedidos[2].Cuerpo);
+        Assert.Contains("\"cuentaId\":7", falsa.Pedidos[3].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Una_ausencia_sobre_turnos_activos_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "TURNOS_ACTIVOS", "Hay turnos activos en esas fechas.");
+
+        var r = await new AdministracionApiService(api).AgregarAusenciaAsync(new AusenciaFormulario { ProfesionalId = 1, Desde = new DateOnly(2026, 12, 10), Hasta = new DateOnly(2026, 12, 11), Motivo = "Licencia" });
+
+        Assert.False(r.Exito);
+        Assert.Equal("Hay turnos activos en esas fechas.", r.Mensaje);
+    }
+
+    [Fact]
+    public async Task Pedir_la_eliminacion_y_resolverla_van_a_privacidad_y_a_derechos()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(201, new { id = 3, tipo = "Eliminación", estado = "Recibida" });
+        var admin = new AdministracionApiService(api);
+
+        var pedido = await admin.PedirEliminacionAsync(true);
+        await admin.ResolverSolicitudAsync(3, false, " tiene deuda ");
+
+        Assert.Equal("Recibida", pedido.Valor!.Estado);
+        Assert.Equal("/api/v1/privacidad/eliminacion", falsa.Pedidos[0].Ruta);
+        Assert.Contains("\"confirmado\":true", falsa.Pedidos[0].Cuerpo);
+        Assert.Equal("/api/v1/admin/derechos/3/resolucion", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"motivo\":\"tiene deuda\"", falsa.Pedidos[1].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Asistencia_copia_la_cobertura_y_las_tarifas_vigentes_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { coberturaKm = 45, minutosEscaladoRojo = 12, tarifaBase = 2000, tarifaKm = 50, tarifaAnimalExtra = 400 });
+        var memoria = new Fabrica().Asistencias;
+
+        var ok = await new AsistenciaApiService(api).CargarParametrosAsync(memoria);
+
+        Assert.True(ok);
+        Assert.Equal("/api/v1/recepcion/asistencias/parametros", falsa.Pedidos[0].Ruta);
+        Assert.Equal((45, 12), (memoria.Cobertura, memoria.MinutosEscalarRojo));
+        Assert.Equal(2000m + 50m * 10 + 400m, memoria.Costo(AsistenciaService.Visita, 10, 2));
+    }
 }

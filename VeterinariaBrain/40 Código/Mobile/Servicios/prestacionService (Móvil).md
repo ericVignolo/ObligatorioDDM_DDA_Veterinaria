@@ -9,7 +9,9 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/services/prestacionService.ts` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-D-CAT-02/04: un servicio es público si está publicado y tiene precio.
+Catálogo público desde la API (C-033, tramo 2): GET /api/v1/servicios. Lo que se lee queda guardado acá
+
+**Tareas:** C-033
 
 **Requisitos y decisiones:** D-CAT-02
 
@@ -17,20 +19,19 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Prestacion (Móvil)]]
-- [[prestaciones (Móvil)]]
+- [[apiCliente (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
 - [[TarjetaPrestacion (Móvil)]]
 - [[Veterinaria.Movil-app-(tabs)-index (Móvil)]]
 - [[[id] (Móvil)]]
-- [[[turnoId] (Móvil)]]
-- [[agenda (Móvil)]]
 - [[agendaService (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]
 - [[avisos (Móvil)]]
 - [[consentimientoService (Móvil)]]
+- [[cuenta-corriente (Móvil)]]
 - [[ingresar (Móvil)]]
 - [[nueva (Móvil)]]
-- [[preferencias (Móvil)]]
 - [[reservar (Móvil)]]
 - [[servicios (Móvil)]]
+- [[useCatalogo (Móvil)]]

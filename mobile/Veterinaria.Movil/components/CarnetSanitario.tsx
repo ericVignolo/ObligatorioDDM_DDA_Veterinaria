@@ -1,7 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { AVISO_CATALOGO_DEMO, carnetDe, DIAS_AVISO_REFUERZO, historialDe, servicioPara, textoAlerta } from '../services/vacunaService';
+import { carnetDe, DIAS_AVISO_REFUERZO, historialDe, servicioPara, textoAlerta } from '../services/vacunaService';
 import { diaCorto } from '../utils/fechas';
 import { Boton } from './Boton';
 import { EstadoRefuerzo } from './EstadoRefuerzo';
@@ -92,7 +92,6 @@ export function CarnetSanitario({ animalId, clienteId, nombre }: Props) {
       )}
 
       <Nota>Te avisamos {DIAS_AVISO_REFUERZO} días antes de cada refuerzo, en la pestaña Avisos.</Nota>
-      <Nota>{AVISO_CATALOGO_DEMO}</Nota>
     </View>
   );
 }

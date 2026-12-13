@@ -18,6 +18,5 @@ Lote de un artículo del inventario, con su vencimiento y su cantidad (A-022, RN
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[Inventario]]
 - [[InventarioService]]
 - [[VacunaService]]

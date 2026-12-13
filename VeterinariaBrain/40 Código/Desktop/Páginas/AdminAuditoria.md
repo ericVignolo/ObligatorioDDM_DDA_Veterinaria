@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/admin/auditoria`
 
-A-027 parte 2, RF-ADM-08: bitácora con filtros por usuario, entidad, acción y fechas. Sin texto clínico (RN-40).
+A-027 parte 2, RF-ADM-08: bitácora de la API, sin texto clínico (RN-40). Sección C, tramo 12: la API filtra por entidad y fecha y pagina de a 50; el filtro por usuario y acción se aplica sobre la página que se ve.
 
 **Tareas:** A-027
 
@@ -20,7 +20,10 @@ A-027 parte 2, RF-ADM-08: bitácora con filtros por usuario, entidad, acción y 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[BitacoraService]]
-- [[RegistroAuditoria]]
+- [[AdministracionApiService]]
+- [[Box]]
+- [[Consulta]]
+- [[Pago]]
+- [[Personal]]
 - [[RequierePersonal]]
-- [[SesionService]]
+- [[Turno]]

@@ -18,10 +18,9 @@ A-028, RF-CLI-18, RF-CLI-20: preferencias por tipo de comunicación y bandeja de
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[Comunicacion]]
-- [[ComunicacionesService]]
+- [[ComunicacionApi]]
+- [[ComunicacionesApiService]]
 - [[Cuenta]]
-- [[TipoComunicacion]]
 
 ## Usado por (si cambia, revisar estos)
 - [[MiCuenta]]

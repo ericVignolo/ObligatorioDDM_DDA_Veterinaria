@@ -9,7 +9,8 @@ import { Selector } from '../components/Selector';
 import { Tarjeta } from '../components/Tarjeta';
 import { Nota, Parrafo, Subtitulo, Titulo } from '../components/Textos';
 import { useAviso } from '../context/AvisoContext';
-import { departamentos, registrar } from '../services/cuentaService';
+import { registrar } from '../services/api/cuentaApi';
+import { departamentos } from '../services/cuentaService';
 import type { DatosRegistro, Errores } from '../types/Cuenta';
 import { correoValido, documentoValido, normalizarTelefono } from '../utils/validacion';
 
@@ -84,7 +85,10 @@ export default function Registro() {
     if (errores[campo]) setErrores((e) => ({ ...e, [campo]: undefined }));
   };
 
-  const enviar = () => {
+  const [enviando, setEnviando] = useState(false);
+
+  const enviar = async () => {
+    if (enviando) return;
     const e = validar(datos);
     setErrores(e);
     setMensaje('');
@@ -92,7 +96,9 @@ export default function Registro() {
       setMensaje('Revisá los campos marcados.');
       return;
     }
-    const r = registrar(datos);
+    setEnviando(true);
+    const r = await registrar(datos);
+    setEnviando(false);
     if (!r.exito) {
       setMensaje(r.mensaje);
       return;

@@ -18,7 +18,9 @@ Catálogo público (RF-VIS-01, D-CAT-02/04): solo servicios publicados y con pre
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
+- [[EstadoCarga (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[TarjetaPrestacion (Móvil)]]
 - [[Vacio (Móvil)]]
 - [[prestacionService (Móvil)]]
+- [[useCatalogo (Móvil)]]

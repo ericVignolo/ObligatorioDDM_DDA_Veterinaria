@@ -1,13 +1,12 @@
 @page "/panel/admin/servicios"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject AdministracionService Admin
-@inject PrestacionService Prestaciones
-@inject SesionService Sesion
+@inject AdministracionApiService Admin
 
 <PageTitle>Servicios y tarifas — VITALIA</PageTitle>
 
-@* A-027, RF-ADM-02: alta y edición de servicios y precios con fecha de vigencia (RN-33). *@
+@* A-027, RF-ADM-02: alta y edición de servicios y precios con fecha de vigencia (RN-33).
+   Sección C, tramo 12: todo con la API (/api/v1/admin/servicios y /tarifas). *@
 <RequierePersonal Roles="@(new[] { PersonalService.Administrador })">
     <h1>Servicios y tarifas</h1>
     <p class="text-muted">El precio se cambia con una tarifa que rige desde una fecha: lo ya atendido conserva su precio (RN-33).</p>
@@ -17,57 +16,57 @@
         <div class="alert @(exito ? "alert-success" : "alert-danger")" role="@(exito ? "status" : "alert")">@mensaje</div>
     }
 
-    <div class="table-responsive mb-4">
-        <table class="table table-sm align-middle">
-            <caption class="visually-hidden">Servicios de la clínica</caption>
-            <thead>
-                <tr>
-                    <th scope="col">Servicio</th>
-                    <th scope="col" class="text-end">Precio hoy</th>
-                    <th scope="col">Duración</th>
-                    <th scope="col">Estado</th>
-                    <th scope="col">Acciones</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var prestacion in Prestaciones.ObtenerTodas())
-                {
-                    var proxima = Prestaciones.TarifasDe(prestacion.Id).FirstOrDefault(t => t.VigenteDesde > DateOnly.FromDateTime(DateTime.Today));
+    @if (cargando)
+    {
+        <p class="text-muted">Cargando servicios…</p>
+    }
+    else
+    {
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle">
+                <caption class="visually-hidden">Servicios de la clínica</caption>
+                <thead>
                     <tr>
-                        <th scope="row">@prestacion.Nombre</th>
-                        <td class="text-end">
-                            $ @prestacion.PrecioDesde.ToString("N0")
-                            @if (proxima is not null)
-                            {
-                                <span class="d-block small text-muted">$ @proxima.Precio.ToString("N0") desde el @proxima.VigenteDesde.ToString("dd/MM/yyyy")</span>
-                            }
-                        </td>
-                        <td>@(prestacion.DuracionMinutos > 0 ? $"{prestacion.DuracionMinutos} min" : "—")</td>
-                        <td>
-                            <span class="badge @(prestacion.Publicado ? "bg-success" : "bg-secondary")">@(prestacion.Publicado ? "Publicado" : "No publicado")</span>
-                            @if (prestacion.ReservableEnLinea)
-                            {
-                                <span class="badge bg-info text-dark">Reserva en línea</span>
-                            }
-                            @if (prestacion.RequiereConsentimiento)
-                            {
-                                <span class="badge bg-warning text-dark">Pide consentimiento</span>
-                            }
-                        </td>
-                        <td>
-                            <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Editar(prestacion)">Editar</button>
-                            <button type="button" class="btn btn-outline-secondary btn-sm ms-1" @onclick="() => NuevaTarifa(prestacion)">Precio</button>
-                        </td>
+                        <th scope="col">Servicio</th>
+                        <th scope="col" class="text-end">Precio hoy</th>
+                        <th scope="col">Duración</th>
+                        <th scope="col">Estado</th>
+                        <th scope="col">Acciones</th>
                     </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+                </thead>
+                <tbody>
+                    @foreach (var servicio in servicios)
+                    {
+                        <tr>
+                            <th scope="row">@servicio.Nombre</th>
+                            <td class="text-end">$ @servicio.PrecioVigente.ToString("N0")</td>
+                            <td>@(servicio.DuracionMinutos > 0 ? $"{servicio.DuracionMinutos} min" : "—")</td>
+                            <td>
+                                <span class="badge @(servicio.Publicado ? "bg-success" : "bg-secondary")">@(servicio.Publicado ? "Publicado" : "No publicado")</span>
+                                @if (servicio.ReservableEnLinea)
+                                {
+                                    <span class="badge bg-info text-dark">Reserva en línea</span>
+                                }
+                                @if (servicio.RequiereConsentimiento)
+                                {
+                                    <span class="badge bg-warning text-dark">Pide consentimiento</span>
+                                }
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-outline-primary btn-sm" @onclick="() => Editar(servicio)">Editar</button>
+                                <button type="button" class="btn btn-outline-secondary btn-sm ms-1" @onclick="() => NuevaTarifa(servicio)">Precio</button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
 
     @if (modo == "tarifa")
     {
         <section class="mb-4 border rounded p-3" aria-labelledby="titulo-tarifa">
-            <h2 class="h5" id="titulo-tarifa">Nuevo precio de @(Prestaciones.ObtenerFicha(tarifa.PrestacionId)?.Nombre)</h2>
+            <h2 class="h5" id="titulo-tarifa">Nuevo precio de @servicios.FirstOrDefault(s => s.Id == tarifa.PrestacionId)?.Nombre</h2>
             <EditForm Model="tarifa" OnValidSubmit="GuardarTarifa" FormName="tarifa">
                 <DataAnnotationsValidator />
                 <div class="row g-2">
@@ -82,14 +81,21 @@
                         <ValidationMessage For="() => tarifa.VigenteDesde" />
                     </div>
                 </div>
-                <button type="submit" class="btn btn-primary mt-2">Programar precio</button>
+                <button type="submit" class="btn btn-primary mt-2" disabled="@enviando">Programar precio</button>
                 <button type="button" class="btn btn-outline-secondary mt-2 ms-2" @onclick="Cancelar">Cancelar</button>
             </EditForm>
             <h3 class="h6 mt-3">Historial de precios</h3>
             <ul class="small mb-0">
-                @foreach (var t in Prestaciones.TarifasDe(tarifa.PrestacionId))
+                @foreach (var t in tarifas)
                 {
-                    <li>$ @t.Precio.ToString("N0") @(t.VigenteDesde == DateOnly.MinValue ? "(precio inicial)" : $"desde el {t.VigenteDesde:dd/MM/yyyy}") · @t.RegistradoPor</li>
+                    <li>
+                        $ @t.Precio.ToString("N0") desde el @t.VigenteDesde.ToString("dd/MM/yyyy")
+                        @if (t.Vigente)
+                        {
+                            <span class="badge bg-success ms-1">Vigente</span>
+                        }
+                        @(string.IsNullOrEmpty(t.RegistradoPor) ? "" : $" · {t.RegistradoPor}")
+                    </li>
                 }
             </ul>
         </section>
@@ -98,44 +104,51 @@
     {
         <section class="mb-4 border rounded p-3" aria-labelledby="titulo-servicio">
             <h2 class="h5" id="titulo-servicio">@(modo == "nuevo" ? "Nuevo servicio" : "Editar servicio")</h2>
-            <EditForm Model="servicio" OnValidSubmit="GuardarServicio" FormName="servicio">
+            <EditForm Model="formulario" OnValidSubmit="GuardarServicio" FormName="servicio">
                 <DataAnnotationsValidator />
                 <div class="row g-2">
                     <div class="col-md-4">
                         <label class="form-label" for="nombreServ">Nombre</label>
-                        <InputText id="nombreServ" class="form-control" maxlength="80" @bind-Value="servicio.Nombre" />
-                        <ValidationMessage For="() => servicio.Nombre" />
+                        <InputText id="nombreServ" class="form-control" maxlength="120" @bind-Value="formulario.Nombre" />
+                        <ValidationMessage For="() => formulario.Nombre" />
                     </div>
                     @if (modo == "nuevo")
                     {
                         <div class="col-md-2">
                             <label class="form-label" for="precioServ">Precio ($)</label>
-                            <InputNumber id="precioServ" class="form-control" @bind-Value="servicio.Precio" />
-                            <ValidationMessage For="() => servicio.Precio" />
+                            <InputNumber id="precioServ" class="form-control" @bind-Value="formulario.Precio" />
+                            <ValidationMessage For="() => formulario.Precio" />
                         </div>
                     }
                     <div class="col-md-2">
                         <label class="form-label" for="duracionServ">Duración (min)</label>
-                        <InputNumber id="duracionServ" class="form-control" @bind-Value="servicio.DuracionMinutos" />
-                        <ValidationMessage For="() => servicio.DuracionMinutos" />
+                        <InputNumber id="duracionServ" class="form-control" @bind-Value="formulario.DuracionMinutos" />
+                        <ValidationMessage For="() => formulario.DuracionMinutos" />
                     </div>
                     <div class="col-12">
                         <label class="form-label" for="descServ">Descripción</label>
-                        <InputTextArea id="descServ" class="form-control" rows="2" maxlength="300" @bind-Value="servicio.Descripcion" />
+                        <InputTextArea id="descServ" class="form-control" rows="2" maxlength="500" @bind-Value="formulario.Descripcion" />
+                        <ValidationMessage For="() => formulario.Descripcion" />
                     </div>
                     <div class="col-md-6">
                         <div class="form-check">
-                            <InputCheckbox id="publicadoServ" class="form-check-input" @bind-Value="servicio.Publicado" />
+                            <InputCheckbox id="publicadoServ" class="form-check-input" @bind-Value="formulario.Publicado" />
                             <label class="form-check-label" for="publicadoServ">Publicado en el catálogo</label>
                         </div>
                         <div class="form-check">
-                            <InputCheckbox id="reservableServ" class="form-check-input" @bind-Value="servicio.ReservableEnLinea" />
+                            <InputCheckbox id="reservableServ" class="form-check-input" @bind-Value="formulario.ReservableEnLinea" />
                             <label class="form-check-label" for="reservableServ">Se reserva en línea (necesita duración)</label>
+                        </div>
+                        <div class="form-check">
+                            <InputCheckbox id="consentimientoServ" class="form-check-input" @bind-Value="formulario.RequiereConsentimiento" />
+                            <label class="form-check-label" for="consentimientoServ">Pide consentimiento informado antes del turno</label>
                         </div>
                     </div>
                 </div>
-                <p class="small text-muted mt-2 mb-1">Quién lo atiende se configura en la ficha de cada profesional. Los turnos ya reservados no cambian.</p>
-                <button type="submit" class="btn btn-primary">Guardar</button>
+                <p class="small text-muted mt-2 mb-1">
+                    @(modo == "editar" ? "El precio no se cambia acá: usá «Precio» para programar una tarifa nueva. " : "")Quién lo atiende se configura en la ficha de cada profesional. Los turnos ya reservados no cambian.
+                </p>
+                <button type="submit" class="btn btn-primary" disabled="@enviando">Guardar</button>
                 <button type="button" class="btn btn-outline-secondary ms-2" @onclick="Cancelar">Cancelar</button>
             </EditForm>
         </section>
@@ -149,36 +162,59 @@
 </RequierePersonal>
 
 @code {
+    private List<ServicioAdminApi> servicios = new();
+    private List<TarifaApi> tarifas = new();
     private string modo = "";
     private int editandoId;
-    private PrestacionFormulario servicio = new();
+    private ServicioApiFormulario formulario = new();
     private TarifaFormulario tarifa = new();
     private string mensaje = "";
     private bool exito;
+    private bool cargando = true;
+    private bool enviando;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarAsync();
+        cargando = false;
+    }
+
+    private async Task CargarAsync()
+    {
+        var r = await Admin.ServiciosAsync();
+        servicios = r.Valor ?? new();
+        if (!r.Exito)
+        {
+            exito = false;
+            mensaje = r.Mensaje;
+        }
+    }
 
     private void Nuevo()
     {
         modo = "nuevo";
-        servicio = new();
+        formulario = new();
         mensaje = "";
     }
 
-    private void Editar(Prestacion prestacion)
+    private void Editar(ServicioAdminApi servicio)
     {
         modo = "editar";
-        editandoId = prestacion.Id;
-        servicio = new PrestacionFormulario
+        editandoId = servicio.Id;
+        formulario = new ServicioApiFormulario
         {
-            Nombre = prestacion.Nombre, Descripcion = prestacion.Descripcion, Precio = (int)prestacion.PrecioDesde,
-            DuracionMinutos = prestacion.DuracionMinutos, ReservableEnLinea = prestacion.ReservableEnLinea, Publicado = prestacion.Publicado
+            Nombre = servicio.Nombre, Descripcion = servicio.Descripcion, Precio = servicio.PrecioVigente,
+            DuracionMinutos = servicio.DuracionMinutos, ReservableEnLinea = servicio.ReservableEnLinea,
+            Publicado = servicio.Publicado, RequiereConsentimiento = servicio.RequiereConsentimiento
         };
         mensaje = "";
     }
 
-    private void NuevaTarifa(Prestacion prestacion)
+    private async Task NuevaTarifa(ServicioAdminApi servicio)
     {
         modo = "tarifa";
-        tarifa = new TarifaFormulario { PrestacionId = prestacion.Id, Precio = (int)prestacion.PrecioDesde, VigenteDesde = DateOnly.FromDateTime(DateTime.Today.AddDays(1)) };
+        tarifa = new TarifaFormulario { PrestacionId = servicio.Id, Precio = (int)servicio.PrecioVigente, VigenteDesde = DateOnly.FromDateTime(DateTime.Today.AddDays(1)) };
+        tarifas = (await Admin.TarifasAsync(servicio.Id)).Valor ?? new();
         mensaje = "";
     }
 
@@ -187,24 +223,30 @@
         modo = "";
     }
 
-    private void GuardarServicio()
+    private async Task GuardarServicio()
     {
-        var r = modo == "nuevo" ? Admin.CrearServicio(servicio, Sesion.PersonalActual) : Admin.EditarServicio(editandoId, servicio, Sesion.PersonalActual);
-        Mostrar(r);
+        enviando = true;
+        var r = modo == "nuevo" ? await Admin.CrearServicioAsync(formulario) : await Admin.EditarServicioAsync(editandoId, formulario);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Servicio «{r.Valor?.Nombre}» guardado." : r.Mensaje);
     }
 
-    private void GuardarTarifa()
+    private async Task GuardarTarifa()
     {
-        Mostrar(Admin.ProgramarTarifa(tarifa, Sesion.PersonalActual));
+        enviando = true;
+        var r = await Admin.ProgramarTarifaAsync(tarifa);
+        enviando = false;
+        await MostrarAsync(r.Exito, r.Exito ? $"Precio de $ {r.Valor?.Precio:N0} programado desde el {r.Valor?.VigenteDesde:dd/MM/yyyy}." : r.Mensaje);
     }
 
-    private void Mostrar(ResultadoOperacion r)
+    private async Task MostrarAsync(bool ok, string texto)
     {
-        exito = r.Exito;
-        mensaje = r.Mensaje;
-        if (r.Exito)
+        exito = ok;
+        mensaje = texto;
+        if (ok)
         {
             modo = "";
+            await CargarAsync();
         }
     }
 }

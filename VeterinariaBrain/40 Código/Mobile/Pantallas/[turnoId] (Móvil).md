@@ -9,11 +9,11 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/app/consulta/[turnoId].tsx` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Consulta del Veterinario (B-016, CU-VET-01), como AtencionConsulta.razor: borrador que se guarda incompleto,
+RN-17: alergias registradas (más las que se están escribiendo) que aparecen en el tratamiento o las indicaciones.
 
-**Tareas:** B-016
+**Tareas:** B-016, C-033
 
-**Requisitos y decisiones:** CU-VET-01, RN-12, RN-13, RN-16, RN-17
+**Requisitos y decisiones:** CU-VET-01, RN-12, RN-13, RN-17
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
@@ -23,6 +23,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Campo (Móvil)]]
 - [[Casilla (Móvil)]]
 - [[Consulta (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[FilaAcciones (Móvil)]]
 - [[Opcion (Móvil)]]
 - [[Pantalla (Móvil)]]
@@ -33,8 +34,8 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Textos (Móvil)]]
 - [[Vacio (Móvil)]]
 - [[agendaService (Móvil)]]
-- [[animalService (Móvil)]]
+- [[atencionApi (Móvil)]]
 - [[consultaService (Móvil)]]
 - [[fechas (Móvil)]]
-- [[prestacionService (Móvil)]]
-- [[vacunaService (Móvil)]]
+- [[fechasApi (Móvil)]]
+- [[useCarga (Móvil)]]
