@@ -822,7 +822,7 @@ Content-Type: application/json
 #
 # Lo que sigue no lleva archivo y se manda desde acá. El id del adjunto se pone en @adjuntoId, arriba de todo.
 
-### Ver la foto → 200 con la imagen. El GET {{api}}/animales ahora trae "tieneFoto": true
+### Ver la foto → 200 con la imagen. La lista de animales ahora trae "tieneFoto": true
 
 GET {{api}}/animales/1/foto
 Authorization: Bearer {{ingreso.response.body.$.tokenAcceso}}
