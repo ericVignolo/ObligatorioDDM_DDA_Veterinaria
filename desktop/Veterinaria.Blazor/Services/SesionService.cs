@@ -3,8 +3,8 @@ using Veterinaria.Blazor.Models;
 namespace Veterinaria.Blazor.Services;
 
 // Sesión de demostración (A-008, A-010). Dura lo que dura la pestaña del navegador.
-// Puede ser de un Cliente o de alguien del personal. En la sección C la reemplaza
-// la autenticación con tokens de la API (RNF-SEG-03), que también controla los permisos por rol.
+// Puede ser de un Cliente o de alguien del personal. En la sección C la aplicación usa SesionApiService,
+// que hereda de esta clase e ingresa con los tokens de la API (RNF-SEG-03); esta queda para las pruebas.
 public class SesionService
 {
     private readonly CuentaService _cuentas;
@@ -17,10 +17,10 @@ public class SesionService
     }
 
     // Cliente que ingresó (null si no hay o si ingresó el personal).
-    public Cuenta? CuentaActual { get; private set; }
+    public Cuenta? CuentaActual { get; protected set; }
 
     // Persona del personal que ingresó (null si no hay o si ingresó un Cliente).
-    public Personal? PersonalActual { get; private set; }
+    public Personal? PersonalActual { get; protected set; }
 
     // Sesión de Cliente: es lo que piden las páginas de clientes (animales, reservas, turnos).
     public bool Iniciada => CuentaActual is not null;
@@ -29,13 +29,19 @@ public class SesionService
 
     public bool HaySesion => Iniciada || EsPersonal;
 
-    public bool TieneRol(string rol)
+    public virtual bool TieneRol(string rol)
     {
         return PersonalActual?.Rol == rol;
     }
 
     // Avisa a la barra superior para que se actualice al ingresar o salir.
     public event Action? Cambio;
+
+    // La página de ingreso usa esta versión: SesionApiService la reemplaza por el ingreso contra la API.
+    public virtual Task<ResultadoOperacion> IngresarAsync(InicioSesion datos)
+    {
+        return Task.FromResult(Ingresar(datos));
+    }
 
     public ResultadoOperacion Ingresar(InicioSesion datos)
     {
@@ -87,7 +93,7 @@ public class SesionService
         Cambio?.Invoke();
     }
 
-    public void Salir()
+    public virtual void Salir()
     {
         CuentaActual = null;
         PersonalActual = null;

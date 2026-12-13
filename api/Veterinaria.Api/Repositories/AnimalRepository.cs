@@ -54,6 +54,11 @@ public class AnimalRepository : IAnimalRepository
         return await _context.Especies.FirstOrDefaultAsync(e => e.Id == id);
     }
 
+    public async Task<List<int>> ConFotoAsync(List<int> animalIds)
+    {
+        return await _context.FotosAnimal.Where(f => animalIds.Contains(f.AnimalId)).Select(f => f.AnimalId).ToListAsync();
+    }
+
     public async Task<List<Especie>> ObtenerEspeciesAsync()
     {
         return await _context.Especies.AsNoTracking().OrderBy(e => e.Id).ToListAsync();

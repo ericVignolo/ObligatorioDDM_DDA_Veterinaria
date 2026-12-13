@@ -186,6 +186,25 @@ public class ApiComunicacionesTests
     }
 
     [Fact]
+    public async Task C03_sin_servidor_de_correo_el_mensaje_queda_Simulado_y_no_Enviado()
+    {
+        var (_, d, _) = Escenario();
+        var simulado = new EnvioComunicacionDesarrollo(Microsoft.Extensions.Logging.Abstractions.NullLogger<EnvioComunicacionDesarrollo>.Instance);
+        var s = new ComunicacionService(d, simulado, new Reloj());
+
+        var r = await s.EnviarComprobanteAsync(Recepcion, "Recepcionista", 3);
+
+        Assert.Equal(ComunicacionService.Simulado, r.Valor!.Estado);
+        Assert.Equal(("Simulado", 1, ""), (d.Comunicaciones[0].Estado, d.Comunicaciones[0].Intentos, d.Comunicaciones[0].UltimoError));
+        Assert.True(((IEnvioComunicacion)simulado).EsSimulado);
+
+        // Lo que entra a la cola también se cuenta aparte, no como enviado.
+        d.Comunicaciones.Add(new Comunicacion { Id = 2, CuentaId = Ana, TipoComunicacionId = 4, Asunto = "Refuerzo", Canal = "Correo", Destino = "ana@correo.uy", Estado = "Pendiente", FechaCreacion = Ahora });
+        var cola = await s.ProcesarColaAsync();
+        Assert.Equal((1, 0, 1), (cola.Intentados, cola.Enviados, cola.Simulados));
+    }
+
+    [Fact]
     public async Task Cola_entrega_en_la_app_lo_que_otros_modulos_dejaron_pendiente()
     {
         var (s, d, envio) = Escenario();

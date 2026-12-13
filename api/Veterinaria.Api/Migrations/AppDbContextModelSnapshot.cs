@@ -44,6 +44,47 @@ namespace Veterinaria.Api.Migrations
                     b.ToTable("AceptacionesLegales");
                 });
 
+            modelBuilder.Entity("Veterinaria.Api.Models.AdjuntoConsulta", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("ConsultaId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Contenido")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<DateTime>("FechaSubida")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("NombreArchivo")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)");
+
+                    b.Property<int>("SubidoPorId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Tamano")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ConsultaId");
+
+                    b.HasIndex("SubidoPorId");
+
+                    b.ToTable("AdjuntosConsulta");
+                });
+
             modelBuilder.Entity("Veterinaria.Api.Models.AlertaStock", b =>
                 {
                     b.Property<int>("Id")
@@ -1018,7 +1059,6 @@ namespace Veterinaria.Api.Migrations
                         .HasColumnType("varchar(80)");
 
                     b.Property<string>("NumeroDocumento")
-                        .IsRequired()
                         .HasMaxLength(30)
                         .HasColumnType("varchar(30)");
 
@@ -1046,7 +1086,6 @@ namespace Veterinaria.Api.Migrations
                         .HasColumnType("varchar(30)");
 
                     b.Property<string>("TipoDocumento")
-                        .IsRequired()
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
 
@@ -1061,7 +1100,8 @@ namespace Veterinaria.Api.Migrations
                     b.HasIndex("Correo")
                         .IsUnique();
 
-                    b.HasIndex("TipoDocumento", "NumeroDocumento");
+                    b.HasIndex("TipoDocumento", "NumeroDocumento")
+                        .IsUnique();
 
                     b.ToTable("Cuentas");
 
@@ -1082,13 +1122,11 @@ namespace Veterinaria.Api.Migrations
                             IntentosFallidos = 0,
                             Localidad = "",
                             Nombre = "Laura",
-                            NumeroDocumento = "",
                             NumeroPuerta = "",
                             Referencias = "",
                             SecretoSegundoFactor = "",
                             SegundoFactorActivo = false,
                             Telefono = "",
-                            TipoDocumento = "",
                             UltimoPasoSegundoFactor = 0L,
                             Verificada = true
                         },
@@ -1108,13 +1146,11 @@ namespace Veterinaria.Api.Migrations
                             IntentosFallidos = 0,
                             Localidad = "",
                             Nombre = "Lucía",
-                            NumeroDocumento = "",
                             NumeroPuerta = "",
                             Referencias = "",
                             SecretoSegundoFactor = "",
                             SegundoFactorActivo = false,
                             Telefono = "",
-                            TipoDocumento = "",
                             UltimoPasoSegundoFactor = 0L,
                             Verificada = true
                         },
@@ -1134,13 +1170,11 @@ namespace Veterinaria.Api.Migrations
                             IntentosFallidos = 0,
                             Localidad = "",
                             Nombre = "Martín",
-                            NumeroDocumento = "",
                             NumeroPuerta = "",
                             Referencias = "",
                             SecretoSegundoFactor = "",
                             SegundoFactorActivo = false,
                             Telefono = "",
-                            TipoDocumento = "",
                             UltimoPasoSegundoFactor = 0L,
                             Verificada = true
                         },
@@ -1160,13 +1194,11 @@ namespace Veterinaria.Api.Migrations
                             IntentosFallidos = 0,
                             Localidad = "",
                             Nombre = "Valentina",
-                            NumeroDocumento = "",
                             NumeroPuerta = "",
                             Referencias = "",
                             SecretoSegundoFactor = "",
                             SegundoFactorActivo = false,
                             Telefono = "",
-                            TipoDocumento = "",
                             UltimoPasoSegundoFactor = 0L,
                             Verificada = true
                         },
@@ -1186,13 +1218,11 @@ namespace Veterinaria.Api.Migrations
                             IntentosFallidos = 0,
                             Localidad = "",
                             Nombre = "Gonzalo",
-                            NumeroDocumento = "",
                             NumeroPuerta = "",
                             Referencias = "",
                             SecretoSegundoFactor = "",
                             SegundoFactorActivo = false,
                             Telefono = "",
-                            TipoDocumento = "",
                             UltimoPasoSegundoFactor = 0L,
                             Verificada = true
                         });
@@ -1553,6 +1583,38 @@ namespace Veterinaria.Api.Migrations
                     b.HasIndex("SolicitudAsistenciaId");
 
                     b.ToTable("EventosAsistencia");
+                });
+
+            modelBuilder.Entity("Veterinaria.Api.Models.FotoAnimal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("AnimalId")
+                        .HasColumnType("int");
+
+                    b.Property<byte[]>("Contenido")
+                        .IsRequired()
+                        .HasColumnType("longblob");
+
+                    b.Property<DateTime>("FechaSubida")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("Tamano")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TipoContenido")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnimalId")
+                        .IsUnique();
+
+                    b.ToTable("FotosAnimal");
                 });
 
             modelBuilder.Entity("Veterinaria.Api.Models.FranjaHoraria", b =>
@@ -3486,6 +3548,16 @@ namespace Veterinaria.Api.Migrations
                         },
                         new
                         {
+                            ProfesionalId = 2,
+                            PrestacionId = 4
+                        },
+                        new
+                        {
+                            ProfesionalId = 3,
+                            PrestacionId = 5
+                        },
+                        new
+                        {
                             ProfesionalId = 3,
                             PrestacionId = 1
                         },
@@ -4153,6 +4225,25 @@ namespace Veterinaria.Api.Migrations
                     b.Navigation("DocumentoLegal");
                 });
 
+            modelBuilder.Entity("Veterinaria.Api.Models.AdjuntoConsulta", b =>
+                {
+                    b.HasOne("Veterinaria.Api.Models.Consulta", "Consulta")
+                        .WithMany()
+                        .HasForeignKey("ConsultaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Veterinaria.Api.Models.Cuenta", "SubidoPor")
+                        .WithMany()
+                        .HasForeignKey("SubidoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Consulta");
+
+                    b.Navigation("SubidoPor");
+                });
+
             modelBuilder.Entity("Veterinaria.Api.Models.AlertaStock", b =>
                 {
                     b.HasOne("Veterinaria.Api.Models.Articulo", "Articulo")
@@ -4458,6 +4549,17 @@ namespace Veterinaria.Api.Migrations
                     b.Navigation("Autor");
 
                     b.Navigation("SolicitudAsistencia");
+                });
+
+            modelBuilder.Entity("Veterinaria.Api.Models.FotoAnimal", b =>
+                {
+                    b.HasOne("Veterinaria.Api.Models.Animal", "Animal")
+                        .WithMany()
+                        .HasForeignKey("AnimalId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Animal");
                 });
 
             modelBuilder.Entity("Veterinaria.Api.Models.FranjaHoraria", b =>

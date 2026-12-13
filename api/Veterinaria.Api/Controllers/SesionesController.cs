@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Veterinaria.Api.DTOs;
@@ -6,7 +7,9 @@ using Veterinaria.Api.Services;
 namespace Veterinaria.Api.Controllers;
 
 // Inicio, renovación y cierre de sesión para clientes y personal (A-008, RNF-SEG-03).
+// Público: el ingreso no tiene token todavía y el cierre usa el de refresco (el de acceso puede estar vencido).
 [ApiController]
+[AllowAnonymous]
 [Route("api/v1/sesiones")]
 [EnableRateLimiting(Problemas.PoliticaCuentas)]
 [PermitirSinSegundoFactor]

@@ -94,8 +94,8 @@
 @code {
     private Clinica clinica = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        clinica = ClinicaService.Obtener();
+        clinica = await ClinicaService.ObtenerAsync();
     }
 }

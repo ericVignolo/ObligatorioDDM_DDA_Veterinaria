@@ -1,25 +1,27 @@
 @page "/consentimiento/{TurnoId:int}"
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
-@inject ConsentimientoService Consentimientos
-@inject AgendaService Agenda
-@inject AnimalService AnimalService
-@inject PrestacionService PrestacionService
+@inject AtencionApiService Atencion
 @inject SesionService Sesion
 
 <PageTitle>Consentimiento informado — VITALIA</PageTitle>
 
-@* A-025, CU-CLI-10: el responsable lee y acepta (o rechaza) el consentimiento del procedimiento.
-   Es independiente de Términos y Privacidad (RN-43). Mecanismo: casilla + nombre completo (P-RC-06). *@
+@* A-025, CU-CLI-10, con la API (sección C, tramo 6): el responsable lee y acepta (o rechaza) el consentimiento
+   del procedimiento. Es independiente de Términos y Privacidad (RN-43). Mecanismo: casilla + nombre completo
+   (P-RC-06). La API controla que el turno sea propio (RN-18) y guarda versión, fecha, canal y huella. *@
 <RequiereSesion>
-    @if (turno is null || documento is null)
+    @if (cargando)
+    {
+        <p role="status">Cargando…</p>
+    }
+    else if (estado is null || estado.Estado == "No requiere")
     {
         <h1>Consentimiento no disponible</h1>
-        <p>No encontramos ese turno entre los tuyos o no necesita consentimiento.</p>
+        <p>@(string.IsNullOrEmpty(error) ? "No encontramos ese turno entre los tuyos o no necesita consentimiento." : error)</p>
     }
     else
     {
-        <h1>@documento.Titulo</h1>
+        <h1>@estado.Titulo</h1>
 
         @if (!string.IsNullOrEmpty(mensaje))
         {
@@ -28,35 +30,31 @@
 
         <dl class="row">
             <dt class="col-sm-3">Procedimiento</dt>
-            <dd class="col-sm-9">@(PrestacionService.ObtenerPorId(turno.PrestacionId)?.Nombre)</dd>
+            <dd class="col-sm-9">@estado.Prestacion</dd>
             <dt class="col-sm-3">Paciente</dt>
-            <dd class="col-sm-9">@(AnimalService.ObtenerParaPersonal(turno.AnimalId)?.Nombre)</dd>
+            <dd class="col-sm-9">@estado.Animal</dd>
             <dt class="col-sm-3">Turno</dt>
-            <dd class="col-sm-9">@turno.Inicio.ToString("dddd d 'de' MMMM, HH:mm") (n.º @turno.Id)</dd>
+            <dd class="col-sm-9">@estado.Inicio.ToString("dddd d 'de' MMMM, HH:mm") (n.º @estado.TurnoId)</dd>
             <dt class="col-sm-3">Versión del documento</dt>
-            <dd class="col-sm-9">@documento.Version, vigente desde el @documento.FechaVigencia.ToString("dd/MM/yyyy")</dd>
+            <dd class="col-sm-9">@estado.Version</dd>
         </dl>
 
         <section class="border p-3 mb-3" aria-labelledby="titulo-texto">
             <h2 class="h6" id="titulo-texto">Texto del consentimiento</h2>
-            <p class="mb-0">@documento.Texto</p>
+            <p class="mb-0">@estado.Texto</p>
         </section>
 
-        @if (Consentimientos.EsValido(turno.Id))
+        @if (estado.Estado == "Firmado")
         {
-            var firmado = Consentimientos.UltimaRespuesta(turno.Id)!;
-            <div class="alert alert-success" role="status">
-                Firmado por <strong>@firmado.NombreEscrito</strong> el @firmado.Fecha.ToString("dd/MM/yyyy HH:mm") (@firmado.Canal).
-                <span class="d-block small text-break">Huella: @firmado.Hash</span>
-            </div>
+            <div class="alert alert-success" role="status">El consentimiento de esta versión ya está firmado.</div>
         }
-        else if (puedeResponder)
+        else
         {
-            @if (Consentimientos.Estado(turno) == ConsentimientoService.Desactualizado)
+            @if (estado.Estado == "Versión nueva")
             {
                 <div class="alert alert-warning">La clínica actualizó el documento: tenés que volver a firmarlo.</div>
             }
-            else if (Consentimientos.Estado(turno) == ConsentimientoService.Rechazado)
+            else if (estado.Estado == "Rechazado")
             {
                 <div class="alert alert-warning">Rechazaste este consentimiento. Si cambiaste de opinión, podés firmarlo ahora.</div>
             }
@@ -74,27 +72,12 @@
                     <ValidationMessage For="() => formulario.NombreCompleto" />
                 </div>
                 <p class="small text-muted">Se guardan la versión, la fecha, el canal y una huella del texto. Es independiente de los Términos y la Política de privacidad.</p>
-                <button type="submit" class="btn btn-primary">Firmar consentimiento</button>
-                @if (Consentimientos.Estado(turno) != ConsentimientoService.Rechazado)
+                <button type="submit" class="btn btn-primary" disabled="@enviando">Firmar consentimiento</button>
+                @if (estado.Estado != "Rechazado")
                 {
-                    <button type="button" class="btn btn-outline-danger ms-2" @onclick="Rechazar">No autorizo</button>
+                    <button type="button" class="btn btn-outline-danger ms-2" @onclick="Rechazar" disabled="@enviando">No autorizo</button>
                 }
             </EditForm>
-        }
-        else
-        {
-            <p class="text-muted">El turno ya empezó o terminó: el consentimiento no se puede cambiar.</p>
-        }
-
-        @if (historial.Count > 1)
-        {
-            <h2 class="h6 mt-4">Historial de respuestas</h2>
-            <ul class="small">
-                @foreach (var respuesta in historial)
-                {
-                    <li>@respuesta.Fecha.ToString("dd/MM/yyyy HH:mm") · @respuesta.Respuesta · versión @respuesta.Version</li>
-                }
-            </ul>
         }
     }
 
@@ -105,49 +88,49 @@
     [Parameter]
     public int TurnoId { get; set; }
 
-    private Turno? turno;
-    private DocumentoConsentimiento? documento;
-    private List<Consentimiento> historial = new();
-    private bool puedeResponder;
+    private ConsentimientoEstadoApi? estado;
     private ConsentimientoFormulario formulario = new();
+    private bool cargando = true;
+    private bool enviando;
+    private string error = "";
     private string mensaje = "";
     private bool exito;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        Cargar();
+        cargando = true;
+        await CargarAsync();
+        cargando = false;
     }
 
-    private void Cargar()
+    private async Task CargarAsync()
     {
-        var cuenta = Sesion.CuentaActual;
-        var encontrado = Agenda.ObtenerPorId(TurnoId);
-
-        // RN-18: solo turnos propios.
-        turno = cuenta is not null && encontrado is not null && encontrado.ClienteId == cuenta.Id && Consentimientos.Requiere(encontrado) ? encontrado : null;
-        documento = turno is null ? null : Consentimientos.DocumentoVigente(turno.PrestacionId);
-        historial = turno is null ? new() : Consentimientos.RespuestasDe(turno.Id);
-        puedeResponder = turno is not null && (turno.Estado == AgendaService.PendienteSena || turno.Estado == "Confirmado" || turno.Estado == "En espera");
+        var respuesta = await Atencion.ConsentimientoAsync(TurnoId);
+        estado = respuesta.Valor;
+        error = respuesta.Exito || respuesta.Estado == 404 ? "" : respuesta.Mensaje;
     }
 
-    private void Firmar()
+    private async Task Firmar()
     {
-        var resultado = Consentimientos.Firmar(TurnoId, formulario, Sesion.CuentaActual);
-        exito = resultado.Exito;
-        mensaje = resultado.Mensaje;
-        if (resultado.Exito)
+        await ResponderAsync(acepta: true);
+    }
+
+    private async Task Rechazar()
+    {
+        await ResponderAsync(acepta: false);
+    }
+
+    private async Task ResponderAsync(bool acepta)
+    {
+        enviando = true;
+        var respuesta = await Atencion.ResponderConsentimientoAsync(TurnoId, acepta, formulario.NombreCompleto);
+        enviando = false;
+        exito = respuesta.Exito;
+        mensaje = respuesta.Exito ? respuesta.Valor?.Mensaje ?? "" : respuesta.Mensaje;
+        if (respuesta.Exito)
         {
             formulario = new();
+            await CargarAsync();
         }
-
-        Cargar();
-    }
-
-    private void Rechazar()
-    {
-        var resultado = Consentimientos.Rechazar(TurnoId, Sesion.CuentaActual);
-        exito = resultado.Exito;
-        mensaje = resultado.Mensaje;
-        Cargar();
     }
 }

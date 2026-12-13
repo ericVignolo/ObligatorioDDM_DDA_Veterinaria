@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/comprobantes/{Id:int}`
 
-A-023: comprobante interno de cobro, para imprimir. No es un comprobante fiscal (la clínica es ficticia).
+A-023: comprobante interno de cobro, para imprimir. No es un comprobante fiscal (la clínica es ficticia). Sección C, tramo 7: el comprobante y su cargo vienen de la API.
 
 **Tareas:** A-023, A-028
 
@@ -21,14 +21,9 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[Animal]]
-- [[AnimalService]]
-- [[Cargo]]
 - [[Clinica]]
 - [[ClinicaService]]
-- [[CobroService]]
-- [[ComunicacionesService]]
-- [[CuentaService]]
+- [[CobroApiService]]
 - [[NotaCredito]]
-- [[Pago]]
 - [[RequierePersonal]]
 - [[SesionService]]

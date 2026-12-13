@@ -18,7 +18,7 @@
     <div class="alert alert-danger" role="alert">@error</div>
 }
 
-<EditForm Model="registro" OnValidSubmit="Registrar" FormName="registro">
+<EditForm Model="registro" OnValidSubmit="RegistrarAsync" FormName="registro">
     <DataAnnotationsValidator />
 
     <fieldset class="mb-4">
@@ -147,7 +147,7 @@
         <p class="form-text">Son obligatorias porque explican cómo funciona el servicio y cómo cuidamos tus datos.</p>
     </fieldset>
 
-    <button type="submit" class="btn btn-primary">Crear cuenta</button>
+    <button type="submit" class="btn btn-primary" disabled="@enviando">@(enviando ? "Creando la cuenta…" : "Crear cuenta")</button>
     <a class="btn btn-link" href="acceso">Cancelar</a>
 </EditForm>
 
@@ -155,10 +155,14 @@
     private RegistroCliente registro = new();
     private string error = "";
 
-    private void Registrar()
+    private bool enviando;
+
+    private async Task RegistrarAsync()
     {
         error = "";
-        var resultado = CuentaService.Registrar(registro);
+        enviando = true;
+        var resultado = await CuentaService.RegistrarAsync(registro);
+        enviando = false;
 
         if (!resultado.Exito)
         {

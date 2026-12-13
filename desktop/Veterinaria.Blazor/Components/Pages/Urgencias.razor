@@ -80,8 +80,8 @@
         new() { Nombre = "Verde", Clase = "bg-success", Significado = "Situación estable o que se puede programar.", Horario = "En el horario de la clínica, después de los niveles anteriores." }
     };
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        clinica = ClinicaService.Obtener();
+        clinica = await ClinicaService.ObtenerAsync();
     }
 }

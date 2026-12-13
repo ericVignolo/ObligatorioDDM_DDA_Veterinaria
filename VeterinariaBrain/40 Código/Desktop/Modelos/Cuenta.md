@@ -19,6 +19,8 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
 - [[AdministracionService]]
+- [[AgendaApiService]]
+- [[AgendaService]]
 - [[Animal]]
 - [[AsistenciaService]]
 - [[Asistencias]]
@@ -31,10 +33,9 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[MisDerechos]]
 - [[Personal]]
 - [[Privacidad]]
-- [[Restablecer]]
+- [[SesionApiService]]
 - [[SesionService]]
 - [[VacunaService]]
-- [[Verificar]]
 
 ## En las otras aplicaciones
 - [[Cuenta (API)]]

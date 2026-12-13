@@ -19,9 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[AnimalCard]]
 - [[AnimalDetalle]]
 - [[AnimalForm]]
-- [[AtencionConsulta]]
 - [[HistoriaAnimal]]
-- [[HistoriaClinica]]
 
 ## En las otras aplicaciones
 - [[FotoAnimal (Móvil)]]

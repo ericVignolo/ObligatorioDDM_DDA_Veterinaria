@@ -16,7 +16,7 @@
         }
         else
         {
-            <a class="btn btn-outline-primary btn-sm" href="@ClinicaService.EnlaceTelefono(ClinicaService.Obtener().Telefono)">Consultar o llamar</a>
+            <a class="btn btn-outline-primary btn-sm" href="@ClinicaService.EnlaceTelefono(telefono)">Consultar o llamar</a>
         }
     </div>
 </div>
@@ -24,6 +24,13 @@
 @code {
     [Parameter]
     public Prestacion Prestacion { get; set; } = new();
+
+    private string telefono = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        telefono = (await ClinicaService.ObtenerAsync()).Telefono;
+    }
 
     // La tarjeta avisa a la página; la página decide qué hacer.
     [Parameter]

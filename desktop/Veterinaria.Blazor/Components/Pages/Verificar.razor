@@ -2,96 +2,84 @@
 @using Veterinaria.Blazor.Models
 @using Veterinaria.Blazor.Services
 @inject CuentaService CuentaService
-@inject NavigationManager Navegacion
-@inject SesionService Sesion
-@inject IntencionService Intencion
 
 <PageTitle>Verificar correo — VITALIA</PageTitle>
 
 <h1>Verificá tu correo</h1>
 
-@if (cuenta is null)
+@* Sección C (tramo 3): la verificación la hace la API. Después de verificar se ingresa con la contraseña;
+   el servicio elegido antes de registrarse se retoma al ingresar (A-011). *@
+@if (string.IsNullOrEmpty(correo))
 {
     <p>No hay una cuenta pendiente de verificar en esta sesión.</p>
     <a class="btn btn-primary" href="registro">Crear cuenta</a>
 }
-else if (cuenta.Verificada)
+else if (verificada)
 {
-    <div class="alert alert-success" role="status">@(string.IsNullOrEmpty(mensaje) ? "Tu correo ya está verificado." : mensaje) Ya ingresaste con tu cuenta.</div>
-    <button class="btn btn-primary" @onclick="Continuar">Continuar</button>
+    <div class="alert alert-success" role="status">@mensaje</div>
+    <p>Ya podés ingresar con tu correo y tu contraseña.</p>
+    <a class="btn btn-primary" href="ingresar">Ingresar</a>
 }
 else
 {
-    <p>Enviamos un código de 6 números a <strong>@cuenta.Correo</strong>. Vence a los 15 minutos.</p>
+    <p>Enviamos un código de 6 números a <strong>@correo</strong>. Vence a los 15 minutos.</p>
 
-    @* SOLO DEMOSTRACIÓN: todavía no se envían correos reales. *@
-    <div class="alert alert-warning small">
-        Demostración: como todavía no se envían correos, el código es <strong>@cuenta.CodigoDemo</strong>.
-    </div>
+    @* SOLO DESARROLLO: los correos todavía no se envían; la API devuelve el código solo en Development. *@
+    @if (!string.IsNullOrEmpty(CuentaService.CodigoDesarrollo))
+    {
+        <div class="alert alert-warning small">
+            Desarrollo: como todavía no se envían correos, el código es <strong>@CuentaService.CodigoDesarrollo</strong>.
+        </div>
+    }
 
     @if (!string.IsNullOrEmpty(mensaje))
     {
         <div class="alert @(exito ? "alert-info" : "alert-danger")" role="alert">@mensaje</div>
     }
 
-    <EditForm Model="codigo" OnValidSubmit="ConfirmarCodigo" FormName="verificar">
+    <EditForm Model="codigo" OnValidSubmit="ConfirmarCodigoAsync" FormName="verificar">
         <DataAnnotationsValidator />
         <div class="mb-3" style="max-width: 16rem;">
             <label class="form-label" for="codigo">Código</label>
             <InputText id="codigo" class="form-control" @bind-Value="codigo.Codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" />
             <ValidationMessage For="() => codigo.Codigo" />
         </div>
-        <button type="submit" class="btn btn-primary">Verificar</button>
-        <button type="button" class="btn btn-link" @onclick="Reenviar">Enviarme otro código</button>
+        <button type="submit" class="btn btn-primary" disabled="@enviando">Verificar</button>
+        <button type="button" class="btn btn-link" @onclick="ReenviarAsync" disabled="@enviando">Enviarme otro código</button>
     </EditForm>
 
     <p class="text-muted small mt-3">Tenés 5 intentos por código y podés pedir hasta 3 códigos por hora.</p>
 }
 
 @code {
-    private Cuenta? cuenta;
+    private string correo = "";
     private CodigoVerificacion codigo = new();
     private string mensaje = "";
     private bool exito;
+    private bool verificada;
+    private bool enviando;
 
     protected override void OnInitialized()
     {
-        cuenta = CuentaService.ObtenerPorCorreo(CuentaService.CorreoPendiente);
+        correo = CuentaService.CorreoPendiente;
     }
 
-    private void ConfirmarCodigo()
+    private async Task ConfirmarCodigoAsync()
     {
-        if (cuenta is null)
-        {
-            return;
-        }
-
-        var resultado = CuentaService.Verificar(cuenta.Correo, codigo.Codigo);
+        enviando = true;
+        var resultado = await CuentaService.VerificarAsync(correo, codigo.Codigo);
+        enviando = false;
         exito = resultado.Exito;
         mensaje = resultado.Mensaje;
         codigo = new();
-
-        // Verificado: entra a la sesión sin volver a pedir la contraseña.
-        if (resultado.Exito)
-        {
-            Sesion.IngresarDespuesDeVerificar(cuenta);
-        }
+        verificada = resultado.Exito;
     }
 
-    // Vuelve al servicio que había elegido antes de registrarse, si sigue vigente (A-011).
-    private void Continuar()
+    private async Task ReenviarAsync()
     {
-        Navegacion.NavigateTo(Intencion.DestinoDespuesDeIngresar());
-    }
-
-    private void Reenviar()
-    {
-        if (cuenta is null)
-        {
-            return;
-        }
-
-        var resultado = CuentaService.ReenviarCodigo(cuenta.Correo);
+        enviando = true;
+        var resultado = await CuentaService.ReenviarCodigoAsync(correo);
+        enviando = false;
         exito = resultado.Exito;
         mensaje = resultado.Mensaje;
         codigo = new();

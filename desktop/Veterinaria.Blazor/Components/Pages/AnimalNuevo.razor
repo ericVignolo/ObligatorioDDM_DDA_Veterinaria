@@ -26,14 +26,14 @@
     private AnimalFormulario datos = new();
     private string error = "";
 
-    private void Guardar(AnimalFormulario formulario)
+    private async Task Guardar(AnimalFormulario formulario)
     {
         if (Sesion.CuentaActual is null)
         {
             return;
         }
 
-        var resultado = AnimalService.Crear(formulario, Sesion.CuentaActual.Id);
+        var resultado = await AnimalService.CrearAsync(formulario, Sesion.CuentaActual.Id);
         if (!resultado.Exito)
         {
             error = resultado.Mensaje;

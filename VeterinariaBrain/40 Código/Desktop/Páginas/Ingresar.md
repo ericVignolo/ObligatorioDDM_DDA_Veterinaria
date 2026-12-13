@@ -11,9 +11,11 @@ generado: true
 
 **Ruta:** `/ingresar`
 
-SOLO DEMOSTRACIÓN (A-010): cuentas del personal para probar el panel.
+RNF-SEG-04: la cuenta tiene la verificación en dos pasos activa.
 
-**Tareas:** A-010, A-011
+**Tareas:** A-010, A-011, C-034
+
+**Requisitos y decisiones:** RNF-SEG-04
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 

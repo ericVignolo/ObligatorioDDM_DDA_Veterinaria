@@ -21,24 +21,21 @@ else
 {
     <p>Si <strong>@correo</strong> está registrado, te enviamos un código de 6 números. Vence a los 15 minutos.</p>
 
-    @* SOLO DEMOSTRACIÓN: todavía no se envían correos. *@
-    <div class="alert alert-warning small">
-        @if (cuenta is not null && !string.IsNullOrEmpty(cuenta.CodigoRecuperacionDemo))
-        {
-            <span>Demostración: el código es <strong>@cuenta.CodigoRecuperacionDemo</strong>.</span>
-        }
-        else
-        {
-            <span>Demostración: no hay un código activo para ese correo (no existe la cuenta o se pidieron más de 3 códigos en la última hora). En la versión final el mensaje es siempre el mismo.</span>
-        }
-    </div>
+    @* SOLO DESARROLLO: los correos todavía no se envían; la API devuelve el código solo en Development
+       y solo si la cuenta existe. *@
+    @if (!string.IsNullOrEmpty(CuentaService.CodigoDesarrollo))
+    {
+        <div class="alert alert-warning small">
+            Desarrollo: el código es <strong>@CuentaService.CodigoDesarrollo</strong>.
+        </div>
+    }
 
     @if (!string.IsNullOrEmpty(mensaje))
     {
         <div class="alert alert-danger" role="alert">@mensaje</div>
     }
 
-    <EditForm Model="datos" OnValidSubmit="Cambiar" FormName="restablecer">
+    <EditForm Model="datos" OnValidSubmit="CambiarAsync" FormName="restablecer">
         <DataAnnotationsValidator />
         <div style="max-width: 24rem;">
             <div class="mb-3">
@@ -65,7 +62,6 @@ else
 
 @code {
     private string correo = "";
-    private Cuenta? cuenta;
     private NuevaContrasena datos = new();
     private string mensaje = "";
     private bool listo;
@@ -73,12 +69,11 @@ else
     protected override void OnInitialized()
     {
         correo = CuentaService.CorreoRecuperacion;
-        cuenta = CuentaService.ObtenerPorCorreo(correo);
     }
 
-    private void Cambiar()
+    private async Task CambiarAsync()
     {
-        var resultado = CuentaService.Restablecer(correo, datos.Codigo, datos.Contrasena);
+        var resultado = await CuentaService.RestablecerAsync(correo, datos.Codigo, datos.Contrasena);
         mensaje = resultado.Mensaje;
         datos = new();
 
@@ -86,8 +81,8 @@ else
         {
             listo = true;
 
-            // D-REG-03: al cambiar la contraseña se cierran las sesiones abiertas de esa cuenta.
-            if (Sesion.CuentaActual?.Correo == cuenta?.Correo)
+            // D-REG-03: la API cierra las sesiones de esa cuenta; si era esta pestaña, también sale.
+            if (string.Equals(Sesion.CuentaActual?.Correo, correo, StringComparison.OrdinalIgnoreCase))
             {
                 Sesion.Salir();
             }

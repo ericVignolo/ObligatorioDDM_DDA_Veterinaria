@@ -78,7 +78,7 @@ Cada RF aparece una sola vez en esta tabla. “Base” mantiene la prioridad de 
 | RF-CLI-09 | Must | Base | H3 |
 | RF-CLI-10 | Must | Base | H2 |
 | RF-CLI-11 | Must | Base | H3 |
-| RF-CLI-12 | Should | Extensión | Posterior |
+| RF-CLI-12 | Should | Base (Diego, 2026-12-07: consulta de cargos y comprobantes en el móvil con `GET /api/v1/cobros`; sin pago en línea, DT-ALC-02) | H3 |
 | RF-CLI-13 | Should | Extensión | Posterior |
 | RF-CLI-14 | Could | Extensión | Posterior |
 | RF-CLI-15 | Could | Extensión | Posterior |

@@ -18,7 +18,6 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 ## Usado por (si cambia, revisar estos)
 - [[AgendaRecepcion]]
 - [[AgendaVeterinario]]
-- [[AtencionConsulta]]
 - [[Turnos]]
 
 ## En las otras aplicaciones

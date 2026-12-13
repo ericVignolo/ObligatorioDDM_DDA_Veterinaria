@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.DataProtection;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -56,6 +57,8 @@ else
 }
 builder.Services.AddScoped<IAnimalRepository, AnimalRepository>();
 builder.Services.AddScoped<IAnimalService, AnimalService>();
+builder.Services.AddScoped<IArchivoRepository, ArchivoRepository>();
+builder.Services.AddScoped<IArchivoService, ArchivoService>();
 builder.Services.AddScoped<ITurnoRepository, TurnoRepository>();
 builder.Services.AddScoped<ITurnoService, TurnoService>();
 builder.Services.AddScoped<IConsultaRepository, ConsultaRepository>();
@@ -100,6 +103,7 @@ builder.Services.AddScoped<ISegundoFactorService, SegundoFactorService>();
 
 // Autenticación con token de acceso corto (RNF-SEG-03). La autorización se verifica en cada pedido (RNF-SEG-05).
 var jwt = builder.Configuration.GetSection("Jwt").Get<OpcionesJwt>() ?? new OpcionesJwt();
+TokenService.ValidarClaveDeEntorno(jwt, builder.Environment.IsDevelopment());
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(o =>
@@ -130,7 +134,12 @@ builder.Services
             }
         };
     });
-builder.Services.AddAuthorization();
+// X-01 (auditoría 26/11): todo exige sesión iniciada, salvo lo marcado con [AllowAnonymous]
+// (catálogo, clínica, registro, ingreso, políticas y descarga con enlace). Un controller nuevo sin atributo no queda abierto.
+builder.Services.AddAuthorization(o =>
+{
+    o.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+});
 
 // Límite de pedidos por dirección de origen para registro, ingreso y recuperación (RNF-SEG-09).
 builder.Services.AddRateLimiter(o =>
@@ -161,7 +170,7 @@ app.UseExceptionHandler();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
 app.UseHttpsRedirection();

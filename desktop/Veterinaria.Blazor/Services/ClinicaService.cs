@@ -25,6 +25,12 @@ public class ClinicaService
         return _clinica;
     }
 
+    // Las páginas usan esta versión: ClinicaApiService la lee de la API (sección C).
+    public virtual Task<Clinica> ObtenerAsync()
+    {
+        return Task.FromResult(Obtener());
+    }
+
     // Convierte "+598 4544 0000" en "tel:+59845440000" para los botones de llamada.
     public string EnlaceTelefono(string telefono)
     {

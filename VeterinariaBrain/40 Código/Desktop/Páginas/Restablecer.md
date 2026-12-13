@@ -11,14 +11,13 @@ generado: true
 
 **Ruta:** `/restablecer`
 
-SOLO DEMOSTRACIÓN: todavía no se envían correos.
+SOLO DESARROLLO: los correos todavía no se envían; la API devuelve el código solo en Development y solo si la cuenta existe.
 
 **Requisitos y decisiones:** D-REG-03
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
-- [[Cuenta]]
 - [[CuentaService]]
 - [[NuevaContrasena]]
 - [[SesionService]]

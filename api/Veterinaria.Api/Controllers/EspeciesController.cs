@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Veterinaria.Api.DTOs;
 using Veterinaria.Api.Services;
@@ -6,6 +7,7 @@ namespace Veterinaria.Api.Controllers;
 
 // Especies configuradas, para los formularios de animales y de asistencia. Lectura anónima.
 [ApiController]
+[AllowAnonymous]
 [Route("api/v1/especies")]
 public class EspeciesController : ControllerBase
 {

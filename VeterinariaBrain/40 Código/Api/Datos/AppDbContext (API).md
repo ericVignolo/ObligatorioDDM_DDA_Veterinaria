@@ -17,6 +17,7 @@ Parte de [[Mapa Código]] · [[Carpeta api]]
 
 ## Usa
 - [[Animal (API)]]
+- [[Archivos (API)]]
 - [[Asistencia (API)]]
 - [[Cobro (API)]]
 - [[CodigoCuenta (API)]]
@@ -34,6 +35,7 @@ Parte de [[Mapa Código]] · [[Carpeta api]]
 ## Usado por (si cambia, revisar estos)
 - [[AdministracionRepository (API)]]
 - [[AnimalRepository (API)]]
+- [[ArchivoRepository (API)]]
 - [[AsistenciaRepository (API)]]
 - [[ClinicaRepository (API)]]
 - [[CobroRepository (API)]]

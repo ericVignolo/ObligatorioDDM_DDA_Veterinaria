@@ -163,7 +163,10 @@ public class ApiDerechosTests
         Assert.Equal(("Cuenta anonimizada.", DerechosService.Completada, "Administrador"), (aprobado.Valor!.Mensaje, aprobado.Valor.Estado, aprobado.Valor.ResueltaPor));
         Assert.True(d.Ana.Eliminada);
         Assert.False(d.Ana.Activa);
-        Assert.Equal(("Titular", "eliminado", "eliminada-10@eliminada.invalid", "", ""), (d.Ana.Nombre, d.Ana.Apellido, d.Ana.Correo, d.Ana.NumeroDocumento, d.Ana.HashContrasena));
+        Assert.Equal(("Titular", "eliminado", "eliminada-10@eliminada.invalid", ""), (d.Ana.Nombre, d.Ana.Apellido, d.Ana.Correo, d.Ana.HashContrasena));
+        // A-04: el documento pasa a NULL para no chocar con el índice único si la persona vuelve a registrarse.
+        Assert.Null(d.Ana.TipoDocumento);
+        Assert.Null(d.Ana.NumeroDocumento);
         Assert.Empty(d.Comunicaciones);
         Assert.Empty(d.Preferencias);
         Assert.Empty(d.Codigos);

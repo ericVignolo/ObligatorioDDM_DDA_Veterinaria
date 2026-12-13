@@ -151,7 +151,7 @@ public class TurnoRepository : ITurnoRepository
         return _context.Cuentas
             .Where(c => c.Activa && !c.Eliminada && c.Roles.Any(r => r.RolId == CuentaService.RolClienteId))
             .Where(c => t == "" || c.Nombre.ToLower().Contains(t) || c.Apellido.ToLower().Contains(t)
-                || c.Correo.Contains(t) || c.NumeroDocumento.Contains(t));
+                || c.Correo.Contains(t) || (c.NumeroDocumento != null && c.NumeroDocumento.Contains(t)));
     }
 
     public async Task<List<Cuenta>> BuscarClientesAsync(string texto, int saltar, int tomar)

@@ -34,6 +34,20 @@ El detalle está en la sección 2 de `REVISION_SECCION_B.md`. La búsqueda en Bl
 
 Cuando lo decidas, Eric hace lo que corresponda en el móvil o el escritorio.
 
+### Decisiones de Diego (2026-12-07)
+
+| RF | Decisión | Qué hace Eric |
+|---|---|---|
+| CLI-12 | (a) en el móvil | Pantalla de solo lectura con cargos y comprobantes, con `GET /api/v1/cobros`. Sin pago en línea (DT-ALC-02). Pasa a la base en `ALCANCE_ENTREGA.md`. |
+| VET-03 | (b) solo escritorio | Blazor sube los adjuntos con `POST /api/v1/veterinario/consultas/{id}/adjuntos`. El móvil solo los muestra; no se instala la cámara. |
+| CLI-19 | (b) solo escritorio | Ya está en la API (`DerechosController`) y en Blazor. Nada en el móvil. |
+| CLI-13, 14, 15, 16, 17, VET-05, 08, 14, 15 | (c) quedan como extensión | Ya figuraban como «Extensión» en `ALCANCE_ENTREGA.md`, así que no es un recorte del Plan B: no se toca la matriz ni hace falta avisar al docente. VET-14 además choca con PM-01. |
+
+### Confirmaciones de la API (Diego, 2026-12-07)
+
+- `GET /api/v1/veterinario/animales/{animalId}/servicios-anteriores`: existe y tiene pruebas (`ApiTurnosTests`).
+- P-RC-05: la historia del personal exige un caso activo o un motivo, que queda en `LecturasHistoria`. Los adjuntos de consultas firmadas de otro veterinario siguen la misma regla: se ven solo si ese día abrió la historia del animal.
+
 ## 2. Para confirmar en la API
 
 - El endpoint `GET /api/v1/veterinario/animales/{animalId}/servicios-anteriores`, que se agregó en esta serie (precisión de RF-VET-01 y RF-REC-01), con sus pruebas.

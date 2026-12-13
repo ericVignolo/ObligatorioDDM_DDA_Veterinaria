@@ -87,6 +87,20 @@ public class ProfesionalService
         };
     }
 
+    // Mensaje del último error al leer de la API (vacío si salió bien). En memoria nunca falla.
+    public string UltimoError { get; protected set; } = "";
+
+    // Las páginas públicas usan estas versiones: ProfesionalApiService las lee de la API (sección C).
+    public virtual Task<List<Profesional>> ObtenerPublicosAsync()
+    {
+        return Task.FromResult(ObtenerPublicos());
+    }
+
+    public virtual Task<Profesional?> ObtenerPorIdAsync(int id)
+    {
+        return Task.FromResult(ObtenerPorId(id));
+    }
+
     public List<Profesional> ObtenerPublicos()
     {
         return _profesionales
@@ -103,6 +117,13 @@ public class ProfesionalService
     public Profesional? ObtenerPorId(int id)
     {
         return ObtenerPublicos().FirstOrDefault(p => p.Id == id);
+    }
+
+    public async Task<List<Profesional>> ObtenerParaAsync(int prestacionId, string especie)
+    {
+        return (await ObtenerPublicosAsync())
+            .Where(p => p.PrestacionIds.Contains(prestacionId) && p.Especies.Contains(especie))
+            .ToList();
     }
 
     // Solo quienes realizan ese servicio y atienden esa especie (A-015, paso 2).

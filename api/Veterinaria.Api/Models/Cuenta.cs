@@ -14,8 +14,10 @@ public class Cuenta
     [MaxLength(150)] public string Correo { get; set; } = "";
 
     [MaxLength(30)] public string Telefono { get; set; } = "";
-    [MaxLength(20)] public string TipoDocumento { get; set; } = "";
-    [MaxLength(30)] public string NumeroDocumento { get; set; } = "";
+    // Opcionales (A-04, Diego 2026-12-07): sin documento queda NULL. El par es único; MySQL admite
+    // varios NULL en un índice único, así el personal sin documento y las cuentas eliminadas no chocan.
+    [MaxLength(20)] public string? TipoDocumento { get; set; }
+    [MaxLength(30)] public string? NumeroDocumento { get; set; }
 
     [MaxLength(120)] public string Calle { get; set; } = "";
     [MaxLength(20)] public string NumeroPuerta { get; set; } = "";

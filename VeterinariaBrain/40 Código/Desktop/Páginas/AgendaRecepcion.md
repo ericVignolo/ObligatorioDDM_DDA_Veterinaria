@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/agenda`
 
-P-RC-04: consultas que siguen abiertas; Recepción las ve sin el texto clínico.
+Con la API, las consultas abiertas se conectan en el tramo de la consulta; hasta entonces no se muestran las de la demostración en memoria.
 
 **Tareas:** A-017
 
@@ -22,6 +22,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[Animal]]
 - [[AnimalService]]
 - [[Ausencia]]
+- [[Consulta]]
 - [[ConsultaService]]
 - [[CuentaService]]
 - [[EstadoConsentimiento]]

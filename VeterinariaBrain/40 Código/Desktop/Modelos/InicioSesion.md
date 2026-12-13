@@ -13,8 +13,11 @@ Datos del formulario de ingreso (A-008).
 
 **Tareas:** A-008
 
+**Requisitos y decisiones:** RNF-SEG-04
+
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
 - [[Ingresar]]
+- [[SesionApiService]]
 - [[SesionService]]

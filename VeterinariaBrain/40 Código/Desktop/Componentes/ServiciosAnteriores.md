@@ -19,6 +19,7 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 - [[AgendaService]]
 - [[PrestacionService]]
 - [[ProfesionalService]]
+- [[SesionService]]
 - [[Turno]]
 
 ## Usado por (si cambia, revisar estos)

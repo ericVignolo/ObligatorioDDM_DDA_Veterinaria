@@ -18,7 +18,6 @@ Aplicación de una vacuna o un antiparasitario a un animal (A-021, RF-VET-04).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[AtencionConsulta]]
 - [[CarnetSanitario]]
 - [[ItemCarnet]]
 - [[ReservaStock]]

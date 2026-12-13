@@ -3,6 +3,7 @@
 @inject AgendaService Agenda
 @inject PrestacionService Prestaciones
 @inject ProfesionalService Profesionales
+@inject SesionService Sesion
 
 @* Servicios ya realizados del animal, para el Veterinario y Recepción (RF-VET-01 y RF-REC-01, precisión del 2026-12-03).
    Solo fecha, servicio y profesional: nada clínico, por eso no pide el motivo de P-RC-05.
@@ -14,8 +15,8 @@
 else if (ultimo is not null)
 {
     <div class="alert alert-info py-2 mb-2" role="status">
-        <strong>Ya tuvo «@NombreServicio(ultimo.PrestacionId)»</strong> el @ultimo.Inicio.ToString("dd/MM/yyyy")
-        (hace @Hace(ultimo.Inicio)) con @NombreProfesional(ultimo.ProfesionalId).
+        <strong>Ya tuvo «@NombreServicio(ultimo)»</strong> el @ultimo.Inicio.ToString("dd/MM/yyyy")
+        (hace @Hace(ultimo.Inicio)) con @NombreProfesional(ultimo).
     </div>
 }
 @if (!Compacto)
@@ -29,7 +30,7 @@ else if (ultimo is not null)
         <ul class="small ps-3 mb-2" aria-label="Servicios anteriores">
             @foreach (var turno in servicios.Take(Maximo))
             {
-                <li>@turno.Inicio.ToString("dd/MM/yyyy") · @NombreServicio(turno.PrestacionId) · @NombreProfesional(turno.ProfesionalId)</li>
+                <li>@turno.Inicio.ToString("dd/MM/yyyy") · @NombreServicio(turno) · @NombreProfesional(turno)</li>
             }
         </ul>
         @if (servicios.Count > Maximo)
@@ -61,15 +62,28 @@ else if (ultimo is not null)
     private List<Turno> servicios = new();
     private Turno? ultimo;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        servicios = AnimalId == 0 ? new() : Agenda.ServiciosAnteriores(AnimalId).Where(t => t.Id != TurnoId).ToList();
-        ultimo = PrestacionId == 0 ? null : Agenda.UltimoDelMismoServicio(AnimalId, PrestacionId, TurnoId);
+        if (AnimalId == 0)
+        {
+            servicios = new();
+            ultimo = null;
+            return;
+        }
+
+        // Recepción usa su ruta; el Veterinario, la suya (los permisos los controla la API).
+        var comoVeterinario = Sesion.TieneRol(PersonalService.Veterinario) && !Sesion.TieneRol(PersonalService.Recepcion);
+        var datos = await Agenda.ServiciosAnterioresAsync(AnimalId, PrestacionId, TurnoId, comoVeterinario);
+        servicios = datos.Servicios;
+        ultimo = datos.Ultimo;
     }
 
-    private string NombreServicio(int prestacionId) => Prestaciones.ObtenerPorId(prestacionId)?.Nombre ?? "Servicio";
+    // Con la API el turno trae los nombres; en memoria se buscan en los servicios.
+    private string NombreServicio(Turno turno)
+        => turno.NombrePrestacion != "" ? turno.NombrePrestacion : Prestaciones.ObtenerPorId(turno.PrestacionId)?.Nombre ?? "Servicio";
 
-    private string NombreProfesional(int profesionalId) => Profesionales.ObtenerPorId(profesionalId)?.Nombre ?? "otro profesional";
+    private string NombreProfesional(Turno turno)
+        => turno.NombreProfesional != "" ? turno.NombreProfesional : Profesionales.ObtenerPorId(turno.ProfesionalId)?.Nombre ?? "otro profesional";
 
     private static string Hace(DateTime fecha)
     {

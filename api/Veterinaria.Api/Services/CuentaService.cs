@@ -65,8 +65,7 @@ public class CuentaService : ICuentaService
         var numeroDocumento = ValidacionDatos.NormalizarDocumento(tipoDocumento, datos.NumeroDocumento);
         if (await _repository.ExisteDocumentoAsync(tipoDocumento, numeroDocumento))
         {
-            return Resultado<RespuestaCodigoDto>.Error(409, "CUENTA_NO_DISPONIBLE", "No se pudo crear la cuenta",
-                "No pudimos crear la cuenta con ese documento. Si ya tenés una, consultá en Recepción.");
+            return DocumentoNoDisponible();
         }
 
         // Términos y Privacidad vigentes (D-REG-04, RN-43).
@@ -85,8 +84,9 @@ public class CuentaService : ICuentaService
             Apellido = datos.Apellido.Trim(),
             Correo = correo,
             Telefono = ValidacionDatos.NormalizarTelefono(datos.Telefono) ?? "",
-            TipoDocumento = tipoDocumento,
-            NumeroDocumento = numeroDocumento,
+            // Vacío pasa a NULL: el índice único admite varios NULL (A-04).
+            TipoDocumento = tipoDocumento == "" ? null : tipoDocumento,
+            NumeroDocumento = string.IsNullOrEmpty(numeroDocumento) ? null : numeroDocumento,
             Calle = datos.Calle.Trim(),
             NumeroPuerta = datos.NumeroPuerta.Trim(),
             Apartamento = (datos.Apartamento ?? "").Trim(),
@@ -110,10 +110,10 @@ public class CuentaService : ICuentaService
         {
             await _repository.GuardarAsync();
         }
-        catch (CuentaDuplicadaException)
+        catch (CuentaDuplicadaException ex)
         {
-            // Otro registro con el mismo correo ganó la carrera: lo frena el índice único.
-            return CorreoNoDisponible<RespuestaCodigoDto>();
+            // Otro registro con el mismo correo o documento ganó la carrera: lo frena el índice único (A-04).
+            return ex.PorDocumento ? DocumentoNoDisponible() : CorreoNoDisponible<RespuestaCodigoDto>();
         }
 
         // El correo sale después de guardar, fuera de la transacción.
@@ -243,8 +243,8 @@ public class CuentaService : ICuentaService
             Apellido = c.Apellido,
             Correo = c.Correo,
             Telefono = c.Telefono,
-            TipoDocumento = c.TipoDocumento,
-            NumeroDocumento = c.NumeroDocumento,
+            TipoDocumento = c.TipoDocumento ?? "",
+            NumeroDocumento = c.NumeroDocumento ?? "",
             Calle = c.Calle,
             NumeroPuerta = c.NumeroPuerta,
             Apartamento = c.Apartamento,
@@ -333,6 +333,12 @@ public class CuentaService : ICuentaService
     {
         return Resultado<T>.Error(409, "CUENTA_NO_DISPONIBLE", "No se pudo crear la cuenta",
             "No pudimos crear la cuenta con ese correo. Si ya tenés una, ingresá o recuperá tu contraseña.");
+    }
+
+    private static Resultado<RespuestaCodigoDto> DocumentoNoDisponible()
+    {
+        return Resultado<RespuestaCodigoDto>.Error(409, "CUENTA_NO_DISPONIBLE", "No se pudo crear la cuenta",
+            "No pudimos crear la cuenta con ese documento. Si ya tenés una, consultá en Recepción.");
     }
 
     private static Resultado<MensajeDto> CodigoNoValido()

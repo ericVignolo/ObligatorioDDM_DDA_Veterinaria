@@ -10,7 +10,15 @@
 <h1>Servicios</h1>
 <p class="text-muted">Precios de referencia. El importe final depende del animal y de la atención realizada.</p>
 
-@if (prestaciones.Count == 0)
+@if (cargando)
+{
+    <p role="status">Cargando servicios…</p>
+}
+else if (PrestacionService.UltimoError != "")
+{
+    <div class="alert alert-warning" role="alert">@PrestacionService.UltimoError</div>
+}
+else if (prestaciones.Count == 0)
 {
     <p>Por ahora no hay servicios publicados.</p>
 }
@@ -24,10 +32,12 @@ else
 
 @code {
     private List<Prestacion> prestaciones = new();
+    private bool cargando = true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        prestaciones = PrestacionService.ObtenerPublicas();
+        prestaciones = await PrestacionService.ObtenerPublicasAsync();
+        cargando = false;
     }
 
     // Reservar es una acción protegida: sin sesión pasa por el acceso y se retoma después (RF-VIS-07, A-011).

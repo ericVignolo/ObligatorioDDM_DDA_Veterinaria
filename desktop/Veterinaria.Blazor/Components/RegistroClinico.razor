@@ -45,7 +45,23 @@
             }
         </dl>
 
-        @if (Consulta.Id != 0 && Vacunas.DeConsulta(Consulta.Id).Count > 0)
+        @if (VacunasTexto is not null)
+        {
+            @* Con la API las aplicaciones llegan con la consulta. *@
+            @if (VacunasTexto.Count > 0)
+            {
+                <div class="mt-3">
+                    <div class="fw-semibold">Vacunas y antiparasitarios aplicados</div>
+                    <ul class="mb-0">
+                        @foreach (var texto in VacunasTexto)
+                        {
+                            <li>@texto</li>
+                        }
+                    </ul>
+                </div>
+            }
+        }
+        else if (Consulta.Id != 0 && Vacunas.DeConsulta(Consulta.Id).Count > 0)
         {
             <div class="mt-3">
                 <div class="fw-semibold">Vacunas y antiparasitarios aplicados</div>
@@ -58,12 +74,14 @@
             </div>
         }
 
+        @Adjuntos
+
         @foreach (var enmienda in Consulta.Enmiendas.OrderBy(e => e.Fecha))
         {
             <div class="border-start border-3 border-warning ps-3 mt-3">
                 <div class="small text-muted">Enmienda del @enmienda.Fecha.ToString("dd/MM/yyyy HH:mm") · @enmienda.AutorNombre · motivo: @enmienda.Motivo</div>
                 <p class="mb-0">@enmienda.Texto</p>
-                @if (MostrarHuella)
+                @if (MostrarHuella && !string.IsNullOrEmpty(enmienda.HashContenido))
                 {
                     <div class="small text-muted">Huella: @Corta(enmienda.HashContenido)</div>
                 }
@@ -73,7 +91,7 @@
     <div class="card-footer small text-muted d-flex flex-wrap justify-content-between gap-2">
         <span>
             Firmado por @Consulta.AutorNombre el @Consulta.FechaFirma?.ToString("dd/MM/yyyy 'a las' HH:mm")
-            @if (MostrarHuella)
+            @if (MostrarHuella && !string.IsNullOrEmpty(Consulta.HashContenido))
             {
                 <span> · huella @Corta(Consulta.HashContenido)</span>
             }
@@ -93,6 +111,14 @@
     // Botones opcionales (por ejemplo «Agregar enmienda»).
     [Parameter]
     public RenderFragment? Acciones { get; set; }
+
+    // Con la API: las vacunas de la consulta ya descritas (si es null se buscan en memoria).
+    [Parameter]
+    public List<string>? VacunasTexto { get; set; }
+
+    // Con la API: la lista de adjuntos de la consulta, si los hay.
+    [Parameter]
+    public RenderFragment? Adjuntos { get; set; }
 
     private string SignosVitales
     {

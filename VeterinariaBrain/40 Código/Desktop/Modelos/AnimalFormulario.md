@@ -18,6 +18,7 @@ Datos del formulario de alta y edición de un animal (A-013, CU-CLI-01).
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AnimalApiService]]
 - [[AnimalEditar]]
 - [[AnimalForm]]
 - [[AnimalNuevo]]

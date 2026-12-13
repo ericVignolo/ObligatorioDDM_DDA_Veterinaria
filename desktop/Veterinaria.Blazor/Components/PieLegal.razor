@@ -18,9 +18,9 @@
     private Clinica clinica = new();
     private List<DocumentoLegal> documentos = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        clinica = ClinicaService.Obtener();
         documentos = DocumentoLegalService.ObtenerVigentes();
+        clinica = await ClinicaService.ObtenerAsync();
     }
 }

@@ -81,6 +81,9 @@ public class AnimalReadDto
     public string SenasParticulares { get; set; } = "";
     public string Antecedentes { get; set; } = "";
     public DateTime FechaAlta { get; set; }
+
+    // La imagen se pide aparte: GET /api/v1/animales/{id}/foto.
+    public bool TieneFoto { get; set; }
 }
 
 public class EspecieReadDto

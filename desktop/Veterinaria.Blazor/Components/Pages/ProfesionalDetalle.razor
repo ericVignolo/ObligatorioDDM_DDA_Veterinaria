@@ -3,7 +3,17 @@
 @using Veterinaria.Blazor.Services
 @inject ProfesionalService ProfesionalService
 
-@if (profesional is null)
+@if (cargando)
+{
+    <PageTitle>Profesional — VITALIA</PageTitle>
+    <p role="status">Cargando…</p>
+}
+else if (ProfesionalService.UltimoError != "")
+{
+    <PageTitle>Profesional — VITALIA</PageTitle>
+    <div class="alert alert-warning" role="alert">@ProfesionalService.UltimoError</div>
+}
+else if (profesional is null)
 {
     <PageTitle>Profesional no disponible — VITALIA</PageTitle>
     <h1>Profesional no disponible</h1>
@@ -48,10 +58,13 @@ else
 
     private Profesional? profesional;
     private List<Ausencia> ausencias = new();
+    private bool cargando = true;
 
-    protected override void OnParametersSet()
+    protected override async Task OnParametersSetAsync()
     {
-        profesional = ProfesionalService.ObtenerPorId(Id);
+        cargando = true;
+        profesional = await ProfesionalService.ObtenerPorIdAsync(Id);
+        cargando = false;
         var hoy = DateOnly.FromDateTime(DateTime.Today);
         ausencias = profesional?.Ausencias.Where(a => a.Hasta >= hoy).OrderBy(a => a.Desde).ToList() ?? new();
     }

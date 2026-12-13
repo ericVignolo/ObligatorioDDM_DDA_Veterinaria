@@ -18,5 +18,6 @@ Lo que el veterinario completa en la consulta (A-019). El borrador se puede guar
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[AtencionApiService]]
 - [[AtencionConsulta]]
 - [[ConsultaService]]

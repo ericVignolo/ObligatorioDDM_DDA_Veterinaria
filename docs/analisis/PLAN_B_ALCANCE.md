@@ -51,3 +51,4 @@ R7 es el último recurso: la asistencia es el módulo más original del proyecto
 | — | Ninguno aplicado | — | — |
 | 2026-11-09 | Medición: primer recorrido 7 de 36 días (19 %) o 5 de 34 (15 %) según desde cuándo se cuente. **R1 y R2 en el límite; decide Diego.** | — | Fecha de entrega fijada el 2026-11-09 (DT-ORG-07). |
 | 2026-11-10 | **R1 y R2 no se aplican todavía.** Se vuelve a medir en el próximo hito. | Diego | La medición queda justo en el límite (15–19 %) y la base empieza en paralelo (DT-ORG-08). |
+| 2026-12-07 | **Ningún recorte nuevo.** Los 9 RF que faltaban en el móvil (CLI-13 a 17, VET-05, 08, 14, 15) ya eran «Extensión» y siguen así. CLI-12 pasa a la base en el móvil. VET-03 y CLI-19 quedan solo en el escritorio, que es un cambio de canal, no un recorte. | Diego | Pendientes de Eric para la sección C (`PENDIENTES_DIEGO_INTEGRACION.md`). |

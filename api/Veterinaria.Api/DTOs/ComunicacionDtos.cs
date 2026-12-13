@@ -15,7 +15,7 @@ public class ComunicacionReadDto
     // "Correo" o "En la app".
     public string Canal { get; set; } = "";
 
-    // "Pendiente", "Enviado" o "Fallido".
+    // "Pendiente", "Enviado", "Simulado" (sin servidor de correo, C-03) o "Fallido".
     public string Estado { get; set; } = "";
     public DateTime FechaCreacion { get; set; }
     public DateTime? FechaEnvio { get; set; }
@@ -83,5 +83,8 @@ public class ColaProcesadaDto
 {
     public int Intentados { get; set; }
     public int Enviados { get; set; }
+
+    // Sin servidor de correo: no salieron (C-03).
+    public int Simulados { get; set; }
     public int Fallidos { get; set; }
 }

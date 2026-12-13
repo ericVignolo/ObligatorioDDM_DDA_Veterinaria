@@ -11,7 +11,7 @@ generado: true
 
 **Ruta:** `/panel/historia/{AnimalId:int}`
 
-Historia clínica completa para veterinarios (A-020, P-RC-05). Recepción y Administración no la ven.
+Historia clínica completa para veterinarios con la API (sección C, tramo 6, A-020, P-RC-05). Sin turno ni internación activos la API pide un motivo; toda lectura queda registrada (RN-40). Recepción y Administración no la ven.
 
 **Tareas:** A-020, A-021
 
@@ -21,16 +21,11 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[Animal]]
-- [[AnimalService]]
-- [[CarnetSanitario]]
+- [[AtencionApiService]]
 - [[Consulta]]
-- [[ConsultaService]]
-- [[CuentaService]]
 - [[Enmienda]]
 - [[EnmiendaFormulario]]
-- [[FotoAnimal]]
 - [[MotivoFormulario]]
 - [[RegistroClinico]]
 - [[RequierePersonal]]
 - [[ServiciosAnteriores]]
-- [[SesionService]]

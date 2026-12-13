@@ -82,12 +82,12 @@
     private Clinica clinica = new();
     private List<Prestacion> destacados = new();
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
-        clinica = ClinicaService.Obtener();
+        clinica = await ClinicaService.ObtenerAsync();
 
         // Se muestran los tres primeros servicios publicados.
-        destacados = PrestacionService.ObtenerPublicas().Take(3).ToList();
+        destacados = (await PrestacionService.ObtenerPublicasAsync()).Take(3).ToList();
     }
 
     // Igual que en Servicios: sin sesión pasa por el acceso y se retoma después (RF-VIS-07, A-011).

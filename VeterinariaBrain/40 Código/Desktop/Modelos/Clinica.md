@@ -16,6 +16,7 @@ Datos públicos de la clínica (ficticia). RF-VIS-03, RF-VIS-06, RF-VIS-10.
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
+- [[ClinicaApiService]]
 - [[ClinicaService]]
 - [[Comprobante]]
 - [[Cookies]]

@@ -99,7 +99,44 @@ public class CuentaService
 
     // Correo de la última cuenta registrada en esta sesión, para la pantalla de verificación.
     // Se guarda acá y no en la dirección web para no exponer el correo en la URL.
-    public string CorreoPendiente { get; private set; } = "";
+    public string CorreoPendiente { get; protected set; } = "";
+
+    // SOLO DESARROLLO: el último código, porque los correos todavía no se envían. Con la API viene en
+    // «codigoDesarrollo» solo en Development; fuera de Development queda vacío.
+    public string CodigoDesarrollo { get; protected set; } = "";
+
+    // Las páginas de registro, verificación y recuperación usan estas versiones: CuentaApiService las
+    // manda a la API (sección C, tramo 3). Acá, las mismas reglas en memoria.
+    public virtual Task<ResultadoOperacion> RegistrarAsync(RegistroCliente datos)
+    {
+        var resultado = Registrar(datos);
+        CodigoDesarrollo = resultado.Exito ? ObtenerPorCorreo(CorreoPendiente)?.CodigoDemo ?? "" : "";
+        return Task.FromResult(resultado);
+    }
+
+    public virtual Task<ResultadoOperacion> VerificarAsync(string correo, string codigo)
+    {
+        return Task.FromResult(Verificar(correo, codigo));
+    }
+
+    public virtual Task<ResultadoOperacion> ReenviarCodigoAsync(string correo)
+    {
+        var resultado = ReenviarCodigo(correo);
+        CodigoDesarrollo = resultado.Exito ? ObtenerPorCorreo(correo)?.CodigoDemo ?? "" : CodigoDesarrollo;
+        return Task.FromResult(resultado);
+    }
+
+    public virtual Task<ResultadoOperacion> SolicitarRecuperacionAsync(string correo)
+    {
+        var resultado = SolicitarRecuperacion(correo);
+        CodigoDesarrollo = ObtenerPorCorreo(correo)?.CodigoRecuperacionDemo ?? "";
+        return Task.FromResult(resultado);
+    }
+
+    public virtual Task<ResultadoOperacion> RestablecerAsync(string correo, string codigo, string nuevaContrasena)
+    {
+        return Task.FromResult(Restablecer(correo, codigo, nuevaContrasena));
+    }
 
     public Cuenta? ObtenerPorCorreo(string correo)
     {
@@ -222,7 +259,7 @@ public class CuentaService
     }
 
     // Correo para el que se pidió recuperar la contraseña en esta sesión.
-    public string CorreoRecuperacion { get; private set; } = "";
+    public string CorreoRecuperacion { get; protected set; } = "";
 
     // D-REG-03: la respuesta es siempre la misma, exista o no la cuenta (REG-08).
     public ResultadoOperacion SolicitarRecuperacion(string correo)
