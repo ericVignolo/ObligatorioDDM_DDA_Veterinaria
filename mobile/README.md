@@ -1,6 +1,6 @@
 # Aplicación móvil
 
-Aplicación React Native para Visitante, Cliente y Veterinario. Las reglas que aplican están en los [principios vigentes](../docs/contexto-base/CONTEXTO_BASE.md#31-principios-vigentes). Desde la sección C (C-033, 2026-12-08) **usa la API** para la sesión, el catálogo, la cuenta, los animales, los turnos, la consulta, la historia, el consentimiento, la cuenta corriente, el carné, la internación y las preferencias. La **asistencia** sigue con datos de demostración (en Blazor también).
+Aplicación React Native para Visitante, Cliente y Veterinario. Las reglas que aplican están en los [principios vigentes](../docs/contexto-base/CONTEXTO_BASE.md#31-principios-vigentes). Desde la sección C (C-033, 2026-12-08) **usa la API** para la sesión, el catálogo, la cuenta (con edición de datos y cambio de contraseña), los animales, los turnos, la consulta, la historia, el consentimiento, la cuenta corriente, el carné, la internación, las preferencias y la **asistencia a domicilio** (cliente y veterinario, desde el 12/12). Los parámetros de asistencia (cobertura y tarifas) se leen de la API. Algunos textos de abajo describen la versión de la sección B, cuando los datos vivían en memoria: hoy los guarda la API.
 
 ## Tecnología
 
@@ -68,7 +68,7 @@ El mapa completo está en [`docs/analisis/MAPA_MOVIL.md`](../docs/analisis/MAPA_
 | Cliente | Inicio · Animales · Turnos · Avisos · Perfil |
 | Veterinario | Agenda · Asistencias · Avisos · Perfil |
 
-Recepción y Administrador trabajan en escritorio. La pestaña **Ingresar** tiene botones de demostración que completan el formulario: Ana Rodríguez (Cliente), Dra. Lucía Ferreira (Veterinario) y Laura Benítez (Recepción, que muestra el aviso de escritorio). La sesión vive en memoria: al recargar la app se pierde. Con B-006 el ingreso es un formulario real contra cuentas de demostración (contraseña de las cuentas de prueba: la misma de Blazor); los botones de prueba solo completan el formulario.
+Recepción y Administrador trabajan en escritorio. El ingreso valida contra la API. **Solo en desarrollo** (`__DEV__`, Expo Go), la pestaña **Ingresar** muestra «Cuentas de prueba» con botones que completan el formulario de la Dra. Ferreira y el Dr. Silveira (C-034). Como cliente se usa la cuenta registrada. Los tokens quedan en `expo-secure-store`.
 
 ## Animales del Cliente (B-007)
 
@@ -92,7 +92,7 @@ En la ficha del animal, arriba del carné (`components/SeguimientoInternacion.ts
 
 ## Consentimiento y preferencias (B-012)
 
-**Consentimiento** (`app/consentimiento/[turnoId].tsx`, como `FirmarConsentimiento.razor`): se llega desde **Turnos** y **Avisos** en los servicios que lo piden; firma con casilla y nombre completo, rechazo, retiro antes del procedimiento e historial. Reglas en `services/consentimientoService.ts` (`ESPECIFICACION_CONSENTIMIENTO.md`), huella con `utils/sha256.ts`. **Preferencias y privacidad** (`app/preferencias.tsx`, desde Perfil): canal por tipo de comunicación (`services/comunicacionesService.ts`), aceptaciones obligatorias y consentimientos respondidos. Todo vive en memoria.
+**Consentimiento** (`app/consentimiento/[turnoId].tsx`, como `FirmarConsentimiento.razor`): se llega desde **Turnos** y **Avisos** en los servicios que lo piden; firma con casilla y nombre completo, rechazo, retiro antes del procedimiento e historial. Reglas en `services/consentimientoService.ts` (`ESPECIFICACION_CONSENTIMIENTO.md`), la huella la calcula la API. **Preferencias y privacidad** (`app/preferencias.tsx`, desde Perfil): canal por tipo de comunicación (`services/comunicacionesService.ts`), aceptaciones obligatorias y consentimientos respondidos. Todo vive en memoria.
 
 ## Solicitud de asistencia (B-013)
 
@@ -100,7 +100,7 @@ En la ficha del animal, arriba del carné (`components/SeguimientoInternacion.ts
 
 ## Seguimiento de asistencia (B-014)
 
-En `app/asistencia/[id].tsx`: estado, veterinario y llegada estimada después de aceptar, mapa de demostración durante «En camino» (`components/MapaDemo.tsx`), reevaluación de 24 horas (también en **Avisos**), **Informar empeoramiento** (`components/InformarEmpeoramiento.tsx`, solo puede subir el nivel) e historial. La ubicación del celular se comparte con consentimiento al pedir una visita (`components/UbicacionGps.tsx`, con `expo-location`); si no, dirección escrita. «Simular el siguiente paso» es solo para la demostración, hasta que el Veterinario tenga su agenda (B-015).
+En `app/asistencia/[id].tsx`: estado, veterinario y llegada estimada después de aceptar, aviso de «En camino» con la llegada estimada, reevaluación de 24 horas (también en **Avisos**), **Informar empeoramiento** (`components/InformarEmpeoramiento.tsx`, solo puede subir el nivel) e historial. La ubicación del celular se comparte con consentimiento al pedir una visita (`components/UbicacionGps.tsx`, con `expo-location`); si no, dirección escrita. Recepción ofrece la solicitud desde Blazor y el Veterinario la acepta y la avanza desde la pestaña **Asistencias** de la app; todo pasa por la API.
 
 ## Veterinario: agenda, consulta, avisos y perfil (B-015 a B-017)
 
@@ -114,10 +114,9 @@ En `app/asistencia/[id].tsx`: estado, veterinario y llegada estimada después de
 
 Reglas AM-01 a AM-09 y PM-01 a PM-05 en `docs/analisis/ESPECIFICACION_ACCESIBILIDAD.md`. La sesión del Veterinario se cierra a los 15 minutos en segundo plano (`services/sesionService.ts`). Las notificaciones en la pantalla bloqueada son genéricas (`services/notificacionService.ts`). `npm run revisar` falla si hay un botón sin rol ni nombre, una imagen sin descripción o un `console.log`.
 
-## Recorridos de demostración (B-019) y revisión (B-020)
+## Recorridos (B-019) y revisión (B-020)
 
 - Los recorridos del Cliente y del Veterinario están en `docs/analisis/RECORRIDOS_MOVILES_DEMO.md`, con cada respuesta simulada y su endpoint.
-- «Reiniciar la demostración», en Ingresar, vuelve los datos al inicio (`services/demoService.ts`).
 - Si una pantalla falla, aparece `ErrorPantalla` con «Reintentar».
 - La revisión de la sección B y los contratos para conectar con la API están en `docs/analisis/REVISION_SECCION_B.md`.
 
