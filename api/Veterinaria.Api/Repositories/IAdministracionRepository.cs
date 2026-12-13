@@ -18,6 +18,8 @@ public interface IAdministracionRepository
     Task<bool> ExisteCorreoAsync(string correo);
     Task<List<Rol>> ObtenerRolesAsync();
     Task<Profesional?> ObtenerProfesionalAsync(int profesionalId);
+    Task<Profesional?> ObtenerProfesionalConFranjasAsync(int profesionalId);
+    Task<List<Turno>> ObtenerTurnosActivosDesdeAsync(int profesionalId, DateTime desde);
     Task<Profesional?> ObtenerProfesionalDeCuentaAsync(int cuentaId);
     Task<int> ContarAdministradoresActivosAsync(int exceptoCuentaId);
     Task<List<SesionRefresco>> ObtenerSesionesActivasAsync(int cuentaId);

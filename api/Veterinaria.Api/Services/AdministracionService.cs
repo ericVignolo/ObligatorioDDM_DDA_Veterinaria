@@ -367,6 +367,117 @@ public class AdministracionService : IAdministracionService
     private static string? RolDePersonal(Cuenta cuenta)
         => cuenta.Roles.Select(r => r.Rol?.Nombre).FirstOrDefault(n => n != null && RolesDePersonal.Contains(n));
 
+    // ===================== Horario semanal (RF-ADM-04) =====================
+
+    public async Task<Resultado<JornadaReadDto>> JornadaAsync(int profesionalId)
+    {
+        var profesional = await _repository.ObtenerProfesionalConFranjasAsync(profesionalId);
+        return profesional == null
+            ? Error<JornadaReadDto>(404, "PROFESIONAL_NO_ENCONTRADO", "Ese profesional no existe.")
+            : Resultado<JornadaReadDto>.Ok(JornadaADto(profesional, profesional.Franjas));
+    }
+
+    // Reemplaza el horario de la semana. Las jornadas de un día no se superponen; cada descanso cae dentro de una
+    // jornada; y ningún turno activo de hoy en adelante puede quedar fuera del horario nuevo (como en las ausencias).
+    public async Task<Resultado<JornadaReadDto>> GuardarJornadaAsync(int adminId, int profesionalId, JornadaUpdateDto datos)
+    {
+        var profesional = await _repository.ObtenerProfesionalConFranjasAsync(profesionalId);
+        if (profesional == null)
+        {
+            return Error<JornadaReadDto>(404, "PROFESIONAL_NO_ENCONTRADO", "Ese profesional no existe.");
+        }
+
+        var nuevas = new List<FranjaHoraria>();
+        foreach (var f in datos.Franjas ?? new())
+        {
+            if (!TimeSpan.TryParse(f.Inicio, out var inicio) || !TimeSpan.TryParse(f.Fin, out var fin) || f.Dia < 0 || f.Dia > 6
+                || (f.Tipo != "Jornada" && f.Tipo != "Descanso"))
+            {
+                return Error<JornadaReadDto>(400, "FRANJA_INVALIDA", "Revisá las franjas: tipo, día y horas en formato HH:mm.");
+            }
+
+            if (inicio >= fin)
+            {
+                return Error<JornadaReadDto>(400, "FRANJA_INVALIDA", $"El {NombreDia(f.Dia)}, la hora de fin tiene que ser posterior a la de inicio ({f.Inicio} a {f.Fin}).");
+            }
+
+            nuevas.Add(new FranjaHoraria { ProfesionalId = profesional.Id, Tipo = f.Tipo, Dia = (DayOfWeek)f.Dia, Inicio = inicio, Fin = fin });
+        }
+
+        foreach (var dia in nuevas.GroupBy(f => f.Dia))
+        {
+            var jornadas = dia.Where(f => f.Tipo == "Jornada").OrderBy(f => f.Inicio).ToList();
+            var descansos = dia.Where(f => f.Tipo == "Descanso").OrderBy(f => f.Inicio).ToList();
+            if (SeSuperponen(jornadas) || SeSuperponen(descansos))
+            {
+                return Error<JornadaReadDto>(400, "FRANJAS_SUPERPUESTAS", $"El {NombreDia((int)dia.Key)} hay franjas que se superponen.");
+            }
+
+            if (descansos.Any(d => !jornadas.Any(j => d.Inicio >= j.Inicio && d.Fin <= j.Fin)))
+            {
+                return Error<JornadaReadDto>(400, "DESCANSO_FUERA_DE_JORNADA", $"El {NombreDia((int)dia.Key)} hay un descanso que no cae dentro de la jornada.");
+            }
+        }
+
+        var prueba = new Profesional { Id = profesional.Id, Franjas = nuevas };
+        var afuera = (await _repository.ObtenerTurnosActivosDesdeAsync(profesional.Id, Ahora))
+            .Where(t => !CalculoAgenda.AtiendeA(prueba, t.Inicio) || PisaDescanso(nuevas, t))
+            .ToList();
+        if (afuera.Count > 0)
+        {
+            return Error<JornadaReadDto>(409, "TURNOS_FUERA_DE_JORNADA",
+                $"Hay {afuera.Count} turno(s) activo(s) que quedarían fuera del horario nuevo (el primero, el {afuera[0].Inicio:dd/MM/yyyy HH:mm}): reprogramalos o cancelalos antes.");
+        }
+
+        foreach (var vieja in profesional.Franjas.ToList())
+        {
+            _repository.Quitar(vieja);
+        }
+
+        foreach (var nueva in nuevas)
+        {
+            _repository.Agregar(nueva);
+        }
+
+        var resumen = string.Join("; ", nuevas.Where(f => f.Tipo == "Jornada").OrderBy(f => ((int)f.Dia + 6) % 7).ThenBy(f => f.Inicio)
+            .Select(f => $"{NombreDia((int)f.Dia)} {f.Inicio:hh\\:mm}–{f.Fin:hh\\:mm}"));
+        Auditar(adminId, "Horario cambiado", "Horario", profesional.Id.ToString(), $"{profesional.Nombre}: {(resumen == "" ? "sin jornadas" : resumen)}");
+        await _repository.GuardarAsync();
+        return Resultado<JornadaReadDto>.Ok(JornadaADto(profesional, nuevas));
+    }
+
+    private static bool SeSuperponen(List<FranjaHoraria> ordenadas)
+    {
+        for (var i = 1; i < ordenadas.Count; i++)
+        {
+            if (ordenadas[i].Inicio < ordenadas[i - 1].Fin)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static bool PisaDescanso(List<FranjaHoraria> franjas, Turno t)
+    {
+        var dia = t.Inicio.Date;
+        return franjas.Any(d => d.Tipo == "Descanso" && d.Dia == t.Inicio.DayOfWeek && t.Inicio < dia + d.Fin && t.Fin > dia + d.Inicio);
+    }
+
+    private static readonly string[] Dias = { "domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado" };
+
+    private static string NombreDia(int dia) => Dias[dia];
+
+    private static JornadaReadDto JornadaADto(Profesional p, IEnumerable<FranjaHoraria> franjas) => new()
+    {
+        ProfesionalId = p.Id,
+        Profesional = p.Nombre,
+        Franjas = franjas.OrderBy(f => ((int)f.Dia + 6) % 7).ThenBy(f => f.Inicio)
+            .Select(f => new FranjaDto { Tipo = f.Tipo, Dia = (int)f.Dia, Inicio = f.Inicio.ToString(@"hh\:mm"), Fin = f.Fin.ToString(@"hh\:mm") })
+            .ToList()
+    };
+
     // ===================== Ausencias y feriados (RF-ADM-04) =====================
 
     public async Task<List<AusenciaReadDto>> AusenciasAsync(int? profesionalId)

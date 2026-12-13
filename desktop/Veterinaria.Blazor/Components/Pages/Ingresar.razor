@@ -110,6 +110,13 @@ else
         }
 
         // El personal va a su panel (A-010); el Cliente vuelve a lo que estaba haciendo (A-011).
+        // RNF-SEG-04: el Administrador sin la verificación en dos pasos la activa antes de usar el panel.
+        if (Sesion is SesionApiService { DebeConfigurarSegundoFactor: true })
+        {
+            Navegacion.NavigateTo("panel/dos-pasos");
+            return;
+        }
+
         Navegacion.NavigateTo(Sesion.EsPersonal ? "panel" : Intencion.DestinoDespuesDeIngresar());
     }
 }

@@ -22,6 +22,7 @@ Parte de [[Mapa Código]] · [[Carpeta api]]
 - [[Prestacion (API)]]
 - [[Profesional (API)]]
 - [[Rol (API)]]
+- [[Turno (API)]]
 
 ## En las otras aplicaciones
 - [[AdministracionService]]

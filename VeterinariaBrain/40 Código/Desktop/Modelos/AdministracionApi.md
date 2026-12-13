@@ -11,6 +11,8 @@ generado: true
 
 Copias de los DTO de administración y privacidad de la API (AdminDtos.cs, DerechosDtos.cs,
 
+**Requisitos y decisiones:** RF-ADM-04
+
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa

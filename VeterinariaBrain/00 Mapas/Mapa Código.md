@@ -217,7 +217,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 
 ## Api — [[Carpeta api]]
 
-### Servicios (50)
+### Servicios (52)
 - [[AdministracionService (API)]]
 - [[AnimalService (API)]]
 - [[ArchivoService (API)]]
@@ -244,6 +244,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[IConsultaService (API)]]
 - [[ICuentaService (API)]]
 - [[IDerechosService (API)]]
+- [[IIndicadoresService (API)]]
 - [[IInternacionService (API)]]
 - [[IInventarioService (API)]]
 - [[IPrestacionService (API)]]
@@ -251,6 +252,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ISesionService (API)]]
 - [[ITokenService (API)]]
 - [[ITurnoService (API)]]
+- [[IndicadoresService (API)]]
 - [[InternacionService (API)]]
 - [[InventarioService (API)]]
 - [[Notificador (API)]]
@@ -288,7 +290,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[SesionRefresco (API)]]
 - [[Turno (API)]]
 
-### Controladores (25)
+### Controladores (26)
 - [[AdminSaludController (API)]] · `api/v1/admin`
 - [[AdministracionController (API)]] · `api/v1/admin`
 - [[AnimalesController (API)]] · `api/v1/animales`
@@ -300,6 +302,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[CuentasController (API)]] · `api/v1/cuentas`
 - [[DerechosController (API)]] · `api/v1/privacidad`
 - [[EspeciesController (API)]] · `api/v1/especies`
+- [[IndicadoresController (API)]] · `api/v1/admin/indicadores`
 - [[InternacionesController (API)]] · `api/v1/internaciones`
 - [[InventarioController (API)]] · `api/v1/admin/inventario`
 - [[ManejadorConcurrencia (API)]]
@@ -315,7 +318,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[UsuarioActual (API)]]
 - [[VeterinarioController (API)]] · `api/v1/veterinario`
 
-### Repositorios (30)
+### Repositorios (32)
 - [[AdministracionRepository (API)]]
 - [[AnimalRepository (API)]]
 - [[ArchivoRepository (API)]]
@@ -336,18 +339,20 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[IConsultaRepository (API)]]
 - [[ICuentaRepository (API)]]
 - [[IDerechosRepository (API)]]
+- [[IIndicadoresRepository (API)]]
 - [[IInternacionRepository (API)]]
 - [[IPrestacionRepository (API)]]
 - [[IProfesionalRepository (API)]]
 - [[ISaludRepository (API)]]
 - [[ITurnoRepository (API)]]
+- [[IndicadoresRepository (API)]]
 - [[InternacionRepository (API)]]
 - [[PrestacionRepository (API)]]
 - [[ProfesionalRepository (API)]]
 - [[SaludRepository (API)]]
 - [[TurnoRepository (API)]]
 
-### DTOs (16)
+### DTOs (17)
 - [[AdminDtos (API)]]
 - [[AnimalDtos (API)]]
 - [[ArchivoDtos (API)]]
@@ -358,6 +363,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ConsultaDtos (API)]]
 - [[CuentaDtos (API)]]
 - [[DerechosDtos (API)]]
+- [[IndicadoresDtos (API)]]
 - [[InternacionDtos (API)]]
 - [[PaginaDto (API)]]
 - [[ProfesionalReadDto (API)]]

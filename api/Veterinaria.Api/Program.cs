@@ -71,6 +71,8 @@ builder.Services.AddScoped<ICobroRepository, CobroRepository>();
 builder.Services.AddScoped<ICobroService, CobroService>();
 builder.Services.AddScoped<IAdministracionRepository, AdministracionRepository>();
 builder.Services.AddScoped<IAdministracionService, AdministracionService>();
+builder.Services.AddScoped<IIndicadoresRepository, IndicadoresRepository>();
+builder.Services.AddScoped<IIndicadoresService, IndicadoresService>();
 builder.Services.AddScoped<IInternacionRepository, InternacionRepository>();
 builder.Services.AddScoped<IInternacionService, InternacionService>();
 builder.Services.AddScoped<IComunicacionRepository, ComunicacionRepository>();

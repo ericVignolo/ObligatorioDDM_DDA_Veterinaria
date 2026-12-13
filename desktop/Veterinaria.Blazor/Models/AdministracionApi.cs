@@ -161,3 +161,28 @@ public class ObstaculosApi
     public bool SePuedeEliminar { get; set; }
     public List<string> Obstaculos { get; set; } = new();
 }
+
+// Horario semanal (RF-ADM-04). Dia: 0 = domingo … 6 = sábado; horas en HH:mm, como en la API.
+public class FranjaApi
+{
+    public string Tipo { get; set; } = "Jornada";
+    public int Dia { get; set; } = 1;
+    public string Inicio { get; set; } = "";
+    public string Fin { get; set; } = "";
+}
+
+public class JornadaApi
+{
+    public int ProfesionalId { get; set; }
+    public string Profesional { get; set; } = "";
+    public List<FranjaApi> Franjas { get; set; } = new();
+}
+
+// Una fila del editor de horario: las horas como TimeOnly para el control de hora.
+public class FranjaEdicion
+{
+    public string Tipo { get; set; } = "Jornada";
+    public int Dia { get; set; } = 1;
+    public TimeOnly Inicio { get; set; } = new(9, 0);
+    public TimeOnly Fin { get; set; } = new(13, 0);
+}

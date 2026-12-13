@@ -93,6 +93,21 @@ public class AdministracionController : ControllerBase
 
     // ---------- Ausencias y feriados ----------
 
+    // GET /api/v1/admin/profesionales/1/jornada → franjas de jornada y descanso de la semana
+    [HttpGet("profesionales/{id:int}/jornada")]
+    [ProducesResponseType(typeof(JornadaReadDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Jornada(int id) => Problemas.Desde(await _service.JornadaAsync(id));
+
+    // PUT /api/v1/admin/profesionales/1/jornada → reemplaza el horario; 409 si deja turnos activos afuera
+    [HttpPut("profesionales/{id:int}/jornada")]
+    [ProducesResponseType(typeof(JornadaReadDto), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status404NotFound)]
+    [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status409Conflict)]
+    public async Task<ActionResult> GuardarJornada(int id, JornadaUpdateDto datos)
+        => Problemas.Desde(await _service.GuardarJornadaAsync(User.CuentaId(), id, datos));
+
     // GET /api/v1/admin/ausencias?profesionalId=1 → de hoy en adelante
     [HttpGet("ausencias")]
     [ProducesResponseType(typeof(List<AusenciaReadDto>), StatusCodes.Status200OK)]

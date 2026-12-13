@@ -62,6 +62,16 @@ public class AdministracionApiService
 
     public Task<RespuestaApi<PersonalApi>> CambiarBloqueoAsync(int id, bool bloquear) => _api.PutAsync<PersonalApi>($"api/v1/admin/personal/{id}/bloqueo", new { bloquear });
 
+    // ---------- Horario semanal (RF-ADM-04) ----------
+
+    public Task<RespuestaApi<JornadaApi>> JornadaAsync(int profesionalId) => _api.GetAsync<JornadaApi>($"api/v1/admin/profesionales/{profesionalId}/jornada");
+
+    public Task<RespuestaApi<JornadaApi>> GuardarJornadaAsync(int profesionalId, IEnumerable<FranjaEdicion> franjas)
+        => _api.PutAsync<JornadaApi>($"api/v1/admin/profesionales/{profesionalId}/jornada", new
+        {
+            franjas = franjas.Select(f => new { tipo = f.Tipo, dia = f.Dia, inicio = f.Inicio.ToString("HH:mm"), fin = f.Fin.ToString("HH:mm") }).ToList()
+        });
+
     // ---------- Ausencias y feriados (RF-ADM-04) ----------
 
     public Task<RespuestaApi<List<AusenciaApi>>> AusenciasAsync() => _api.GetAsync<List<AusenciaApi>>("api/v1/admin/ausencias");
@@ -101,6 +111,11 @@ public class AdministracionApiService
 
     public Task<RespuestaApi<DocumentoConsentimientoApi>> PublicarConsentimientoAsync(int prestacionId, string version, string titulo, string texto)
         => _api.PostAsync<DocumentoConsentimientoApi>("api/v1/admin/consentimientos", new { prestacionId, version = (version ?? "").Trim(), titulo = (titulo ?? "").Trim(), texto = (texto ?? "").Trim() });
+
+    // ---------- Indicadores (RF-ADM-07) ----------
+
+    public Task<RespuestaApi<IndicadoresApi>> IndicadoresAsync(DateOnly dia, DateOnly desde, DateOnly hasta)
+        => _api.GetAsync<IndicadoresApi>($"api/v1/admin/indicadores?dia={dia:yyyy-MM-dd}&desde={desde:yyyy-MM-dd}&hasta={hasta:yyyy-MM-dd}");
 
     // ---------- Auditoría (RF-ADM-08) ----------
 

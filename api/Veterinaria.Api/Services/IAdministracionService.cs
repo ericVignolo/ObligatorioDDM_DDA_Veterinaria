@@ -18,6 +18,10 @@ public interface IAdministracionService
     Task<Resultado<PersonalReadDto>> CambiarRolAsync(int adminId, int cuentaId, CambioRolDto datos);
     Task<Resultado<PersonalReadDto>> CambiarBloqueoAsync(int adminId, int cuentaId, bool bloquear);
 
+    // Horario semanal (jornadas y descansos)
+    Task<Resultado<JornadaReadDto>> JornadaAsync(int profesionalId);
+    Task<Resultado<JornadaReadDto>> GuardarJornadaAsync(int adminId, int profesionalId, JornadaUpdateDto datos);
+
     // Ausencias y feriados
     Task<List<AusenciaReadDto>> AusenciasAsync(int? profesionalId);
     Task<Resultado<AusenciaReadDto>> AgregarAusenciaAsync(int adminId, AusenciaCreateDto datos);

@@ -1192,4 +1192,83 @@ public class BlazorApiTests
         Assert.Equal((45, 12), (memoria.Cobertura, memoria.MinutosEscalarRojo));
         Assert.Equal(2000m + 50m * 10 + 400m, memoria.Costo(AsistenciaService.Visita, 10, 2));
     }
+
+    // ---------- Sesión 2026-12-11: horario semanal ----------
+
+    [Fact]
+    public async Task Guardar_el_horario_manda_las_franjas_con_dia_y_horas_HH_mm()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new { profesionalId = 1, profesional = "Dra. Lucía Ferreira", franjas = Array.Empty<object>() });
+        var franjas = new[]
+        {
+            new FranjaEdicion { Tipo = "Jornada", Dia = 1, Inicio = new TimeOnly(8, 0), Fin = new TimeOnly(13, 30) },
+            new FranjaEdicion { Tipo = "Descanso", Dia = 1, Inicio = new TimeOnly(10, 30), Fin = new TimeOnly(11, 0) }
+        };
+
+        var r = await new AdministracionApiService(api).GuardarJornadaAsync(1, franjas);
+
+        Assert.True(r.Exito);
+        Assert.Equal((HttpMethod.Put, "/api/v1/admin/profesionales/1/jornada"), (falsa.Pedidos[0].Metodo, falsa.Pedidos[0].Ruta));
+        Assert.Contains("{\"tipo\":\"Jornada\",\"dia\":1,\"inicio\":\"08:00\",\"fin\":\"13:30\"}", falsa.Pedidos[0].Cuerpo);
+        Assert.Contains("\"tipo\":\"Descanso\"", falsa.Pedidos[0].Cuerpo);
+    }
+
+    [Fact]
+    public async Task Un_horario_que_deja_turnos_afuera_muestra_el_error_de_la_API()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Problema(409, "TURNOS_FUERA_DE_JORNADA", "Hay 1 turno(s) activo(s) que quedarían fuera del horario nuevo.");
+
+        var r = await new AdministracionApiService(api).GuardarJornadaAsync(1, new[] { new FranjaEdicion() });
+
+        Assert.Equal("TURNOS_FUERA_DE_JORNADA", r.Codigo);
+    }
+
+    [Fact]
+    public async Task Los_indicadores_se_piden_a_la_API_con_el_dia_y_el_periodo()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (_, _) => Json(200, new
+        {
+            ocupacion = new[] { new { profesional = "Dra. Lucía Ferreira", minutosOcupados = 90, minutosDisponibles = 270, porcentaje = 33 } },
+            ingresos = new[] { new { servicio = "Consulta clínica general", cobros = 2, total = 2400 } },
+            ausencias = new { turnos = 5, atendidos = 2, ausentes = 1, cancelados = 1, porcentajeAusencias = 33 },
+            rotacion = Array.Empty<object>()
+        });
+
+        var r = await new AdministracionApiService(api).IndicadoresAsync(new DateOnly(2026, 12, 11), new DateOnly(2026, 11, 11), new DateOnly(2026, 12, 11));
+
+        Assert.Equal("/api/v1/admin/indicadores", falsa.Pedidos[0].Ruta);
+        Assert.Equal(33, r.Valor!.Ocupacion[0].Porcentaje);
+        Assert.Equal(2400m, r.Valor.Ingresos[0].Total);
+        Assert.Equal(1, r.Valor.Ausencias.Ausentes);
+    }
+
+    // ---------- Verificación en dos pasos del Administrador (RNF-SEG-04) ----------
+
+    [Fact]
+    public async Task Activar_los_dos_pasos_configura_y_manda_el_codigo_sin_espacios()
+    {
+        var (api, _, falsa) = Cliente();
+        falsa.Responder = (pedido, _) => pedido.RequestUri!.AbsolutePath.EndsWith("configuracion")
+            ? Json(200, new { secreto = "JBSWY3DPEHPK3PXP", enlace = "otpauth://totp/VITALIA", mensaje = "" })
+            : Json(200, new { mensaje = "Verificación en dos pasos activada." });
+        var servicio = new SegundoFactorApiService(api);
+
+        var configuracion = await servicio.ConfigurarAsync();
+        var activacion = await servicio.ActivarAsync(" 123456 ");
+
+        Assert.Equal("JBSW Y3DP EHPK 3PXP", SegundoFactorApiService.EnGrupos(configuracion.Valor!.Secreto));
+        Assert.Equal("/api/v1/cuentas/yo/segundo-factor/activacion", falsa.Pedidos[1].Ruta);
+        Assert.Contains("\"codigo\":\"123456\"", falsa.Pedidos[1].Cuerpo);
+        Assert.True(activacion.Exito);
+    }
+
+    [Fact]
+    public void La_clave_en_grupos_tolera_un_largo_que_no_es_multiplo_de_4()
+    {
+        Assert.Equal("ABCD EF", SegundoFactorApiService.EnGrupos("ABCDEF"));
+        Assert.Equal("", SegundoFactorApiService.EnGrupos(""));
+    }
 }
