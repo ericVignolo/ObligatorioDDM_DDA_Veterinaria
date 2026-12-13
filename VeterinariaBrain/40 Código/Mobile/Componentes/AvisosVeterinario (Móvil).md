@@ -29,6 +29,7 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Tarjeta (Móvil)]]
 - [[Textos (Móvil)]]
 - [[Vacio (Móvil)]]
+- [[asistenciaService (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)

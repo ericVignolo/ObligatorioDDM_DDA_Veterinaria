@@ -17,6 +17,3 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
 - [[Profesional (Móvil)]]
-
-## Usado por (si cambia, revisar estos)
-- [[asistenciaService (Móvil)]]

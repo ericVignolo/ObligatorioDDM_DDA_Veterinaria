@@ -31,7 +31,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[Comprobante]] · `/panel/comprobantes/{Id:int}`
 - [[Comunicaciones]] · `/panel/comunicaciones`
 - [[Cookies]] · `/cookies`
-- [[Demostracion]] · `/demo`
+- [[DosPasos]] · `/panel/dos-pasos`
 - [[FirmarConsentimiento]] · `/consentimiento/{TurnoId:int}`
 - [[HistoriaAnimal]] · `/animales/{Id:int}/historia`
 - [[HistoriaClinica]] · `/panel/historia/{AnimalId:int}`
@@ -83,7 +83,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ServiciosAnteriores]]
 - [[TurnoMostrador]]
 
-### Servicios (42)
+### Servicios (43)
 - [[AdministracionApiService]]
 - [[AdministracionService]]
 - [[AgendaApiService]]
@@ -122,12 +122,13 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[ProfesionalApiService]]
 - [[ProfesionalService]]
 - [[RecorridosService]]
+- [[SegundoFactorApiService]]
 - [[SesionApiService]]
 - [[SesionService]]
 - [[TokensApi]]
 - [[VacunaService]]
 
-### Modelos (86)
+### Modelos (87)
 - [[AdministracionApi]]
 - [[AdmisionFormulario]]
 - [[AjusteFormulario]]
@@ -203,6 +204,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[RegistroCliente]]
 - [[ReservaStock]]
 - [[ResultadoOperacion]]
+- [[SegundoFactorApi]]
 - [[SesionApi]]
 - [[SolicitudAsistencia]]
 - [[SolicitudDerecho]]
@@ -411,7 +413,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[urgencias (Móvil)]]
 - [[verificar (Móvil)]]
 
-### Componentes (36)
+### Componentes (35)
 - [[AvisosVeterinario (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
@@ -432,7 +434,6 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[InformarEmpeoramiento (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[LlamarGuardia (Móvil)]]
-- [[MapaDemo (Móvil)]]
 - [[NivelAsistencia (Móvil)]]
 - [[Opcion (Móvil)]]
 - [[Pantalla (Móvil)]]
@@ -493,7 +494,7 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[Usuario (Móvil)]]
 - [[Vacuna (Móvil)]]
 
-### Otros (21)
+### Otros (20)
 - [[AvisoContext (Móvil)]]
 - [[SesionContext (Móvil)]]
 - [[Veterinaria.Movil-tema-index (Móvil)]]
@@ -511,7 +512,6 @@ Volver a [[Inicio]]. Una sección por aplicación; cada nota lista qué usa, qui
 - [[productosSanitarios (Móvil)]]
 - [[profesionales (Móvil)]]
 - [[revisarAccesibilidad (Móvil)]]
-- [[sha256 (Móvil)]]
 - [[useCarga (Móvil)]]
 - [[useCatalogo (Móvil)]]
 - [[validacion (Móvil)]]

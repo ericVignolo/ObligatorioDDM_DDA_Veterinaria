@@ -19,6 +19,3 @@ Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usa
 - [[Recorrido]]
-
-## Usado por (si cambia, revisar estos)
-- [[Demostracion]]

@@ -9,12 +9,13 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/services/demoService.ts` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-B-019: datos de demostración repetibles. Todos los datos viven en memoria (PM-01) y salen de data/*.ts,
+Recargar la app desde la pantalla de error (B-019, RNF-USA-02). Los datos están en la API, así que recargar no
 
 **Tareas:** B-019
+
+**Requisitos y decisiones:** RNF-USA-02
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[ErrorPantalla (Móvil)]]
-- [[ingresar (Móvil)]]

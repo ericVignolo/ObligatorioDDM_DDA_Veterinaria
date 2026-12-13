@@ -13,7 +13,7 @@ Sesión contra la API (sección C, C-032, RNF-SEG-03). Hereda de SesionService p
 
 **Tareas:** C-032
 
-**Requisitos y decisiones:** RNF-SEG-03
+**Requisitos y decisiones:** RNF-SEG-03, RNF-SEG-04
 
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 

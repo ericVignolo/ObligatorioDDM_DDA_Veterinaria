@@ -13,7 +13,7 @@ Solicitud de orientación o asistencia (B-013 y B-014, RF-CLI-21 a 25). Mismos c
 
 **Tareas:** B-013, B-014
 
-**Requisitos y decisiones:** RF-CLI-21, RF-CLI-22, RF-VET-17, RN-46, RN-51, RN-53, RN-59, RNF-LEG-09
+**Requisitos y decisiones:** RF-CLI-21, RF-CLI-22, RF-VET-17, RN-46, RN-48, RN-51, RN-53, RN-57, RN-59, RNF-LEG-09
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
@@ -22,7 +22,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[InformarEmpeoramiento (Móvil)]]
 - [[NivelAsistencia (Móvil)]]
 - [[Veterinaria.Movil-app-_layout (Móvil)]]
-- [[Veterinaria.Movil-app-asistencia-index (Móvil)]]
 - [[asistenciaService (Móvil)]]
 - [[asistencias (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]

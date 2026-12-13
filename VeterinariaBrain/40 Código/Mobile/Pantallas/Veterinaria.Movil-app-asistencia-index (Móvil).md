@@ -16,8 +16,8 @@ Solicitudes de asistencia del Cliente (B-013, B-014): las que piden reevaluació
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usa
-- [[Asistencia (Móvil)]]
 - [[Boton (Móvil)]]
+- [[EstadoCarga (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[NivelAsistencia (Móvil)]]
 - [[Pantalla (Móvil)]]
@@ -27,3 +27,4 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Vacio (Móvil)]]
 - [[asistenciaService (Móvil)]]
 - [[fechas (Móvil)]]
+- [[useCarga (Móvil)]]

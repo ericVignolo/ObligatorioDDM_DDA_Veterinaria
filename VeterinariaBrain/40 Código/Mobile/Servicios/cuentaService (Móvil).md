@@ -25,7 +25,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[validacion (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
-- [[asistenciaService (Móvil)]]
 - [[consultaService (Móvil)]]
-- [[nueva (Móvil)]]
+- [[mi-cuenta (Móvil)]]
 - [[registro (Móvil)]]

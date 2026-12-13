@@ -22,3 +22,4 @@ Volver a [[Inicio]].
 - [[Sesión 2026-12-07 base, API, seguridad y Blazor]]
 - [[Sesión 2026-12-08 móvil conectado a la API]]
 - [[Sesión 2026-12-11 horarios e indicadores]]
+- [[Sesión 2026-12-12 cierre]]

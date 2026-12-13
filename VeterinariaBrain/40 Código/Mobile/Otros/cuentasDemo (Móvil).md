@@ -9,9 +9,9 @@ generado: true
 
 > Fuente: `mobile/Veterinaria.Movil/data/cuentasDemo.ts` · Nota generada por `_scripts/actualizar_codigo.py`; no editar a mano.
 
-Cuentas de demostración: las mismas que CuentaService y PersonalService de Blazor y que la semilla de la API.
+Personal de la semilla de la API. La contraseña solo se usa para los botones de «Cuentas de prueba» del ingreso,
 
-**Tareas:** B-006
+**Tareas:** C-034
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
@@ -19,6 +19,5 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Usuario (Móvil)]]
 
 ## Usado por (si cambia, revisar estos)
-- [[asistenciaService (Móvil)]]
 - [[cuentaService (Móvil)]]
 - [[ingresar (Móvil)]]
