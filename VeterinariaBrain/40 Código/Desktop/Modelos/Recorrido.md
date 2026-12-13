@@ -16,5 +16,4 @@ Recorrido demostrativo de un rol (A-030): pasos ordenados para mostrar el sistem
 Parte de [[Mapa Código]] · [[Carpeta desktop]]
 
 ## Usado por (si cambia, revisar estos)
-- [[Demostracion]]
 - [[RecorridosService]]

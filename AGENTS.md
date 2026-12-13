@@ -60,7 +60,9 @@ Antes de planificar, diseñar o implementar, leer:
 
 ## Punto de continuación
 
-Actualizado: 2026-12-03.
+Actualizado: 2026-12-12.
+
+- **Estado al 12/12 (Diego):** `main` tiene todo lo que se entrega: la API y la base, Blazor conectado entero a la API y el móvil conectado a la API, incluida la asistencia. Sin simulaciones visibles (C-034). Probado con F5 y en el celular. Falta el ensayo de la demostración y la entrega del 13/12. Ver `docs/sesiones/2026-12-12_cierre.md`.
 
 - **Reparto de la sección C (Eric, 2026-12-03):** Diego conecta la API y la base de datos con Blazor y el móvil; Eric, con Claude, completa lo que falta de móvil y escritorio. Sección B terminada (B-020). Las decisiones pendientes de Diego están en `docs/analisis/PENDIENTES_DIEGO_INTEGRACION.md`.
 

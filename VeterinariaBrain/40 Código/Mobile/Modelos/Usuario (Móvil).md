@@ -16,7 +16,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 ## Usado por (si cambia, revisar estos)
 - [[PerfilVeterinario (Móvil)]]
 - [[SesionContext (Móvil)]]
-- [[asistenciaService (Móvil)]]
 - [[avisoVeterinarioService (Móvil)]]
 - [[consultaService (Móvil)]]
 - [[cuentaService (Móvil)]]

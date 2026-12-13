@@ -13,7 +13,7 @@ Registro, verificación y recuperación con la API (C-033, tramo 3), como Cuenta
 
 **Tareas:** C-033
 
-**Requisitos y decisiones:** D-REG-03, D-REG-05
+**Requisitos y decisiones:** D-REG-03, D-REG-05, RN-42
 
 Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
@@ -24,6 +24,8 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 
 ## Usado por (si cambia, revisar estos)
 - [[ingresar (Móvil)]]
+- [[mi-cuenta (Móvil)]]
+- [[nueva (Móvil)]]
 - [[recuperar (Móvil)]]
 - [[registro (Móvil)]]
 - [[verificar (Móvil)]]

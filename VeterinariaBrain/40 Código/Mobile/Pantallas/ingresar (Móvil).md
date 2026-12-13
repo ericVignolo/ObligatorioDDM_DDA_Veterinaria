@@ -11,7 +11,7 @@ generado: true
 
 Cuentas de prueba del personal que trae la base de la API (contraseña Vitalia2026!).
 
-**Tareas:** A-008, A-011, B-006, B-019
+**Tareas:** A-008, A-011, B-006, C-034
 
 **Requisitos y decisiones:** D-REG-05
 
@@ -21,7 +21,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[AvisoContext (Móvil)]]
 - [[Boton (Móvil)]]
 - [[Campo (Móvil)]]
-- [[FilaAcciones (Móvil)]]
 - [[Insignia (Móvil)]]
 - [[Pantalla (Móvil)]]
 - [[SesionContext (Móvil)]]
@@ -29,7 +28,6 @@ Parte de [[Mapa Código]] · [[Carpeta mobile]]
 - [[Textos (Móvil)]]
 - [[cuentaApi (Móvil)]]
 - [[cuentasDemo (Móvil)]]
-- [[demoService (Móvil)]]
 - [[intencionService (Móvil)]]
 - [[prestacionService (Móvil)]]
 - [[sesionApi (Móvil)]]
