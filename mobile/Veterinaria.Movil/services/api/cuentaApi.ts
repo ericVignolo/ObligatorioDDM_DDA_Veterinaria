@@ -80,3 +80,47 @@ export async function restablecer(correo: string, codigo: string, nuevaContrasen
   codigoDesarrollo = '';
   return { exito: true, mensaje: r.valor?.mensaje || 'Listo, tu contraseña cambió. Ya podés ingresar con la nueva.' };
 }
+
+// ---------------------------------------------------------------------------------------------------------------
+// «Mi cuenta» (sesión 2026-12-12): GET y PUT /api/v1/cuentas/yo y PUT /api/v1/cuentas/yo/contrasena.
+// El correo y el documento no se cambian acá (RN-42): el documento lo corrige Recepción.
+
+export type CuentaYo = {
+  nombre: string;
+  apellido: string;
+  correo: string;
+  telefono: string;
+  tipoDocumento: string;
+  numeroDocumento: string;
+  calle: string;
+  numeroPuerta: string;
+  apartamento: string;
+  localidad: string;
+  departamento: string;
+  referencias: string;
+};
+
+export type DatosPerfil = Pick<CuentaYo, 'nombre' | 'apellido' | 'telefono' | 'calle' | 'numeroPuerta' | 'apartamento' | 'localidad' | 'departamento' | 'referencias'>;
+
+export async function yo(): Promise<CuentaYo | null> {
+  const r = await api.get<CuentaYo>('api/v1/cuentas/yo');
+  return r.exito && r.valor ? r.valor : null;
+}
+
+export async function leerCuenta(): Promise<{ cuenta: CuentaYo | null; error: string | null }> {
+  const r = await api.get<CuentaYo>('api/v1/cuentas/yo');
+  return r.exito && r.valor ? { cuenta: r.valor, error: null } : { cuenta: null, error: r.mensaje };
+}
+
+// La API valida todo (teléfono uruguayo, largos) y devuelve el mensaje en español.
+export async function actualizarPerfil(d: DatosPerfil): Promise<Resultado> {
+  const limpio = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, (v ?? '').trim()]));
+  const r = await api.put<CuentaYo>('api/v1/cuentas/yo', limpio);
+  return r.exito ? { exito: true, mensaje: 'Guardamos tus datos.' } : { exito: false, mensaje: r.mensaje };
+}
+
+// Pide la contraseña actual; al cambiarla la API cierra todas las sesiones y hay que volver a ingresar.
+export async function cambiarContrasena(actual: string, nueva: string): Promise<Resultado> {
+  const r = await api.put<Mensaje>('api/v1/cuentas/yo/contrasena', { contrasenaActual: actual, contrasena: nueva });
+  return r.exito ? { exito: true, mensaje: r.valor?.mensaje || 'Cambiaste tu contraseña. Volvé a ingresar.' } : { exito: false, mensaje: r.mensaje };
+}

@@ -2,10 +2,10 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
+import { EstadoCarga } from '../../components/EstadoCarga';
 import { InformarEmpeoramiento } from '../../components/InformarEmpeoramiento';
 import { Insignia } from '../../components/Insignia';
 import { LlamarGuardia } from '../../components/LlamarGuardia';
-import { MapaDemo } from '../../components/MapaDemo';
 import { NivelAsistencia } from '../../components/NivelAsistencia';
 import { Pantalla } from '../../components/Pantalla';
 import { Tarjeta } from '../../components/Tarjeta';
@@ -15,6 +15,7 @@ import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
 import { obtenerPorId as obtenerAnimal } from '../../services/animalService';
 import {
+  cargarMia,
   compartiendoUbicacion,
   estaActiva,
   explicacionEstado,
@@ -22,8 +23,6 @@ import {
   obtenerDe,
   pideReevaluacion,
   responderSeMantiene,
-  salidaDe,
-  simularAvance,
 } from '../../services/asistenciaService';
 import { llamar, obtenerClinica } from '../../services/clinicaService';
 import { formatearPrecio } from '../../services/prestacionService';
@@ -34,7 +33,7 @@ const SEGUNDOS_ACTUALIZAR = 15;
 // Seguimiento de una solicitud (B-013 y B-014, CU-CLI-19 paso 10, RF-CLI-23 y RF-CLI-24): nivel, estado real,
 // veterinario y llegada estimada solo después de aceptar (RN-53), mapa durante el traslado (RN-57),
 // reevaluación de las 24 horas (RN-50), informar empeoramiento (RN-51) e historial.
-// La pantalla se actualiza sola cada 15 segundos mientras está abierta; con la API llegan además notificaciones.
+// La pantalla vuelve a leer la solicitud de la API cada 15 segundos mientras está abierta.
 export default function DetalleAsistencia() {
   const router = useRouter();
   const avisar = useAviso();
@@ -43,17 +42,35 @@ export default function DetalleAsistencia() {
   const clienteId = usuario?.rol === 'Cliente' ? usuario.id : null;
   const [ahora, setAhora] = useState(Date.now());
   const [empeorando, setEmpeorando] = useState(false);
-  const refrescar = () => setAhora(Date.now());
+  const [error, setError] = useState<string | null>(null);
+  const [leida, setLeida] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+
+  const refrescar = useCallback(async () => {
+    if (clienteId === null) return;
+    const e = await cargarMia(Number(id));
+    setError(e);
+    setLeida(true);
+    setAhora(Date.now());
+  }, [clienteId, id]);
 
   useFocusEffect(
     useCallback(() => {
-      setAhora(Date.now());
-      const reloj = setInterval(() => setAhora(Date.now()), SEGUNDOS_ACTUALIZAR * 1000);
+      void refrescar();
+      const reloj = setInterval(() => void refrescar(), SEGUNDOS_ACTUALIZAR * 1000);
       return () => clearInterval(reloj);
-    }, []),
+    }, [refrescar]),
   );
 
   const solicitud = clienteId === null ? undefined : obtenerDe(Number(id), clienteId);
+
+  if (clienteId !== null && !solicitud && (!leida || (error && !error.includes('encontr')))) {
+    return (
+      <Pantalla>
+        <EstadoCarga error={leida ? error : null} reintentar={() => void refrescar()} />
+      </Pantalla>
+    );
+  }
 
   // RN-18: no se distingue entre «no existe» y «no es tuya».
   if (clienteId === null || !solicitud) {
@@ -65,7 +82,6 @@ export default function DetalleAsistencia() {
   }
 
   const activa = estaActiva(solicitud);
-  const salida = salidaDe(solicitud.id);
   const historial = historialDe(solicitud.id, clienteId);
   const animal = solicitud.animalId ? obtenerAnimal(solicitud.animalId, clienteId) : undefined;
   const dato = (etiqueta: string, valor: string) =>
@@ -76,16 +92,13 @@ export default function DetalleAsistencia() {
       </View>
     ) : null;
 
-  const seMantiene = () => {
-    const r = responderSeMantiene(solicitud.id, clienteId);
+  const seMantiene = async () => {
+    if (enviando) return;
+    setEnviando(true);
+    const r = await responderSeMantiene(solicitud.id, clienteId);
+    setEnviando(false);
     avisar(r.mensaje, r.exito ? 'exito' : 'error');
-    refrescar();
-  };
-
-  const avanzarDemo = () => {
-    const r = simularAvance(solicitud.id, clienteId);
-    avisar(r.mensaje, r.exito ? 'info' : 'error');
-    refrescar();
+    setAhora(Date.now());
   };
 
   return (
@@ -100,18 +113,18 @@ export default function DetalleAsistencia() {
         {solicitud.etaMinutos !== null && solicitud.estado === 'Aceptada' ? (
           <Nota>Tiempo estimado de viaje cuando salga: {solicitud.etaMinutos} min. Es una estimación.</Nota>
         ) : null}
-        {compartiendoUbicacion(solicitud) && salida !== null && solicitud.etaMinutos !== null ? (
-          <MapaDemo salida={salida} etaMinutos={solicitud.etaMinutos} ahora={ahora} destino={solicitud.direccion || 'Tu ubicación'} />
+        {compartiendoUbicacion(solicitud) ? (
+          <Nota>{solicitud.veterinarioNombre} va en camino{solicitud.etaMinutos !== null ? `: llegada estimada en unos ${solicitud.etaMinutos} min desde que salió` : ''}. Es una estimación.</Nota>
         ) : null}
         <Nota>Actualizado a las {hora(ahora)}.</Nota>
-        <Boton texto="Actualizar estado" icono="refresh-outline" variante="secundario" onPress={refrescar} />
+        <Boton texto="Actualizar estado" icono="refresh-outline" variante="secundario" onPress={() => void refrescar()} />
       </Tarjeta>
 
       {pideReevaluacion(solicitud) && !empeorando ? (
         <View accessibilityRole="alert" className="gap-3 rounded-tarjeta bg-aviso-suave p-4 dark:bg-aviso-suave-oscuro">
           <Subtitulo>Pasaron 24 horas: ¿cómo sigue?</Subtitulo>
           <Parrafo>Contanos si el estado se mantuvo o empeoró. Si no respondés, la solicitud sigue igual: no se cierra ni baja de nivel.</Parrafo>
-          <Boton texto="Se mantiene igual" icono="checkmark-outline" variante="secundario" onPress={seMantiene} />
+          <Boton texto="Se mantiene igual" icono="checkmark-outline" variante="secundario" onPress={() => void seMantiene()} deshabilitado={enviando} />
           <Boton texto="Empeoró" icono="trending-up-outline" variante="peligro" onPress={() => setEmpeorando(true)} />
         </View>
       ) : null}
@@ -127,7 +140,7 @@ export default function DetalleAsistencia() {
               nivelActual={solicitud.nivel}
               onListo={() => {
                 setEmpeorando(false);
-                refrescar();
+                setAhora(Date.now());
               }}
               onCancelar={() => setEmpeorando(false)}
             />
@@ -144,25 +157,13 @@ export default function DetalleAsistencia() {
         </Tarjeta>
       ) : null}
 
-      {/* SOLO DEMOSTRACIÓN: en la versión final avanzan Recepción y el veterinario desde sus pantallas. */}
-      {activa ? (
-        <Tarjeta>
-          <Insignia texto="Demostración" tipo="aviso" />
-          <Nota>Simula lo que harían Recepción y el veterinario, para ver el seguimiento.</Nota>
-          <Boton texto="Simular el siguiente paso" icono="play-forward-outline" variante="secundario" onPress={avanzarDemo} />
-        </Tarjeta>
-      ) : null}
-
       <Tarjeta>
         <Subtitulo>Lo que enviaste</Subtitulo>
         {dato('Enviada', `${diaCorto(solicitud.fechaCreacion)} a las ${hora(solicitud.fechaCreacion)} · por ${solicitud.canal === 'App' ? 'la app' : 'teléfono'}`)}
         {dato('Modalidad', solicitud.modalidad)}
-        {dato('Animal', `${animal?.nombre ?? 'Sin registrar'} · ${solicitud.especie}${solicitud.cantidad > 1 ? ` · ${solicitud.cantidad} afectados` : ''}`)}
+        {dato('Animal', `${animal?.nombre ?? (solicitud.animalNombre || 'Sin registrar')} · ${solicitud.especie}${solicitud.cantidad > 1 ? ` · ${solicitud.cantidad} afectados` : ''}`)}
         {dato('Gravedad que indicaste', solicitud.nivelCliente)}
         {dato('Síntomas', solicitud.sintomas)}
-        {dato('Desde cuándo', solicitud.inicioSintomas)}
-        {dato('Peso o tamaño', solicitud.pesoAproximado)}
-        {dato('Riesgos', solicitud.riesgos)}
         {dato('Dirección', [solicitud.direccion, solicitud.referencias].filter(Boolean).join(' · '))}
         {solicitud.ubicacionGps ? dato('Ubicación del celular', solicitud.latitud !== null ? 'Compartida para esta asistencia' : 'Ya descartada') : null}
         {dato('Teléfono de contacto', solicitud.telefonoContacto)}

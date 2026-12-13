@@ -11,7 +11,7 @@ import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
 import { aTurno, ocupa, recordarTurnos } from '../../services/agendaService';
 import { agendaDelDia, consultasAbiertas, type ConsultaApi } from '../../services/api/atencionApi';
-import { deVeterinario } from '../../services/asistenciaService';
+import { cargarDeVeterinario, deVeterinario } from '../../services/asistenciaService';
 import { desdeApi } from '../../utils/fechasApi';
 import type { Turno } from '../../types/Turno';
 import { diaCorto, diaLargo, hora, inicioDelDia, mismoDia, sumarDias } from '../../utils/fechas';
@@ -52,7 +52,10 @@ export default function Agenda() {
   useFocusEffect(
     useCallback(() => {
       void cargar(dia);
-      setOfrecidas(usuario?.rol === 'Veterinario' ? deVeterinario(usuario.id).filter((s) => s.estado === 'Ofrecida').length : 0);
+      setOfrecidas(0);
+      if (usuario?.rol === 'Veterinario') {
+        void cargarDeVeterinario().then(() => setOfrecidas(deVeterinario().filter((s) => s.ofrecidaAMi).length));
+      }
     }, [cargar, dia, usuario]),
   );
 

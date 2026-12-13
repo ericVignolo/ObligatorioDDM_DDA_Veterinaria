@@ -1,6 +1,6 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
 import { Boton } from '../../components/Boton';
+import { EstadoCarga } from '../../components/EstadoCarga';
 import { Insignia } from '../../components/Insignia';
 import { NivelAsistencia } from '../../components/NivelAsistencia';
 import { Pantalla } from '../../components/Pantalla';
@@ -8,8 +8,8 @@ import { Tarjeta } from '../../components/Tarjeta';
 import { Nota, Parrafo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
-import { deCliente, pideReevaluacion } from '../../services/asistenciaService';
-import type { SolicitudAsistencia } from '../../types/Asistencia';
+import { useCarga } from '../../hooks/useCarga';
+import { cargarMias, deCliente, pideReevaluacion } from '../../services/asistenciaService';
 import { diaCorto, hora } from '../../utils/fechas';
 
 // Solicitudes de asistencia del Cliente (B-013, B-014): las que piden reevaluación se marcan.
@@ -17,13 +17,9 @@ export default function MisAsistencias() {
   const router = useRouter();
   const { usuario } = useSesion();
   const clienteId = usuario?.rol === 'Cliente' ? usuario.id : null;
-  const [lista, setLista] = useState<SolicitudAsistencia[]>([]);
-
-  useFocusEffect(
-    useCallback(() => {
-      setLista(clienteId === null ? [] : deCliente(clienteId));
-    }, [clienteId]),
-  );
+  // Se leen de la API cada vez que la pantalla queda a la vista.
+  const { listo, error, recargar } = useCarga(async () => (clienteId === null ? null : cargarMias()), [clienteId]);
+  const lista = clienteId === null || !listo ? [] : deCliente(clienteId);
 
   if (clienteId === null) {
     return (
@@ -37,7 +33,9 @@ export default function MisAsistencias() {
     <Pantalla>
       <Titulo>Mis solicitudes</Titulo>
       <Boton texto="Pedir asistencia" icono="add-circle-outline" onPress={() => router.push('/asistencia/nueva')} />
-      {lista.length === 0 ? (
+      {!listo ? (
+        <EstadoCarga error={error} reintentar={recargar} />
+      ) : lista.length === 0 ? (
         <Vacio icono="medkit-outline" titulo="Todavía no pediste asistencia" />
       ) : (
         lista.map((s) => (

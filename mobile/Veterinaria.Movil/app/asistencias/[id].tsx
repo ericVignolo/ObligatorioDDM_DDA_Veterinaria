@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
+import { EstadoCarga } from '../../components/EstadoCarga';
 import { FilaAcciones } from '../../components/FilaAcciones';
 import { Insignia } from '../../components/Insignia';
 import { NivelAsistencia } from '../../components/NivelAsistencia';
@@ -13,12 +14,12 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { cuentasDemo } from '../../data/cuentasDemo';
 import { obtenerParaPersonal as obtenerAnimal } from '../../services/animalService';
 import {
   aceptar,
   avanzar,
   cambiarNivel,
+  cargarParaVeterinario,
   compartiendoUbicacion,
   estaActiva,
   eventosDe,
@@ -31,10 +32,8 @@ import {
   pideReevaluacion,
   rechazar,
   siguienteEstado,
-  simularOferta,
 } from '../../services/asistenciaService';
 import { llamar } from '../../services/clinicaService';
-import { obtenerPorId as obtenerCuenta } from '../../services/cuentaService';
 import { formatearPrecio } from '../../services/prestacionService';
 import type { NivelUrgencia } from '../../types/Asistencia';
 import type { Resultado } from '../../types/Cuenta';
@@ -51,6 +50,9 @@ export default function AsistenciaVeterinario() {
   const { usuario } = useSesion();
   const { id } = useLocalSearchParams<{ id: string }>();
   const [, setVersion] = useState(0);
+  const [cargaError, setCargaError] = useState<string | null>(null);
+  const [leida, setLeida] = useState(false);
+  const [enviando, setEnviando] = useState(false);
   const [rechazando, setRechazando] = useState(false);
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [resultado, setResultado] = useState('');
@@ -63,10 +65,29 @@ export default function AsistenciaVeterinario() {
   const errorDe = (campo: Formulario) => (error.campo === campo ? error.texto : '');
   const refrescar = () => setVersion((v) => v + 1);
 
-  useFocusEffect(useCallback(() => refrescar(), []));
+  const cargar = useCallback(async () => {
+    const e = await cargarParaVeterinario(Number(id));
+    setCargaError(e);
+    setLeida(true);
+    setVersion((v) => v + 1);
+  }, [id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      void cargar();
+    }, [cargar]),
+  );
 
   const miId = usuario?.rol === 'Veterinario' ? usuario.id : null;
   const solicitud = miId === null ? undefined : obtenerParaPersonal(Number(id));
+
+  if (miId !== null && !solicitud && (!leida || (cargaError && !cargaError.includes('encontr')))) {
+    return (
+      <Pantalla>
+        <EstadoCarga error={leida ? cargaError : null} reintentar={() => void cargar()} />
+      </Pantalla>
+    );
+  }
 
   if (miId === null || !solicitud) {
     return (
@@ -77,12 +98,10 @@ export default function AsistenciaVeterinario() {
   }
 
   const activa = estaActiva(solicitud);
-  const ofrecidaAMi = solicitud.estado === 'Ofrecida' && solicitud.ofrecidaA.includes(miId);
+  const ofrecidaAMi = solicitud.ofrecidaAMi;
   const esMia = solicitud.veterinarioId === miId;
   const siguiente = esMia ? siguienteEstado(solicitud) : null;
   const animal = solicitud.animalId ? obtenerAnimal(solicitud.animalId) : undefined;
-  const cliente = obtenerCuenta(solicitud.clienteId);
-  const nombreDe = (personalId: number) => cuentasDemo.find((u) => u.id === personalId)?.nombre ?? `veterinario ${personalId}`;
   const dato = (etiqueta: string, valor: string) =>
     valor.trim() ? (
       <View className="gap-0.5">
@@ -92,7 +111,12 @@ export default function AsistenciaVeterinario() {
     ) : null;
 
   // Muestra el resultado de una operación y, si salió bien, limpia el formulario que la pidió.
-  const mostrar = (r: Resultado, campo: Formulario = '', limpiar?: () => void) => {
+  // Las operaciones van a la API; mientras tanto se bloquean los botones para no mandar dos veces.
+  const mostrar = async (pedido: Promise<Resultado>, campo: Formulario = '', limpiar?: () => void) => {
+    if (enviando) return;
+    setEnviando(true);
+    const r = await pedido;
+    setEnviando(false);
     avisar(r.mensaje, r.exito ? 'exito' : 'error');
     if (r.exito) {
       setError('');
@@ -105,7 +129,7 @@ export default function AsistenciaVeterinario() {
 
   const confirmarRechazo = () => {
     if (!motivoRechazo.trim()) return setError('Escribí el motivo del rechazo.', 'rechazo');
-    mostrar(rechazar(solicitud.id, motivoRechazo, usuario), 'rechazo', () => {
+    void mostrar(rechazar(solicitud.id, motivoRechazo), 'rechazo', () => {
       setRechazando(false);
       setMotivoRechazo('');
     });
@@ -113,7 +137,7 @@ export default function AsistenciaVeterinario() {
 
   const guardarNivel = () => {
     if (!nivel || !motivoNivel.trim()) return setError('Elegí el nivel y escribí el motivo.', 'nivel');
-    mostrar(cambiarNivel(solicitud.id, nivel, motivoNivel, usuario), 'nivel', () => {
+    void mostrar(cambiarNivel(solicitud.id, nivel, motivoNivel), 'nivel', () => {
       setCambiandoNivel(false);
       setNivel('');
       setMotivoNivel('');
@@ -143,7 +167,7 @@ export default function AsistenciaVeterinario() {
         {ofrecidaAMi && !rechazando ? (
           <FilaAcciones>
             <Boton texto="Rechazar" variante="terciarioPeligro" onPress={() => setRechazando(true)} />
-            <Boton texto="Aceptar" icono="checkmark-outline" onPress={() => mostrar(aceptar(solicitud.id, usuario))} />
+            <Boton texto="Aceptar" icono="checkmark-outline" onPress={() => void mostrar(aceptar(solicitud.id))} deshabilitado={enviando} />
           </FilaAcciones>
         ) : null}
         {ofrecidaAMi && rechazando ? (
@@ -167,7 +191,7 @@ export default function AsistenciaVeterinario() {
         ) : null}
 
         {/* Aceptada por mí: estados del traslado y cierre con el resultado. */}
-        {esMia && siguiente ? <Boton texto={`Pasar a «${siguiente}»`} icono="arrow-forward-outline" onPress={() => mostrar(avanzar(solicitud.id, usuario))} /> : null}
+        {esMia && siguiente ? <Boton texto={`Pasar a «${siguiente}»`} icono="arrow-forward-outline" onPress={() => void mostrar(avanzar(solicitud.id))} deshabilitado={enviando} /> : null}
         {esMia && solicitud.estado === 'En atención' ? (
           <>
             <Campo
@@ -184,7 +208,8 @@ export default function AsistenciaVeterinario() {
             <Boton
               texto="Finalizar asistencia"
               icono="checkmark-done-outline"
-              onPress={() => (resultado.trim() ? mostrar(finalizar(solicitud.id, resultado, usuario), 'resultado', () => setResultado('')) : setError('Escribí el resultado de la atención.', 'resultado'))}
+              onPress={() => (resultado.trim() ? void mostrar(finalizar(solicitud.id, resultado), 'resultado', () => setResultado('')) : setError('Escribí el resultado de la atención.', 'resultado'))}
+              deshabilitado={enviando}
             />
           </>
         ) : null}
@@ -237,26 +262,14 @@ export default function AsistenciaVeterinario() {
         </Tarjeta>
       ) : null}
 
-      {/* SOLO DEMOSTRACIÓN: en la versión final Recepción ofrece la solicitud desde el escritorio. */}
-      {solicitud.estado === 'Pendiente de asignación' || solicitud.estado === 'Requiere coordinación de Recepción' ? (
-        <Tarjeta>
-          <Insignia texto="Demostración" tipo="aviso" />
-          <Nota>Simula que Recepción te ofrece esta solicitud, para poder aceptarla o rechazarla.</Nota>
-          <Boton texto="Ofrecérmela" icono="hand-right-outline" variante="secundario" onPress={() => mostrar(simularOferta(solicitud.id, usuario))} />
-        </Tarjeta>
-      ) : null}
-
       <Subtitulo punto="primario">Solicitud</Subtitulo>
       <Tarjeta>
-        {dato('Cliente', `${cliente ? `${cliente.nombre} ${cliente.apellido}` : 'Cliente'} · ${solicitud.telefonoContacto}`)}
+        {dato('Cliente', `${solicitud.clienteNombre || 'Cliente'} · ${solicitud.telefonoContacto}`)}
         <FilaAcciones>
           <Boton texto="Llamar al cliente" icono="call-outline" variante="secundario" onPress={() => llamar(solicitud.telefonoContacto)} />
         </FilaAcciones>
-        {dato('Animal', `${animal?.nombre ?? 'Sin registrar'} · ${solicitud.especie}${solicitud.cantidad > 1 ? ` · ${solicitud.cantidad} afectados` : ''}`)}
+        {dato('Animal', `${animal?.nombre ?? (solicitud.animalNombre || 'Sin registrar')} · ${solicitud.especie}${solicitud.cantidad > 1 ? ` · ${solicitud.cantidad} afectados` : ''}`)}
         {dato('Síntomas', solicitud.sintomas)}
-        {dato('Desde cuándo', solicitud.inicioSintomas)}
-        {dato('Peso o tamaño', solicitud.pesoAproximado)}
-        {dato('Riesgos', solicitud.riesgos)}
         {dato('Nivel que indicó el cliente', solicitud.nivelCliente)}
         {dato('Modalidad', solicitud.modalidad)}
         {solicitud.modalidad === 'Visita'
@@ -275,13 +288,13 @@ export default function AsistenciaVeterinario() {
           : null}
         {dato('Costo informado', solicitud.modalidad === 'Visita' ? formatearPrecio(solicitud.costo) : 'Sin costo')}
         {dato('Recibida', `${diaCorto(solicitud.fechaCreacion)} a las ${hora(solicitud.fechaCreacion)} · ${solicitud.canal === 'App' ? 'por la app' : 'por teléfono'}`)}
-        {animal ? (
+        {solicitud.animalId ? (
           <FilaAcciones>
             <Boton
               texto="Ver historia clínica"
               icono="folder-open-outline"
               variante="terciario"
-              onPress={() => router.push({ pathname: '/paciente/[animalId]', params: { animalId: String(animal.id) } })}
+              onPress={() => router.push({ pathname: '/paciente/[animalId]', params: { animalId: String(solicitud.animalId) } })}
             />
           </FilaAcciones>
         ) : null}
@@ -295,7 +308,7 @@ export default function AsistenciaVeterinario() {
             {solicitud.fechaAceptacion !== null ? ` el ${diaCorto(solicitud.fechaAceptacion)} a las ${hora(solicitud.fechaAceptacion)}` : ''}.
           </Parrafo>
         ) : solicitud.estado === 'Ofrecida' ? (
-          <Parrafo>Ofrecida a: {solicitud.ofrecidaA.map(nombreDe).join(', ')}. Sin estimación de llegada hasta que alguien acepte.</Parrafo>
+          <Parrafo>Ofrecida a: {solicitud.ofrecidaA.join(', ') || 'vos'}. Sin estimación de llegada hasta que alguien acepte.</Parrafo>
         ) : (
           <Parrafo>Sin veterinario todavía.</Parrafo>
         )}

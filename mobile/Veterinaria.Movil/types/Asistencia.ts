@@ -19,7 +19,9 @@ export type EstadoAsistencia =
 export type SolicitudAsistencia = {
   id: number;
   clienteId: number;
-  animalId: number; // 0 = animal sin registrar o grupo descrito en la solicitud (RN-59)
+  clienteNombre: string;
+  animalId: number;
+  animalNombre: string; // 0 = animal sin registrar o grupo descrito en la solicitud (RN-59)
   especie: string;
   cantidad: number;
   sintomas: string;
@@ -41,8 +43,8 @@ export type SolicitudAsistencia = {
   nivel: NivelUrgencia; // antes de la revisión profesional solo puede subir (RN-46)
   estado: EstadoAsistencia;
   fechaCreacion: number;
-  ofrecidaA: number[]; // veterinarios (id de personal) a los que está ofrecida
-  fechaOferta: number | null;
+  ofrecidaA: string[]; // nombres de los veterinarios a los que está ofrecida (solo el personal los ve)
+  ofrecidaAMi: boolean; // para el veterinario que consulta: se la ofrecieron y todavía no respondió
   // Veterinario que aceptó y llegada estimada (RN-53: solo después de aceptar).
   veterinarioId: number;
   veterinarioNombre: string;
@@ -51,6 +53,8 @@ export type SolicitudAsistencia = {
   costo: number;
   reevaluacionPedida: boolean;
   reevaluacionRespondida: boolean;
+  paraProximoDia: boolean; // RN-48, lo calcula la API
+  compartiendoUbicacion: boolean; // RN-57, solo «En camino»
   motivoCoordinacion: string;
   motivoCierre: string;
   resultado: string; // lo escribe el veterinario al finalizar (RF-VET-17)

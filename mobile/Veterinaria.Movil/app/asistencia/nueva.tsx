@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Text, View } from 'react-native';
 import { Boton } from '../../components/Boton';
 import { Campo } from '../../components/Campo';
@@ -14,9 +14,11 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useAviso } from '../../context/AvisoContext';
 import { useSesion } from '../../context/SesionContext';
-import { especies, obtenerDe as animalesDe } from '../../services/animalService';
+import { cargarMisAnimales, especies, obtenerDe as animalesDe } from '../../services/animalService';
+import { yo } from '../../services/api/cuentaApi';
 import {
   calcularCosto,
+  cargarParametros,
   COBERTURA_KM,
   crear,
   datosVacios,
@@ -29,7 +31,6 @@ import {
   TARIFA_POR_KM,
   validar,
 } from '../../services/asistenciaService';
-import { obtenerPorId as obtenerCuenta } from '../../services/cuentaService';
 import { descartarIntencion } from '../../services/intencionService';
 import { formatearPrecio } from '../../services/prestacionService';
 import type { DatosSolicitud } from '../../types/Asistencia';
@@ -44,15 +45,32 @@ export default function NuevaAsistencia() {
   const clienteId = usuario?.rol === 'Cliente' ? usuario.id : null;
   const params = useLocalSearchParams<{ animal?: string }>();
   // Desde la ficha, el animal llega elegido si es del cliente (RN-18).
-  const [datos, setDatos] = useState<DatosSolicitud>(() => {
-    if (clienteId === null) return datosVacios('');
-    const vacios = datosVacios(obtenerCuenta(clienteId)?.telefono ?? '');
-    const elegido = animalesDe(clienteId).find((a) => a.id === Number(params.animal));
-    return elegido ? { ...vacios, animalId: elegido.id } : vacios;
-  });
+  const [datos, setDatos] = useState<DatosSolicitud>(() => datosVacios(''));
   const [errores, setErrores] = useState<Errores<DatosSolicitud>>({});
   const [mensaje, setMensaje] = useState('');
   const [enviada, setEnviada] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [, setListo] = useState(false);
+
+  // Animales, especies, teléfono y tarifas vigentes, de la API. Desde la ficha, el animal llega elegido (RN-18).
+  useEffect(() => {
+    if (clienteId === null) return;
+    let vigente = true;
+    void (async () => {
+      const [, , cuenta] = await Promise.all([cargarMisAnimales(clienteId), cargarParametros('Cliente'), yo()]);
+      if (!vigente) return;
+      const elegido = animalesDe(clienteId).find((a) => a.id === Number(params.animal));
+      setDatos((d) => ({
+        ...d,
+        telefonoContacto: d.telefonoContacto || (cuenta?.telefono ?? ''),
+        animalId: d.animalId ?? (elegido ? elegido.id : null),
+      }));
+      setListo(true);
+    })();
+    return () => {
+      vigente = false;
+    };
+  }, [clienteId, params.animal]);
 
   if (clienteId === null) {
     return (
@@ -79,12 +97,15 @@ export default function NuevaAsistencia() {
     setMensaje('');
   };
 
-  const enviar = () => {
-    if (enviada) return;
+  const enviar = async () => {
+    if (enviada || enviando) return;
     const e = validar(datos, clienteId);
     setErrores(e);
     if (Object.keys(e).length > 0) return setMensaje(`Faltan o hay que corregir ${Object.keys(e).length} datos. Revisá los marcados.`);
-    const r = crear(datos, clienteId);
+    setEnviando(true);
+    // Si se corta la conexión y se reintenta, la misma clave evita una solicitud duplicada.
+    const r = await crear(datos, clienteId);
+    setEnviando(false);
     if (!r.exito || !r.id) return setMensaje(r.mensaje);
     setEnviada(true);
     descartarIntencion();
@@ -185,7 +206,7 @@ export default function NuevaAsistencia() {
                 Desde {formatearPrecio(calcularCosto('Visita', 0, cantidad))}, más {formatearPrecio(TARIFA_POR_KM)} por km desde la clínica.
               </Parrafo>
               <Nota>
-                Criterio: base de {formatearPrecio(TARIFA_BASE)} + {formatearPrecio(TARIFA_POR_ANIMAL_EXTRA)} por cada animal adicional + la distancia, que confirma Recepción. Se paga en Recepción.
+                Criterio: base de {formatearPrecio(TARIFA_BASE)} + {formatearPrecio(TARIFA_POR_ANIMAL_EXTRA)} por cada animal adicional + la distancia. Con la ubicación del celular la estimamos en línea recta desde la clínica; Recepción la confirma. Se paga en Recepción.
               </Nota>
               {pideAceptarCosto(datos.modalidad, datos.nivel) ? (
                 <Casilla marcada={datos.aceptaCosto} onCambio={(aceptaCosto) => cambiar({ aceptaCosto })} etiqueta="Acepto este criterio de costo" error={errores.aceptaCosto}>
@@ -207,7 +228,7 @@ export default function NuevaAsistencia() {
         </View>
       ) : null}
 
-      <Boton texto="Enviar solicitud" icono="send-outline" onPress={enviar} deshabilitado={enviada} />
+      <Boton texto={enviando ? 'Enviando…' : 'Enviar solicitud'} icono="send-outline" onPress={() => void enviar()} deshabilitado={enviada || enviando} />
     </Pantalla>
   );
 }

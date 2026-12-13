@@ -387,4 +387,16 @@ public class ApiAsistenciaTests
         Assert.Equal(AsistenciaService.TarifaKmPorDefecto, p.TarifaKm);
         Assert.Equal(AsistenciaService.MinutosRojoPorDefecto, p.MinutosEscaladoRojo);
     }
+
+    [Fact]
+    public void Cliente_y_veterinario_pueden_leer_los_parametros_de_asistencia_para_la_app()
+    {
+        foreach (var controlador in new[] { typeof(Veterinaria.Api.Controllers.AsistenciasController), typeof(Veterinaria.Api.Controllers.AsistenciaVeterinarioController) })
+        {
+            var metodo = controlador.GetMethod("Parametros");
+            Assert.NotNull(metodo);
+            var ruta = (Microsoft.AspNetCore.Mvc.HttpGetAttribute)Attribute.GetCustomAttribute(metodo!, typeof(Microsoft.AspNetCore.Mvc.HttpGetAttribute))!;
+            Assert.Equal("parametros", ruta.Template);
+        }
+    }
 }

@@ -13,7 +13,7 @@ import { Nota, Parrafo, Subtitulo, Titulo } from '../../components/Textos';
 import { Vacio } from '../../components/Vacio';
 import { useSesion } from '../../context/SesionContext';
 import { obtenerPorId as obtenerAnimal } from '../../services/animalService';
-import { reevaluacionesPendientes } from '../../services/asistenciaService';
+import { cargarMias, reevaluacionesPendientes } from '../../services/asistenciaService';
 import type { SolicitudAsistencia } from '../../types/Asistencia';
 import { cargarMisTurnos } from '../../services/agendaService';
 import { cargarPendientes, estadoDe as estadoConsentimiento, pendientesDe } from '../../services/consentimientoService';
@@ -43,6 +43,7 @@ export default function Avisos() {
         setPendientes([]);
       }
       setReevaluar(clienteId === null ? [] : reevaluacionesPendientes(clienteId));
+      if (clienteId !== null) void cargarMias().then(() => setReevaluar(reevaluacionesPendientes(clienteId)));
       setAlertas([]);
       if (clienteId !== null) void cargarAlertas().then(() => setAlertas(alertasDe(clienteId)));
     }, [clienteId]),
